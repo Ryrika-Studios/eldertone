@@ -17441,7 +17441,7 @@ CARDS.push({ n: "Ghost", lv: 2, c: 3, slot: "G", cls: "necro",
     st: [[["summon", [["m_dmgred", 25]]], ["replay_add", "dmgred", 5]]] });
 // Necromancer card set — imported from Chords (1).xlsx (Aug 2026, tranche 1 of 2).
 // Stage values follow the sheet curve: stage k of C = round(V * (k/C)^1.5).
-CARDS.push(...[{"n": "Burn powder", "lv": 1, "c": 2, "slot": "B", "cls": "necro", "txt": ["Gain 1 Firewall", "Gain 4 Firewall. Apply 3 AOE stacks of a random debuff"], "st": [[["apply", "burn", 1, false]], [["apply", "burn", 4, false], ["random_debuff_all", 3]]]}, {"n": "Burn powder", "lv": 2, "c": 2, "slot": "B", "cls": "necro", "txt": ["Gain 2 Firewall", "Gain 6 Firewall. Apply 4 AOE stacks of a random debuff"], "st": [[["apply", "burn", 2, false]], [["apply", "burn", 6, false], ["random_debuff_all", 4]]]}, {"n": "Darkness", "lv": 1, "c": 3, "slot": "D", "cls": "necro", "txt": ["Gain 1 Darkness", "Gain 3 Darkness", "Gain 6 Darkness"], "st": [[["gain", "darkness", 1]], [["gain", "darkness", 3]], [["gain", "darkness", 6]]]}, {"n": "Darkness", "lv": 2, "c": 2, "slot": "D", "cls": "necro", "txt": ["Gain 2 Darkness", "Gain 6 Darkness"], "st": [[["gain", "darkness", 2]], [["gain", "darkness", 6]]]}, {"n": "Gamble with Life", "lv": 1, "c": 2, "slot": "G", "cls": "necro", "txt": ["50% chance to lose 2 health or gain 12 Shield"], "st": [[["pct_choice", 50, [["self_damage", 2]], [["gain", "shield", 12]]]]]}, {"n": "Gamble with Life", "lv": 2, "c": 2, "slot": "G", "cls": "necro", "txt": ["50% chance to lose 2 health or gain 16 Shield"], "st": [[["pct_choice", 50, [["self_damage", 2]], [["gain", "shield", 16]]]]]}, {"n": "Gateway to the Underworld", "lv": 1, "c": 2, "slot": "G", "cls": "necro", "txt": ["Take 3 damage, summon a skeleton"], "st": [[["self_damage", 3], ["summon_skel", 1]]]}, {"n": "Gateway to the Underworld", "lv": 2, "c": 2, "slot": "G", "cls": "necro", "txt": ["Take 2 damage, summon a skeleton"], "st": [[["self_damage", 2], ["summon_skel", 1]]]}, {"n": "Fiend", "lv": 1, "c": 2, "slot": "F", "cls": "necro", "txt": ["Deal 1 damage with lifesteal", "Deal 4 damage with lifesteal"], "st": [[["damage_ls", 1, false, 1]], [["damage_ls", 4, false, 1]]]}, {"n": "Fiend", "lv": 2, "c": 2, "slot": "F", "cls": "necro", "txt": ["Deal 2 damage with lifesteal", "Deal 6 damage with lifesteal"], "st": [[["damage_ls", 2, false, 1]], [["damage_ls", 6, false, 1]]]}, {"n": "Famished", "lv": 1, "c": 3, "slot": "F", "cls": "necro", "txt": ["Destroy a skeleton, gain 2 max health permanently"], "st": [[["sac_skel", [["max_hp", 2]]]]]}, {"n": "Famished", "lv": 2, "c": 3, "slot": "F", "cls": "necro", "txt": ["Destroy a skeleton, gain 3 max health permanently"], "st": [[["sac_skel", [["max_hp", 3]]]]]}, {"n": "Employer benefits", "lv": 1, "c": 2, "slot": "E", "cls": "necro", "txt": ["Gain 3 shield per active minion"], "st": [[["gain_per_minion", "shield", 3]]]}, {"n": "Employer benefits", "lv": 2, "c": 2, "slot": "E", "cls": "necro", "txt": ["Gain 4 shield per active minion"], "st": [[["gain_per_minion", "shield", 4]]]}, {"n": "Devour", "lv": 1, "c": 2, "slot": "D", "cls": "necro", "txt": ["Sacrifice a Skeleton and Heal 1", "Sacrifice a Skeleton and Heal 4"], "st": [[["sac_skel", [["heal", 1]]]], [["sac_skel", [["heal", 4]]]]]}, {"n": "Devour", "lv": 2, "c": 2, "slot": "D", "cls": "necro", "txt": ["Sacrifice a Skeleton and Heal 2", "Sacrifice a Skeleton and Heal 6"], "st": [[["sac_skel", [["heal", 2]]]], [["sac_skel", [["heal", 6]]]]]}, {"n": "All together", "lv": 1, "c": 3, "slot": "A", "cls": "necro", "txt": ["Gain 1 darkness per active minion", "Gain 2 darkness per active minion", "Gain 3 darkness per active minion"], "st": [[["gain_per_minion", "darkness", 1]], [["gain_per_minion", "darkness", 2]], [["gain_per_minion", "darkness", 3]]]}, {"n": "All together", "lv": 2, "c": 3, "slot": "A", "cls": "necro", "txt": ["Gain 1 darkness per active minion", "Gain 2 darkness per active minion", "Gain 4 darkness per active minion"], "st": [[["gain_per_minion", "darkness", 1]], [["gain_per_minion", "darkness", 2]], [["gain_per_minion", "darkness", 4]]]}, {"n": "Flow of Power", "lv": 1, "c": 2, "slot": "F", "cls": "necro", "txt": ["Deal 1 damage, gain 1 darkness for each damage dealt", "Deal 3 damage, gain 1 darkness for each damage dealt"], "st": [[["damage_gain_darkness", 1]], [["damage_gain_darkness", 3]]]}, {"n": "Flow of Power", "lv": 2, "c": 2, "slot": "F", "cls": "necro", "txt": ["Deal 2 damage, gain 1 darkness for each damage dealt", "Deal 5 damage, gain 1 darkness for each damage dealt"], "st": [[["damage_gain_darkness", 2]], [["damage_gain_darkness", 5]]]}, {"n": "Ghostly Shield", "lv": 1, "c": 2, "slot": "G", "cls": "necro", "txt": ["Gain 1 shield", "Gain 3 shield. Gain 2 darkness"], "st": [[["gain", "shield", 1]], [["gain", "shield", 3], ["gain", "darkness", 2]]]}, {"n": "Ghostly Shield", "lv": 2, "c": 2, "slot": "G", "cls": "necro", "txt": ["Gain 2 shield", "Gain 6 shield. Gain 3 darkness"], "st": [[["gain", "shield", 2]], [["gain", "shield", 6], ["gain", "darkness", 3]]]}, {"n": "Apex Predator", "lv": 1, "c": 2, "slot": "A", "cls": "necro", "txt": ["Deal 2 damage. If in Dark Lord Form, deal 2 damage again", "Deal 6 damage. If in Dark Lord Form, deal 6 damage again"], "st": [[["dmg_dl2", 2]], [["dmg_dl2", 6]]]}, {"n": "Apex Predator", "lv": 2, "c": 2, "slot": "A", "cls": "necro", "txt": ["Deal 4 damage. If in Dark Lord Form, deal 4 damage again", "Deal 10 damage. If in Dark Lord Form, deal 10 damage again"], "st": [[["dmg_dl2", 4]], [["dmg_dl2", 10]]]}, {"n": "Boom", "lv": 1, "c": 2, "slot": "B", "cls": "necro", "txt": ["Gain 1 Darkness", "Gain 4 Darkness. Charge your Fury by 1"], "st": [[["gain", "darkness", 1]], [["gain", "darkness", 4], ["gain", "fury", 1]]]}, {"n": "Boom", "lv": 2, "c": 2, "slot": "B", "cls": "necro", "txt": ["Gain 2 Darkness", "Gain 5 Darkness. Charge your Fury by 2"], "st": [[["gain", "darkness", 2]], [["gain", "darkness", 5], ["gain", "fury", 2]]]}, {"n": "Dark Lord Rising", "lv": 1, "c": 5, "slot": "D", "cls": "necro", "txt": ["Ascend to Dark Lord Form"], "st": [[["ascend"]]]}, {"n": "Dark Lord Rising", "lv": 2, "c": 4, "slot": "D", "cls": "necro", "txt": ["Ascend to Dark Lord Form"], "st": [[["ascend"]]]}, {"n": "Ethereal Cloak", "lv": 1, "c": 3, "slot": "E", "cls": "necro", "txt": ["Gain 4 Shield. If you have more than 6 Darkness, double your shield"], "st": [[["gain", "shield", 4], ["dark_double_shield", 6]]]}, {"n": "Ethereal Cloak", "lv": 2, "c": 2, "slot": "E", "cls": "necro", "txt": ["Gain 6 Shield. If you have more than 6 Darkness, double your shield"], "st": [[["gain", "shield", 6], ["dark_double_shield", 6]]]}, {"n": "Everlasting night", "lv": 1, "c": 2, "slot": "E", "cls": "necro", "txt": ["Gain 1 darkness every turn per play"], "st": [[["recurring", [["gain", "darkness", 1]], 99, "evernight", 1]]]}, {"n": "Everlasting night", "lv": 2, "c": 2, "slot": "E", "cls": "necro", "txt": ["Gain 2 darkness every turn per play"], "st": [[["recurring", [["gain", "darkness", 2]], 99, "evernight", 2]]]}, {"n": "Forced efficiency", "lv": 1, "c": 3, "slot": "F", "cls": "necro", "txt": ["Charge 1 random chords by 1", "Charge 1 random chords by 1", "Charge 2 random chords by 1"], "st": [[["charge_random", 1, 1]], [["charge_random", 1, 1]], [["charge_random", 2, 1]]]}, {"n": "Forced efficiency", "lv": 2, "c": 3, "slot": "F", "cls": "necro", "txt": ["Charge 1 random chords by 1", "Charge 1 random chords by 1", "Charge 2 random chords by 1"], "st": [[["charge_random", 1, 1]], [["charge_random", 1, 1]], [["charge_random", 2, 1]]]}, {"n": "Calm in Battle", "lv": 1, "c": 2, "slot": "C", "cls": "necro", "txt": ["Gain 2 darkness", "Gain 2 darkness. Gain 2 Temporary Strength"], "st": [[["gain", "darkness", 2]], [["gain", "darkness", 2], ["temp_strength", 2]]]}, {"n": "Calm in Battle", "lv": 2, "c": 2, "slot": "C", "cls": "necro", "txt": ["Gain 3 darkness", "Gain 3 darkness. Gain 3 Temporary Strength"], "st": [[["gain", "darkness", 3]], [["gain", "darkness", 3], ["temp_strength", 3]]]}, {"n": "Amber wand", "lv": 1, "c": 4, "slot": "A", "cls": "necro", "txt": ["Deal 1 damage with lifesteal", "Deal 2 damage with lifesteal", "Deal 4 damage with lifesteal", "Deal 5 damage with lifesteal. Charge 1 turn faster this battle"], "st": [[["damage_ls", 1, false, 1]], [["damage_ls", 2, false, 1]], [["damage_ls", 4, false, 1]], [["damage_ls", 5, false, 1], ["self_cost_down", 1]]]}, {"n": "Amber wand", "lv": 2, "c": 4, "slot": "A", "cls": "necro", "txt": ["Deal 2 damage with lifesteal", "Deal 3 damage with lifesteal", "Deal 5 damage with lifesteal", "Deal 7 damage with lifesteal. Charge 1 turn faster this battle"], "st": [[["damage_ls", 2, false, 1]], [["damage_ls", 3, false, 1]], [["damage_ls", 5, false, 1]], [["damage_ls", 7, false, 1], ["self_cost_down", 1]]]}, {"n": "Evil protection", "lv": 1, "c": 2, "slot": "E", "cls": "necro", "txt": ["Gain 3 shield for each debuff on your enemies"], "st": [[["gain_per_enemy_debuff", "shield", 3]]]}, {"n": "Evil protection", "lv": 2, "c": 2, "slot": "E", "cls": "necro", "txt": ["Gain 4 shield for each debuff on your enemies"], "st": [[["gain_per_enemy_debuff", "shield", 4]]]}, {"n": "Annihilate", "lv": 1, "c": 3, "slot": "A", "cls": "necro", "txt": ["Apply 1 exposed", "Apply 2 exposed", "Apply 3 exposed. Increase by 1 exposed this battle"], "st": [[["apply", "exposed", 1, false]], [["apply", "exposed", 2, false]], [["apply", "exposed", 3, false], ["replay_add", "exposed", 1]]]}, {"n": "Annihilate", "lv": 2, "c": 2, "slot": "A", "cls": "necro", "txt": ["Apply 1 exposed", "Apply 3 exposed. Increase by 1 exposed this battle"], "st": [[["apply", "exposed", 1, false]], [["apply", "exposed", 3, false], ["replay_add", "exposed", 1]]]}, {"n": "Defensive formation", "lv": 1, "c": 2, "slot": "D", "cls": "necro", "txt": ["Gain 1 shield. Gain 1 shield for every skeleton minion", "Gain 3 shield. Gain 1 shield for every skeleton minion"], "st": [[["gain", "shield", 1], ["gain_per_skel", "shield", 1]], [["gain", "shield", 3], ["gain_per_skel", "shield", 1]]]}, {"n": "Defensive formation", "lv": 2, "c": 2, "slot": "D", "cls": "necro", "txt": ["Gain 2 shield. Gain 1 shield for every skeleton minion", "Gain 5 shield. Gain 1 shield for every skeleton minion"], "st": [[["gain", "shield", 2], ["gain_per_skel", "shield", 1]], [["gain", "shield", 5], ["gain_per_skel", "shield", 1]]]}, {"n": "Fishing in the Underworld", "lv": 1, "c": 2, "slot": "F", "cls": "necro", "txt": ["Summon a Skeleton, remove 1 charge from 2 random chords"], "st": [[["summon_skel", 1], ["charge_random", 2, -1]]]}, {"n": "Fishing in the Underworld", "lv": 2, "c": 2, "slot": "F", "cls": "necro", "txt": ["Summon a Skeleton, remove 1 charge from 1 random chord"], "st": [[["summon_skel", 1], ["charge_random", 1, -1]]]}, {"n": "Bad intentions", "lv": 1, "c": 3, "slot": "B", "cls": "necro", "txt": ["Deal 1 AOE damage with lifesteal, remove 1 charge from 2 random chords", "Deal 2 AOE damage with lifesteal, remove 1 charge from 2 random chords", "Deal 4 AOE damage with lifesteal, remove 1 charge from 2 random chords"], "st": [[["damage_ls", 1, true, 1], ["charge_random", 2, -1]], [["damage_ls", 2, true, 1], ["charge_random", 2, -1]], [["damage_ls", 4, true, 1], ["charge_random", 2, -1]]]}, {"n": "Bad intentions", "lv": 2, "c": 2, "slot": "B", "cls": "necro", "txt": ["Deal 2 AOE damage with lifesteal, remove 1 charge from 2 random chords", "Deal 5 AOE damage with lifesteal, remove 1 charge from 2 random chords"], "st": [[["damage_ls", 2, true, 1], ["charge_random", 2, -1]], [["damage_ls", 5, true, 1], ["charge_random", 2, -1]]]}, {"n": "Fully committed", "lv": 1, "c": 2, "slot": "F", "cls": "necro", "txt": ["Take 2 damage, apply 3 AOE Weakened", "Take 2 damage, apply 3 AOE Weakened. Apply 3 AOE Exposed"], "st": [[["self_damage", 2], ["apply", "weaken", 3, true]], [["self_damage", 2], ["apply", "weaken", 3, true], ["apply", "exposed", 3, true]]]}, {"n": "Fully committed", "lv": 2, "c": 2, "slot": "F", "cls": "necro", "txt": ["Take 2 damage, apply 5 AOE Weakened", "Take 2 damage, apply 5 AOE Weakened. Apply 5 AOE Exposed"], "st": [[["self_damage", 2], ["apply", "weaken", 5, true]], [["self_damage", 2], ["apply", "weaken", 5, true], ["apply", "exposed", 5, true]]]}, {"n": "Appalling Behavior", "lv": 1, "c": 3, "slot": "A", "cls": "necro", "txt": ["Sacrifice all minions and deal 1 AOE Damage for each", "Sacrifice all minions and deal 3 AOE Damage for each", "Sacrifice all minions and deal 5 AOE Damage for each"], "st": [[["sac_all_dmg", 1]], [["sac_all_dmg", 3]], [["sac_all_dmg", 5]]]}, {"n": "Appalling Behavior", "lv": 2, "c": 3, "slot": "A", "cls": "necro", "txt": ["Sacrifice all minions and deal 1 AOE Damage for each", "Sacrifice all minions and deal 4 AOE Damage for each", "Sacrifice all minions and deal 7 AOE Damage for each"], "st": [[["sac_all_dmg", 1]], [["sac_all_dmg", 4]], [["sac_all_dmg", 7]]]}, {"n": "Bone Crusher", "lv": 1, "c": 2, "slot": "B", "cls": "necro", "txt": ["Apply 1 exposed", "Apply 4 exposed"], "st": [[["apply", "exposed", 1, false]], [["apply", "exposed", 4, false]]]}, {"n": "Bone Crusher", "lv": 2, "c": 2, "slot": "B", "cls": "necro", "txt": ["Apply 1 AOE exposed", "Apply 4 AOE exposed"], "st": [[["apply", "exposed", 1, true]], [["apply", "exposed", 4, true]]]}, {"n": "Fate is yours", "lv": 1, "c": 3, "slot": "F", "cls": "necro", "txt": ["Choose One: Gain 5 Firewall, apply 6 AOE Poison, or apply 4 AOE Weakened"], "st": [[["choose", "pick", [[["apply", "burn", 5, false]], [["apply", "poison", 6, true]], [["apply", "weaken", 4, true]]]]]]}, {"n": "Fate is yours", "lv": 2, "c": 2, "slot": "F", "cls": "necro", "txt": ["Choose One: Gain 5 Firewall, apply 6 AOE Poison, or apply 4 AOE Weakened"], "st": [[["choose", "pick", [[["apply", "burn", 5, false]], [["apply", "poison", 6, true]], [["apply", "weaken", 4, true]]]]]]}, {"n": "Anvil", "lv": 1, "c": 4, "slot": "A", "cls": "necro", "txt": ["Gain 2 shield", "Gain 5 shield", "Gain 10 shield", "Gain 15 shield"], "st": [[["gain", "shield", 2]], [["gain", "shield", 5]], [["gain", "shield", 10]], [["gain", "shield", 15]]]}, {"n": "Anvil", "lv": 2, "c": 4, "slot": "A", "cls": "necro", "txt": ["Gain 2 shield", "Gain 7 shield", "Gain 13 shield", "Gain 20 shield"], "st": [[["gain", "shield", 2]], [["gain", "shield", 7]], [["gain", "shield", 13]], [["gain", "shield", 20]]]}, {"n": "For the Team", "lv": 1, "c": 2, "slot": "F", "cls": "necro", "txt": ["Take 1 damage per active minion, gain 2 Shield for each", "Take 1 damage per active minion, gain 5 Shield for each"], "st": [[["self_damage_per_minion", 1], ["gain_per_minion", "shield", 2]], [["self_damage_per_minion", 1], ["gain_per_minion", "shield", 5]]]}, {"n": "For the Team", "lv": 2, "c": 2, "slot": "F", "cls": "necro", "txt": ["Take 1 damage per active minion, gain 2 Shield for each", "Take 1 damage per active minion, gain 7 Shield for each"], "st": [[["self_damage_per_minion", 1], ["gain_per_minion", "shield", 2]], [["self_damage_per_minion", 1], ["gain_per_minion", "shield", 7]]]}, {"n": "Gang fight", "lv": 1, "c": 3, "slot": "G", "cls": "necro", "txt": ["Take 1 damage per active minion and deal 2 Damage to a random enemy for each", "Take 1 damage per active minion and deal 5 Damage to a random enemy for each", "Take 1 damage per active minion and deal 10 Damage to a random enemy for each"], "st": [[["self_damage_per_minion", 1], ["dmg_per_minion_rand", 2]], [["self_damage_per_minion", 1], ["dmg_per_minion_rand", 5]], [["self_damage_per_minion", 1], ["dmg_per_minion_rand", 10]]]}, {"n": "Gang fight", "lv": 2, "c": 2, "slot": "G", "cls": "necro", "txt": ["Take 1 damage per active minion and deal 4 Damage to a random enemy for each", "Take 1 damage per active minion and deal 10 Damage to a random enemy for each"], "st": [[["self_damage_per_minion", 1], ["dmg_per_minion_rand", 4]], [["self_damage_per_minion", 1], ["dmg_per_minion_rand", 10]]]}, {"n": "Erupt", "lv": 1, "c": 3, "slot": "E", "cls": "necro", "txt": ["Deal 3 Damage for each time your own chords have hurt you this battle"], "st": [[["damage_per_selfhit", 3]]]}, {"n": "Erupt", "lv": 2, "c": 2, "slot": "E", "cls": "necro", "txt": ["Deal 3 Damage for each time your own chords have hurt you this battle"], "st": [[["damage_per_selfhit", 3]]]}, {"n": "Enchanted Blade", "lv": 1, "c": 4, "slot": "E", "cls": "necro", "txt": ["Your next attack gains 4% lifesteal", "Your next attack gains 11% lifesteal", "Your next attack gains 19% lifesteal", "Your next attack gains 30% lifesteal"], "st": [[["fset", "next_ls", 4]], [["fset", "next_ls", 11]], [["fset", "next_ls", 19]], [["fset", "next_ls", 30]]]}, {"n": "Enchanted Blade", "lv": 2, "c": 4, "slot": "E", "cls": "necro", "txt": ["Your next attack gains 6% lifesteal", "Your next attack gains 18% lifesteal", "Your next attack gains 32% lifesteal", "Your next attack gains 50% lifesteal"], "st": [[["fset", "next_ls", 6]], [["fset", "next_ls", 18]], [["fset", "next_ls", 32]], [["fset", "next_ls", 50]]]}, {"n": "Debilitating Assault", "lv": 1, "c": 3, "slot": "D", "cls": "necro", "txt": ["Discharge every other charged chord. Deal 5 Damage to a random enemy for each"], "st": [[["drain_all_dmg", 5]]]}, {"n": "Debilitating Assault", "lv": 2, "c": 2, "slot": "D", "cls": "necro", "txt": ["Discharge every other charged chord. Deal 7 Damage to a random enemy for each"], "st": [[["drain_all_dmg", 7]]]}, {"n": "Forced March", "lv": 1, "c": 3, "slot": "F", "cls": "necro", "txt": ["Charge all other chords by 1. Take 3 damage for each affected chord"], "st": [[["charge_all_selfdmg", 1, 3]]]}, {"n": "Forced March", "lv": 2, "c": 3, "slot": "F", "cls": "necro", "txt": ["Charge all other chords by 1. Take 2 damage for each affected chord"], "st": [[["charge_all_selfdmg", 1, 2]]]}, {"n": "Calcium supplements", "lv": 1, "c": 2, "slot": "C", "cls": "necro", "txt": ["Add 1 damage to skeleton attacks"], "st": [[["skel_atk_up", 1]]]}, {"n": "Calcium supplements", "lv": 2, "c": 2, "slot": "C", "cls": "necro", "txt": ["Add 2 damage to all skeleton attacks"], "st": [[["skel_atk_up", 2]]]}, {"n": "Communism", "lv": 1, "c": 3, "slot": "C", "cls": "necro", "txt": ["The next time your Fury unleashes, your minions gain 1 attack this battle. Stacks"], "st": [[["on_unleash", [["minions_atk_up", 1]]]]]}, {"n": "Communism", "lv": 2, "c": 2, "slot": "C", "cls": "necro", "txt": ["The next time your Fury unleashes, your minions gain 1 attack this battle. Stacks"], "st": [[["on_unleash", [["minions_atk_up", 1]]]]]}, {"n": "Entropy", "lv": 1, "c": 2, "slot": "E", "cls": "necro", "txt": ["The next time your Fury unleashes, deal 8 AOE damage. Stacks."], "st": [[["on_unleash", [["damage", 8, true, 1]]]]]}, {"n": "Entropy", "lv": 2, "c": 2, "slot": "E", "cls": "necro", "txt": ["The next time your Fury unleashes, deal 10 AOE damage. Stacks"], "st": [[["on_unleash", [["damage", 10, true, 1]]]]]}, {"n": "Double Bubble", "lv": 1, "c": 3, "slot": "D", "cls": "necro", "txt": ["The next time you unleash your Fury, gain 6 Shield. Stacks"], "st": [[["on_unleash", [["gain", "shield", 6]]]]]}, {"n": "Double Bubble", "lv": 2, "c": 2, "slot": "D", "cls": "necro", "txt": ["The next time you unleash your Fury, gain 6 Shield. Stacks"], "st": [[["on_unleash", [["gain", "shield", 6]]]]]}, {"n": "Dark Army", "lv": 1, "c": 3, "slot": "D", "cls": "necro", "txt": ["Your next fury will unleash 1 more skeleton. Stacks."], "st": [[["on_unleash", [["summon_skel", 1]]]]]}, {"n": "Dark Army", "lv": 2, "c": 2, "slot": "D", "cls": "necro", "txt": ["Your next fury will unleash 1 more skeleton. Stacks"], "st": [[["on_unleash", [["summon_skel", 1]]]]]}, {"n": "Bubbles of Death", "lv": 1, "c": 4, "slot": "B", "cls": "necro", "txt": ["Randomly apply 1 AOE Weakened or 1 AOE Exposed for each charge of your Fury"], "st": [[["per_fury_rand_debuff", 1]]]}, {"n": "Bubbles of Death", "lv": 2, "c": 3, "slot": "B", "cls": "necro", "txt": ["Randomly apply 1 AOE Weakened or 1 AOE Exposed for each charge of your Fury"], "st": [[["per_fury_rand_debuff", 1]]]}, {"n": "Diet?", "lv": 1, "c": 2, "slot": "D", "cls": "necro", "txt": ["Permanently gain 1 max health for each enemy. One use per battle"], "st": [[["perm_maxhp_per_enemy", 1], ["once_per_battle"]]]}, {"n": "Diet?", "lv": 2, "c": 2, "slot": "D", "cls": "necro", "txt": ["Permanently gain 1 max health for each enemy. One use per battle"], "st": [[["perm_maxhp_per_enemy", 1], ["once_per_battle"]]]}, {"n": "Community building", "lv": 1, "c": 3, "slot": "C", "cls": "necro", "txt": ["Transform all your minions into Skeletons"], "st": [[["minions_to_skels"]]]}, {"n": "Community building", "lv": 2, "c": 2, "slot": "C", "cls": "necro", "txt": ["Transform all your minions into Skeletons"], "st": [[["minions_to_skels"]]]}, {"n": "Crypt Robber", "lv": 1, "c": 3, "slot": "C", "cls": "necro", "txt": ["Summon a Skeleton"], "st": [[["summon_skel", 1]]]}, {"n": "Crypt Robber", "lv": 2, "c": 3, "slot": "C", "cls": "necro", "txt": ["Gain 1 shield", "Gain 3 shield", "Gain 6 shield. Summon a Skeleton minion"], "st": [[["gain", "shield", 1]], [["gain", "shield", 3]], [["gain", "shield", 6], ["summon_skel", 1]]]}, {"n": "Everlasting Servitude", "lv": 1, "c": 2, "slot": "E", "cls": "necro", "txt": ["Deal 6 damage to an enemy, if it dies this turn, summon a skeleton at the start of your next battle"], "st": [[["damage_skelnext", 6]]]}, {"n": "Everlasting Servitude", "lv": 2, "c": 2, "slot": "E", "cls": "necro", "txt": ["Deal 9 damage to an enemy, if it dies this turn, summon a skeleton at the start of your next battle"], "st": [[["damage_skelnext", 9]]]}, {"n": "Group Mentality", "lv": 1, "c": 1, "slot": "G", "cls": "necro", "txt": ["If you summon a minion or play a minion chord this turn, charge a random chord by 1"], "st": [[["gm_arm"]]]}, {"n": "Group Mentality", "lv": 2, "c": 1, "slot": "G", "cls": "necro", "txt": ["If you summon a minion or play a minion chord this turn, charge a random chord by 1"], "st": [[["gm_arm"]]]}, {"n": "Deal with the Devil", "lv": 1, "c": 3, "slot": "D", "cls": "necro", "txt": ["Lose 2 health per turn; your minions gain 1 lifesteal per attack. Replaying adds 1 lifesteal"], "st": [[["devil_pact", 2, 1]]]}, {"n": "Deal with the Devil", "lv": 2, "c": 3, "slot": "D", "cls": "necro", "txt": ["Lose 1 health per turn; your minions gain 1 lifesteal per attack. Replaying adds 1 lifesteal"], "st": [[["devil_pact", 1, 1]]]}, {"n": "Equalizer", "lv": 1, "c": 5, "slot": "E", "cls": "necro", "txt": ["Stun all characters next turn; minions are not affected"], "st": [[["equalize"]]]}, {"n": "Equalizer", "lv": 2, "c": 4, "slot": "E", "cls": "necro", "txt": ["Stun all characters next turn; minions are not affected"], "st": [[["equalize"]]]}, {"n": "Double down", "lv": 1, "c": 2, "slot": "D", "cls": "necro", "txt": ["Your minions' attacks next turn gain 1 for each time you deal damage this turn"], "st": [[["double_down", 1]]]}, {"n": "Double down", "lv": 2, "c": 2, "slot": "D", "cls": "necro", "txt": ["Your minions' attacks next turn gain 2 for each time you deal damage this turn"], "st": [[["double_down", 2]]]}, {"n": "Can-Do Attitude", "lv": 1, "c": 3, "slot": "C", "cls": "necro", "txt": ["Boost your minions attack and shield effects by 2 per play"], "st": [[["minions_atk_up", 2], ["minions_shield_up", 2]]]}, {"n": "Can-Do Attitude", "lv": 2, "c": 3, "slot": "C", "cls": "necro", "txt": ["Boost your minions attack and shield effects by 3 per play"], "st": [[["minions_atk_up", 3], ["minions_shield_up", 3]]]}, {"n": "Cutting through the Blackness", "lv": 1, "c": 3, "slot": "C", "cls": "necro", "txt": ["This battle, gain 1 Darkness whenever a minion deals unblocked damage. Replay to increase"], "st": [[["ctb_arm", 1]]]}, {"n": "Cutting through the Blackness", "lv": 2, "c": 2, "slot": "C", "cls": "necro", "txt": ["This battle, gain 1 Darkness whenever a minion deals unblocked damage. Replay to increase"], "st": [[["ctb_arm", 1]]]}, {"n": "Growth from adversity", "lv": 1, "c": 2, "slot": "G", "cls": "necro", "txt": ["Until the start of your next turn, gain 2 Darkness each time you take damage"], "st": [[["gfa_arm", 2]]]}, {"n": "Growth from adversity", "lv": 2, "c": 2, "slot": "G", "cls": "necro", "txt": ["Until the start of your next turn, gain 4 Darkness each time you take damage"], "st": [[["gfa_arm", 4]]]}, {"n": "Armageddon", "lv": 1, "c": 2, "slot": "A", "cls": "necro", "txt": ["This turn, deal 1 damage to a random enemy for each Darkness you gain"], "st": [[["armageddon_arm", 1]]]}, {"n": "Armageddon", "lv": 2, "c": 2, "slot": "A", "cls": "necro", "txt": ["This turn, deal 1 damage twice to a random enemy for each Darkness you gain"], "st": [[["armageddon_arm", 2]]]}, {"n": "Bit of Both", "lv": 1, "c": 2, "slot": "B", "cls": "necro", "txt": ["This turn, gain 1 shield for each Darkness you gain"], "st": [[["bitofboth_arm", 1]]]}, {"n": "Bit of Both", "lv": 2, "c": 2, "slot": "B", "cls": "necro", "txt": ["This turn, gain 2 shield for each Darkness you gain"], "st": [[["bitofboth_arm", 2]]]}, {"n": "Give and Receive", "lv": 1, "c": 3, "slot": "G", "cls": "necro", "txt": ["Next turn, convert 50% of the damage you block into Firewall"], "st": [[["gnr_arm", 50]]]}, {"n": "Give and Receive", "lv": 2, "c": 3, "slot": "G", "cls": "necro", "txt": ["Next turn, convert 75% of the damage you block into Firewall"], "st": [[["gnr_arm", 75]]]}, {"n": "Grit", "lv": 1, "c": 2, "slot": "G", "cls": "necro", "txt": ["Gain 1 darkness", "Gain 2 darkness. Heal 1 each time you are attacked this turn"], "st": [[["gain", "darkness", 1]], [["gain", "darkness", 2], ["flag", "on_enemy_attack_heal", 1]]]}, {"n": "Grit", "lv": 2, "c": 2, "slot": "G", "cls": "necro", "txt": ["Gain 1 darkness", "Gain 4 darkness. Heal 1 each time you are attacked this turn"], "st": [[["gain", "darkness", 1]], [["gain", "darkness", 4], ["flag", "on_enemy_attack_heal", 1]]]}, {"n": "Grit", "lv": 3, "c": 2, "slot": "G", "cls": "necro", "txt": ["Gain 2 darkness", "Gain 5 darkness. Heal 2 each time you are attacked this turn"], "st": [[["gain", "darkness", 2]], [["gain", "darkness", 5], ["flag", "on_enemy_attack_heal", 2]]]}, {"n": "Delirium", "lv": 1, "c": 5, "slot": "D", "cls": "necro", "txt": ["Take 2 damage. After playing this chord 3 times, Deal 20 AOE damage every turn"], "st": [[["self_damage", 2], ["delirium_rec", 3, 20]]]}, {"n": "Delirium", "lv": 2, "c": 4, "slot": "D", "cls": "necro", "txt": ["Take 2 damage. After playing this chord 3 times, Deal 25 AOE damage every turn"], "st": [[["self_damage", 2], ["delirium_rec", 3, 25]]]}, {"n": "Commitment", "lv": 1, "c": 4, "slot": "C", "cls": "necro", "txt": ["Play 3 times to transform: 'Trigger the effect of all your minions, Charge 1'"], "st": [[["commitment", 3]]]}, {"n": "Commitment", "lv": 2, "c": 3, "slot": "C", "cls": "necro", "txt": ["Play 3 times to transform: 'Trigger the effect of all your minions, Charge 1'"], "st": [[["commitment", 3]]]}, {"n": "Bite Hard", "lv": 1, "c": 4, "slot": "B", "cls": "necro", "txt": ["Gain 1% lifesteal this battle", "Gain 4% lifesteal this battle", "Gain 6% lifesteal this battle", "Gain 10% lifesteal this battle"], "st": [[["gain_ls_battle", 1]], [["gain_ls_battle", 4]], [["gain_ls_battle", 6]], [["gain_ls_battle", 10]]]}, {"n": "Bite Hard", "lv": 2, "c": 3, "slot": "B", "cls": "necro", "txt": ["Gain 2% lifesteal this battle", "Gain 5% lifesteal this battle", "Gain 10% lifesteal this battle"], "st": [[["gain_ls_battle", 2]], [["gain_ls_battle", 5]], [["gain_ls_battle", 10]]]}, {"n": "Crowd Funding", "lv": 1, "c": 3, "slot": "C", "cls": "necro", "txt": ["The next time your Fury unleashes, your minions all act once for each play of this chord (x times)"], "st": [[["cf_arm"]]]}, {"n": "Crowd Funding", "lv": 2, "c": 2, "slot": "C", "cls": "necro", "txt": ["The next time your Fury unleashes, your minions all act once for each play of this chord (x times)"], "st": [[["cf_arm"]]]}, {"n": "Acid Fury", "lv": 1, "c": 3, "slot": "A", "cls": "necro", "txt": ["The next time your Fury unleashes, apply 1 AOE Corroded (Exposed that never decays). Stacks"], "st": [[["on_unleash", [["apply_acid_all", 1]]]]]}, {"n": "Acid Fury", "lv": 2, "c": 2, "slot": "A", "cls": "necro", "txt": ["The next time your Fury unleashes, apply 1 AOE Corroded (Exposed that never decays). Stacks"], "st": [[["on_unleash", [["apply_acid_all", 1]]]]]}, {"n": "Alliance", "lv": 1, "c": 3, "slot": "A", "cls": "necro", "txt": ["Deal 1 damage 2 times to random enemies. Fully charge when you play a minion chord", "Deal 2 damage 2 times to random enemies. Fully charge when you play a minion chord", "Deal 4 damage 2 times to random enemies. Fully charge when you play a minion chord"], "st": [[["dmg_rand_tgt", 1, 2], ["alliance_mark"]], [["dmg_rand_tgt", 2, 2], ["alliance_mark"]], [["dmg_rand_tgt", 4, 2], ["alliance_mark"]]]}, {"n": "Alliance", "lv": 2, "c": 3, "slot": "A", "cls": "necro", "txt": ["Deal 1 damage 3 times to random enemies. Fully charge when you play a minion chord", "Deal 2 damage 3 times to random enemies. Fully charge when you play a minion chord", "Deal 4 damage 3 times to random enemies. Fully charge when you play a minion chord"], "st": [[["dmg_rand_tgt", 1, 3], ["alliance_mark"]], [["dmg_rand_tgt", 2, 3], ["alliance_mark"]], [["dmg_rand_tgt", 4, 3], ["alliance_mark"]]]}, {"n": "X Upgrade: Skeleton", "lv": 1, "c": 2, "slot": "X", "cls": "necro", "txt": ["If this chord is played 12 times, remove it and start each battle with a Skeleton (0/12)"], "st": []}, {"n": "X Upgrade: Skeleton", "lv": 2, "c": 1, "slot": "X", "cls": "necro", "txt": ["If this chord is played 12 times, remove it and start each battle with a Skeleton (0/12)"], "st": []}, {"n": "X Upgrade: Darkness", "lv": 1, "c": 2, "slot": "X", "cls": "necro", "txt": ["After this chord is played 12 times, remove it and gain 10 Darkness on the second turn of each battle (0/12)"], "st": []}, {"n": "X Upgrade: Darkness", "lv": 2, "c": 1, "slot": "X", "cls": "necro", "txt": ["After this chord is played 12 times, remove it and gain 10 Darkness on the second turn of each battle (0/12)"], "st": []}, {"n": "X Upgrade: Well Trained Minions", "lv": 1, "c": 2, "slot": "X", "cls": "necro", "txt": ["After this is played 12 times, remove it and permanently give all your minions +1 attack"], "st": []}, {"n": "X Upgrade: Well Trained Minions", "lv": 2, "c": 1, "slot": "X", "cls": "necro", "txt": ["After this is played 12 times, remove it and permanently give all your minions +1 attack"], "st": []}, {"n": "X Upgrade: Sharper Swords", "lv": 1, "c": 2, "slot": "X", "cls": "necro", "txt": ["After this is played 12 times, remove it and your own chords permanently hurt you 1 less"], "st": []}, {"n": "X Upgrade: Sharper Swords", "lv": 2, "c": 1, "slot": "X", "cls": "necro", "txt": ["After this is played 12 times, remove it and your own chords permanently hurt you 1 less"], "st": []}, {"n": "X Randomizer: Minions", "lv": 1, "c": 1, "slot": "X", "cls": "necro", "txt": ["Transform this into a random minion chord at the start of each battle"], "st": []}, {"n": "X Randomizer: Darkness", "lv": 1, "c": 1, "slot": "X", "cls": "necro", "txt": ["Permanently transform this into 1 of 3 Darkness chords"], "st": []}, {"n": "X Randomizer: Skeletons", "lv": 1, "c": 1, "slot": "X", "cls": "necro", "txt": ["Permanently transform this into 1 of 3 Skeleton chords"], "st": []}, {"n": "Black Hearted", "lv": 1, "c": 2, "slot": "B", "cls": "necro", "txt": ["Whenever you play a chord this turn, apply 1 AOE Exposed"], "st": [[["flag", "on_play_exposed_turn", 1]]]}, {"n": "Black Hearted", "lv": 2, "c": 2, "slot": "B", "cls": "necro", "txt": ["Whenever you play a chord this turn, apply 2 AOE Exposed"], "st": [[["flag", "on_play_exposed_turn", 2]]]}, {"n": "Band in Darkness", "lv": 1, "c": 2, "slot": "B", "cls": "necro", "txt": ["Deal 3 damage 2 times, minions share Dark Lord Form buffs this battle"], "st": [[["damage", 3, false, 2], ["fset", "dl_minion_buffs", 1]]]}, {"n": "Band in Darkness", "lv": 2, "c": 2, "slot": "B", "cls": "necro", "txt": ["Deal 4 damage 2 times, minions share Dark Lord Form buffs this battle"], "st": [[["damage", 4, false, 2], ["fset", "dl_minion_buffs", 1]]]}]);
+CARDS.push(...[{"n": "Burn powder", "lv": 1, "c": 2, "slot": "B", "cls": "necro", "txt": ["Gain 1 Firewall", "Gain 4 Firewall. Apply 3 AOE stacks of a random debuff"], "st": [[["apply", "burn", 1, false]], [["apply", "burn", 4, false], ["random_debuff_all", 3]]]}, {"n": "Burn powder", "lv": 2, "c": 2, "slot": "B", "cls": "necro", "txt": ["Gain 2 Firewall", "Gain 6 Firewall. Apply 4 AOE stacks of a random debuff"], "st": [[["apply", "burn", 2, false]], [["apply", "burn", 6, false], ["random_debuff_all", 4]]]}, {"n": "Darkness", "lv": 1, "c": 3, "slot": "D", "cls": "necro", "txt": ["Gain 1 Darkness", "Gain 3 Darkness", "Gain 6 Darkness"], "st": [[["gain", "darkness", 1]], [["gain", "darkness", 3]], [["gain", "darkness", 6]]]}, {"n": "Darkness", "lv": 2, "c": 2, "slot": "D", "cls": "necro", "txt": ["Gain 2 Darkness", "Gain 6 Darkness"], "st": [[["gain", "darkness", 2]], [["gain", "darkness", 6]]]}, {"n": "Gamble with Life", "lv": 1, "c": 2, "slot": "G", "cls": "necro", "txt": ["50% chance to lose 2 health or gain 12 Shield"], "st": [[["pct_choice", 50, [["self_damage", 2]], [["gain", "shield", 12]]]]]}, {"n": "Gamble with Life", "lv": 2, "c": 2, "slot": "G", "cls": "necro", "txt": ["50% chance to lose 2 health or gain 16 Shield"], "st": [[["pct_choice", 50, [["self_damage", 2]], [["gain", "shield", 16]]]]]}, {"n": "Gateway to the Underworld", "lv": 1, "c": 2, "slot": "G", "cls": "necro", "txt": ["Take 3 damage, summon a skeleton"], "st": [[["self_damage", 3], ["summon_skel", 1]]]}, {"n": "Gateway to the Underworld", "lv": 2, "c": 2, "slot": "G", "cls": "necro", "txt": ["Take 2 damage, summon a skeleton"], "st": [[["self_damage", 2], ["summon_skel", 1]]]}, {"n": "Fiend", "lv": 1, "c": 2, "slot": "F", "cls": "necro", "txt": ["Deal 1 damage with lifesteal", "Deal 4 damage with lifesteal"], "st": [[["damage_ls", 1, false, 1]], [["damage_ls", 4, false, 1]]]}, {"n": "Fiend", "lv": 2, "c": 2, "slot": "F", "cls": "necro", "txt": ["Deal 2 damage with lifesteal", "Deal 6 damage with lifesteal"], "st": [[["damage_ls", 2, false, 1]], [["damage_ls", 6, false, 1]]]}, {"n": "Famished", "lv": 1, "c": 3, "slot": "F", "cls": "necro", "txt": ["Destroy a skeleton, gain 2 max health permanently"], "st": [[["sac_skel", [["max_hp", 2]]]]]}, {"n": "Famished", "lv": 2, "c": 3, "slot": "F", "cls": "necro", "txt": ["Destroy a skeleton, gain 3 max health permanently"], "st": [[["sac_skel", [["max_hp", 3]]]]]}, {"n": "Employer benefits", "lv": 1, "c": 2, "slot": "E", "cls": "necro", "txt": ["Gain 3 shield per active minion"], "st": [[["gain_per_minion", "shield", 3]]]}, {"n": "Employer benefits", "lv": 2, "c": 2, "slot": "E", "cls": "necro", "txt": ["Gain 4 shield per active minion"], "st": [[["gain_per_minion", "shield", 4]]]}, {"n": "Devour", "lv": 1, "c": 2, "slot": "D", "cls": "necro", "txt": ["Sacrifice a Skeleton and Heal 1", "Sacrifice a Skeleton and Heal 4"], "st": [[["sac_skel", [["heal", 1]]]], [["sac_skel", [["heal", 4]]]]]}, {"n": "Devour", "lv": 2, "c": 2, "slot": "D", "cls": "necro", "txt": ["Sacrifice a Skeleton and Heal 2", "Sacrifice a Skeleton and Heal 6"], "st": [[["sac_skel", [["heal", 2]]]], [["sac_skel", [["heal", 6]]]]]}, {"n": "All together", "lv": 1, "c": 3, "slot": "A", "cls": "necro", "txt": ["Gain 1 darkness per active minion", "Gain 2 darkness per active minion", "Gain 3 darkness per active minion"], "st": [[["gain_per_minion", "darkness", 1]], [["gain_per_minion", "darkness", 2]], [["gain_per_minion", "darkness", 3]]]}, {"n": "All together", "lv": 2, "c": 3, "slot": "A", "cls": "necro", "txt": ["Gain 1 darkness per active minion", "Gain 2 darkness per active minion", "Gain 4 darkness per active minion"], "st": [[["gain_per_minion", "darkness", 1]], [["gain_per_minion", "darkness", 2]], [["gain_per_minion", "darkness", 4]]]}, {"n": "Flow of Power", "lv": 1, "c": 2, "slot": "F", "cls": "necro", "txt": ["Deal 1 damage, gain 1 darkness for each damage dealt", "Deal 3 damage, gain 1 darkness for each damage dealt"], "st": [[["damage_gain_darkness", 1]], [["damage_gain_darkness", 3]]]}, {"n": "Flow of Power", "lv": 2, "c": 2, "slot": "F", "cls": "necro", "txt": ["Deal 2 damage, gain 1 darkness for each damage dealt", "Deal 5 damage, gain 1 darkness for each damage dealt"], "st": [[["damage_gain_darkness", 2]], [["damage_gain_darkness", 5]]]}, {"n": "Ghostly Shield", "lv": 1, "c": 2, "slot": "G", "cls": "necro", "txt": ["Gain 1 shield", "Gain 3 shield. Gain 2 darkness"], "st": [[["gain", "shield", 1]], [["gain", "shield", 3], ["gain", "darkness", 2]]]}, {"n": "Ghostly Shield", "lv": 2, "c": 2, "slot": "G", "cls": "necro", "txt": ["Gain 2 shield", "Gain 6 shield. Gain 3 darkness"], "st": [[["gain", "shield", 2]], [["gain", "shield", 6], ["gain", "darkness", 3]]]}, {"n": "Apex Predator", "lv": 1, "c": 2, "slot": "A", "cls": "necro", "txt": ["Deal 2 damage. If Darkness is summoned, deal 2 damage again", "Deal 6 damage. If Darkness is summoned, deal 6 damage again"], "st": [[["dmg_dl2", 2]], [["dmg_dl2", 6]]]}, {"n": "Apex Predator", "lv": 2, "c": 2, "slot": "A", "cls": "necro", "txt": ["Deal 4 damage. If Darkness is summoned, deal 4 damage again", "Deal 10 damage. If Darkness is summoned, deal 10 damage again"], "st": [[["dmg_dl2", 4]], [["dmg_dl2", 10]]]}, {"n": "Boom", "lv": 1, "c": 2, "slot": "B", "cls": "necro", "txt": ["Gain 1 Darkness", "Gain 4 Darkness. Charge your Fury by 1"], "st": [[["gain", "darkness", 1]], [["gain", "darkness", 4], ["gain", "fury", 1]]]}, {"n": "Boom", "lv": 2, "c": 2, "slot": "B", "cls": "necro", "txt": ["Gain 2 Darkness", "Gain 5 Darkness. Charge your Fury by 2"], "st": [[["gain", "darkness", 2]], [["gain", "darkness", 5], ["gain", "fury", 2]]]}, {"n": "Dark Lord Rising", "lv": 1, "c": 5, "slot": "D", "cls": "necro", "txt": ["Summon Darkness, or raise it 1 level"], "st": [[["ascend"]]]}, {"n": "Dark Lord Rising", "lv": 2, "c": 4, "slot": "D", "cls": "necro", "txt": ["Summon Darkness, or raise it 1 level"], "st": [[["ascend"]]]}, {"n": "Ethereal Cloak", "lv": 1, "c": 3, "slot": "E", "cls": "necro", "txt": ["Gain 4 Shield. If you have more than 6 Darkness, double your shield"], "st": [[["gain", "shield", 4], ["dark_double_shield", 6]]]}, {"n": "Ethereal Cloak", "lv": 2, "c": 2, "slot": "E", "cls": "necro", "txt": ["Gain 6 Shield. If you have more than 6 Darkness, double your shield"], "st": [[["gain", "shield", 6], ["dark_double_shield", 6]]]}, {"n": "Everlasting night", "lv": 1, "c": 2, "slot": "E", "cls": "necro", "txt": ["Gain 1 darkness every turn per play"], "st": [[["recurring", [["gain", "darkness", 1]], 99, "evernight", 1]]]}, {"n": "Everlasting night", "lv": 2, "c": 2, "slot": "E", "cls": "necro", "txt": ["Gain 2 darkness every turn per play"], "st": [[["recurring", [["gain", "darkness", 2]], 99, "evernight", 2]]]}, {"n": "Forced efficiency", "lv": 1, "c": 3, "slot": "F", "cls": "necro", "txt": ["Charge 1 random chords by 1", "Charge 1 random chords by 1", "Charge 2 random chords by 1"], "st": [[["charge_random", 1, 1]], [["charge_random", 1, 1]], [["charge_random", 2, 1]]]}, {"n": "Forced efficiency", "lv": 2, "c": 3, "slot": "F", "cls": "necro", "txt": ["Charge 1 random chords by 1", "Charge 1 random chords by 1", "Charge 2 random chords by 1"], "st": [[["charge_random", 1, 1]], [["charge_random", 1, 1]], [["charge_random", 2, 1]]]}, {"n": "Calm in Battle", "lv": 1, "c": 2, "slot": "C", "cls": "necro", "txt": ["Gain 2 darkness", "Gain 2 darkness. Gain 2 Temporary Strength"], "st": [[["gain", "darkness", 2]], [["gain", "darkness", 2], ["temp_strength", 2]]]}, {"n": "Calm in Battle", "lv": 2, "c": 2, "slot": "C", "cls": "necro", "txt": ["Gain 3 darkness", "Gain 3 darkness. Gain 3 Temporary Strength"], "st": [[["gain", "darkness", 3]], [["gain", "darkness", 3], ["temp_strength", 3]]]}, {"n": "Amber wand", "lv": 1, "c": 4, "slot": "A", "cls": "necro", "txt": ["Deal 1 damage with lifesteal", "Deal 2 damage with lifesteal", "Deal 4 damage with lifesteal", "Deal 5 damage with lifesteal. Charge 1 turn faster this battle"], "st": [[["damage_ls", 1, false, 1]], [["damage_ls", 2, false, 1]], [["damage_ls", 4, false, 1]], [["damage_ls", 5, false, 1], ["self_cost_down", 1]]]}, {"n": "Amber wand", "lv": 2, "c": 4, "slot": "A", "cls": "necro", "txt": ["Deal 2 damage with lifesteal", "Deal 3 damage with lifesteal", "Deal 5 damage with lifesteal", "Deal 7 damage with lifesteal. Charge 1 turn faster this battle"], "st": [[["damage_ls", 2, false, 1]], [["damage_ls", 3, false, 1]], [["damage_ls", 5, false, 1]], [["damage_ls", 7, false, 1], ["self_cost_down", 1]]]}, {"n": "Evil protection", "lv": 1, "c": 2, "slot": "E", "cls": "necro", "txt": ["Gain 3 shield for each debuff on your enemies"], "st": [[["gain_per_enemy_debuff", "shield", 3]]]}, {"n": "Evil protection", "lv": 2, "c": 2, "slot": "E", "cls": "necro", "txt": ["Gain 4 shield for each debuff on your enemies"], "st": [[["gain_per_enemy_debuff", "shield", 4]]]}, {"n": "Annihilate", "lv": 1, "c": 3, "slot": "A", "cls": "necro", "txt": ["Apply 1 exposed", "Apply 2 exposed", "Apply 3 exposed. Increase by 1 exposed this battle"], "st": [[["apply", "exposed", 1, false]], [["apply", "exposed", 2, false]], [["apply", "exposed", 3, false], ["replay_add", "exposed", 1]]]}, {"n": "Annihilate", "lv": 2, "c": 2, "slot": "A", "cls": "necro", "txt": ["Apply 1 exposed", "Apply 3 exposed. Increase by 1 exposed this battle"], "st": [[["apply", "exposed", 1, false]], [["apply", "exposed", 3, false], ["replay_add", "exposed", 1]]]}, {"n": "Defensive formation", "lv": 1, "c": 2, "slot": "D", "cls": "necro", "txt": ["Gain 1 shield. Gain 1 shield for every skeleton minion", "Gain 3 shield. Gain 1 shield for every skeleton minion"], "st": [[["gain", "shield", 1], ["gain_per_skel", "shield", 1]], [["gain", "shield", 3], ["gain_per_skel", "shield", 1]]]}, {"n": "Defensive formation", "lv": 2, "c": 2, "slot": "D", "cls": "necro", "txt": ["Gain 2 shield. Gain 1 shield for every skeleton minion", "Gain 5 shield. Gain 1 shield for every skeleton minion"], "st": [[["gain", "shield", 2], ["gain_per_skel", "shield", 1]], [["gain", "shield", 5], ["gain_per_skel", "shield", 1]]]}, {"n": "Fishing in the Underworld", "lv": 1, "c": 2, "slot": "F", "cls": "necro", "txt": ["Summon a Skeleton, remove 1 charge from 2 random chords"], "st": [[["summon_skel", 1], ["charge_random", 2, -1]]]}, {"n": "Fishing in the Underworld", "lv": 2, "c": 2, "slot": "F", "cls": "necro", "txt": ["Summon a Skeleton, remove 1 charge from 1 random chord"], "st": [[["summon_skel", 1], ["charge_random", 1, -1]]]}, {"n": "Bad intentions", "lv": 1, "c": 3, "slot": "B", "cls": "necro", "txt": ["Deal 1 AOE damage with lifesteal, remove 1 charge from 2 random chords", "Deal 2 AOE damage with lifesteal, remove 1 charge from 2 random chords", "Deal 4 AOE damage with lifesteal, remove 1 charge from 2 random chords"], "st": [[["damage_ls", 1, true, 1], ["charge_random", 2, -1]], [["damage_ls", 2, true, 1], ["charge_random", 2, -1]], [["damage_ls", 4, true, 1], ["charge_random", 2, -1]]]}, {"n": "Bad intentions", "lv": 2, "c": 2, "slot": "B", "cls": "necro", "txt": ["Deal 2 AOE damage with lifesteal, remove 1 charge from 2 random chords", "Deal 5 AOE damage with lifesteal, remove 1 charge from 2 random chords"], "st": [[["damage_ls", 2, true, 1], ["charge_random", 2, -1]], [["damage_ls", 5, true, 1], ["charge_random", 2, -1]]]}, {"n": "Fully committed", "lv": 1, "c": 2, "slot": "F", "cls": "necro", "txt": ["Take 2 damage, apply 3 AOE Weakened", "Take 2 damage, apply 3 AOE Weakened. Apply 3 AOE Exposed"], "st": [[["self_damage", 2], ["apply", "weaken", 3, true]], [["self_damage", 2], ["apply", "weaken", 3, true], ["apply", "exposed", 3, true]]]}, {"n": "Fully committed", "lv": 2, "c": 2, "slot": "F", "cls": "necro", "txt": ["Take 2 damage, apply 5 AOE Weakened", "Take 2 damage, apply 5 AOE Weakened. Apply 5 AOE Exposed"], "st": [[["self_damage", 2], ["apply", "weaken", 5, true]], [["self_damage", 2], ["apply", "weaken", 5, true], ["apply", "exposed", 5, true]]]}, {"n": "Appalling Behavior", "lv": 1, "c": 3, "slot": "A", "cls": "necro", "txt": ["Sacrifice all minions and deal 1 AOE Damage for each", "Sacrifice all minions and deal 3 AOE Damage for each", "Sacrifice all minions and deal 5 AOE Damage for each"], "st": [[["sac_all_dmg", 1]], [["sac_all_dmg", 3]], [["sac_all_dmg", 5]]]}, {"n": "Appalling Behavior", "lv": 2, "c": 3, "slot": "A", "cls": "necro", "txt": ["Sacrifice all minions and deal 1 AOE Damage for each", "Sacrifice all minions and deal 4 AOE Damage for each", "Sacrifice all minions and deal 7 AOE Damage for each"], "st": [[["sac_all_dmg", 1]], [["sac_all_dmg", 4]], [["sac_all_dmg", 7]]]}, {"n": "Bone Crusher", "lv": 1, "c": 2, "slot": "B", "cls": "necro", "txt": ["Apply 1 exposed", "Apply 4 exposed"], "st": [[["apply", "exposed", 1, false]], [["apply", "exposed", 4, false]]]}, {"n": "Bone Crusher", "lv": 2, "c": 2, "slot": "B", "cls": "necro", "txt": ["Apply 1 AOE exposed", "Apply 4 AOE exposed"], "st": [[["apply", "exposed", 1, true]], [["apply", "exposed", 4, true]]]}, {"n": "Fate is yours", "lv": 1, "c": 3, "slot": "F", "cls": "necro", "txt": ["Choose One: Gain 5 Firewall, apply 6 AOE Poison, or apply 4 AOE Weakened"], "st": [[["choose", "pick", [[["apply", "burn", 5, false]], [["apply", "poison", 6, true]], [["apply", "weaken", 4, true]]]]]]}, {"n": "Fate is yours", "lv": 2, "c": 2, "slot": "F", "cls": "necro", "txt": ["Choose One: Gain 5 Firewall, apply 6 AOE Poison, or apply 4 AOE Weakened"], "st": [[["choose", "pick", [[["apply", "burn", 5, false]], [["apply", "poison", 6, true]], [["apply", "weaken", 4, true]]]]]]}, {"n": "Anvil", "lv": 1, "c": 4, "slot": "A", "cls": "necro", "txt": ["Gain 2 shield", "Gain 5 shield", "Gain 10 shield", "Gain 15 shield"], "st": [[["gain", "shield", 2]], [["gain", "shield", 5]], [["gain", "shield", 10]], [["gain", "shield", 15]]]}, {"n": "Anvil", "lv": 2, "c": 4, "slot": "A", "cls": "necro", "txt": ["Gain 2 shield", "Gain 7 shield", "Gain 13 shield", "Gain 20 shield"], "st": [[["gain", "shield", 2]], [["gain", "shield", 7]], [["gain", "shield", 13]], [["gain", "shield", 20]]]}, {"n": "For the Team", "lv": 1, "c": 2, "slot": "F", "cls": "necro", "txt": ["Take 1 damage per active minion, gain 2 Shield for each", "Take 1 damage per active minion, gain 5 Shield for each"], "st": [[["self_damage_per_minion", 1], ["gain_per_minion", "shield", 2]], [["self_damage_per_minion", 1], ["gain_per_minion", "shield", 5]]]}, {"n": "For the Team", "lv": 2, "c": 2, "slot": "F", "cls": "necro", "txt": ["Take 1 damage per active minion, gain 2 Shield for each", "Take 1 damage per active minion, gain 7 Shield for each"], "st": [[["self_damage_per_minion", 1], ["gain_per_minion", "shield", 2]], [["self_damage_per_minion", 1], ["gain_per_minion", "shield", 7]]]}, {"n": "Gang fight", "lv": 1, "c": 3, "slot": "G", "cls": "necro", "txt": ["Take 1 damage per active minion and deal 2 Damage to a random enemy for each", "Take 1 damage per active minion and deal 5 Damage to a random enemy for each", "Take 1 damage per active minion and deal 10 Damage to a random enemy for each"], "st": [[["self_damage_per_minion", 1], ["dmg_per_minion_rand", 2]], [["self_damage_per_minion", 1], ["dmg_per_minion_rand", 5]], [["self_damage_per_minion", 1], ["dmg_per_minion_rand", 10]]]}, {"n": "Gang fight", "lv": 2, "c": 2, "slot": "G", "cls": "necro", "txt": ["Take 1 damage per active minion and deal 4 Damage to a random enemy for each", "Take 1 damage per active minion and deal 10 Damage to a random enemy for each"], "st": [[["self_damage_per_minion", 1], ["dmg_per_minion_rand", 4]], [["self_damage_per_minion", 1], ["dmg_per_minion_rand", 10]]]}, {"n": "Erupt", "lv": 1, "c": 3, "slot": "E", "cls": "necro", "txt": ["Deal 3 Damage for each time your own chords have hurt you this battle"], "st": [[["damage_per_selfhit", 3]]]}, {"n": "Erupt", "lv": 2, "c": 2, "slot": "E", "cls": "necro", "txt": ["Deal 3 Damage for each time your own chords have hurt you this battle"], "st": [[["damage_per_selfhit", 3]]]}, {"n": "Enchanted Blade", "lv": 1, "c": 4, "slot": "E", "cls": "necro", "txt": ["Your next attack gains 4% lifesteal", "Your next attack gains 11% lifesteal", "Your next attack gains 19% lifesteal", "Your next attack gains 30% lifesteal"], "st": [[["fset", "next_ls", 4]], [["fset", "next_ls", 11]], [["fset", "next_ls", 19]], [["fset", "next_ls", 30]]]}, {"n": "Enchanted Blade", "lv": 2, "c": 4, "slot": "E", "cls": "necro", "txt": ["Your next attack gains 6% lifesteal", "Your next attack gains 18% lifesteal", "Your next attack gains 32% lifesteal", "Your next attack gains 50% lifesteal"], "st": [[["fset", "next_ls", 6]], [["fset", "next_ls", 18]], [["fset", "next_ls", 32]], [["fset", "next_ls", 50]]]}, {"n": "Debilitating Assault", "lv": 1, "c": 3, "slot": "D", "cls": "necro", "txt": ["Discharge every other charged chord. Deal 5 Damage to a random enemy for each"], "st": [[["drain_all_dmg", 5]]]}, {"n": "Debilitating Assault", "lv": 2, "c": 2, "slot": "D", "cls": "necro", "txt": ["Discharge every other charged chord. Deal 7 Damage to a random enemy for each"], "st": [[["drain_all_dmg", 7]]]}, {"n": "Forced March", "lv": 1, "c": 3, "slot": "F", "cls": "necro", "txt": ["Charge all other chords by 1. Take 3 damage for each affected chord"], "st": [[["charge_all_selfdmg", 1, 3]]]}, {"n": "Forced March", "lv": 2, "c": 3, "slot": "F", "cls": "necro", "txt": ["Charge all other chords by 1. Take 2 damage for each affected chord"], "st": [[["charge_all_selfdmg", 1, 2]]]}, {"n": "Calcium supplements", "lv": 1, "c": 2, "slot": "C", "cls": "necro", "txt": ["Add 1 damage to skeleton attacks"], "st": [[["skel_atk_up", 1]]]}, {"n": "Calcium supplements", "lv": 2, "c": 2, "slot": "C", "cls": "necro", "txt": ["Add 2 damage to all skeleton attacks"], "st": [[["skel_atk_up", 2]]]}, {"n": "Communism", "lv": 1, "c": 3, "slot": "C", "cls": "necro", "txt": ["The next time your Fury unleashes, your minions gain 1 attack this battle. Stacks"], "st": [[["on_unleash", [["minions_atk_up", 1]]]]]}, {"n": "Communism", "lv": 2, "c": 2, "slot": "C", "cls": "necro", "txt": ["The next time your Fury unleashes, your minions gain 1 attack this battle. Stacks"], "st": [[["on_unleash", [["minions_atk_up", 1]]]]]}, {"n": "Entropy", "lv": 1, "c": 2, "slot": "E", "cls": "necro", "txt": ["The next time your Fury unleashes, deal 8 AOE damage. Stacks."], "st": [[["on_unleash", [["damage", 8, true, 1]]]]]}, {"n": "Entropy", "lv": 2, "c": 2, "slot": "E", "cls": "necro", "txt": ["The next time your Fury unleashes, deal 10 AOE damage. Stacks"], "st": [[["on_unleash", [["damage", 10, true, 1]]]]]}, {"n": "Double Bubble", "lv": 1, "c": 3, "slot": "D", "cls": "necro", "txt": ["The next time you unleash your Fury, gain 6 Shield. Stacks"], "st": [[["on_unleash", [["gain", "shield", 6]]]]]}, {"n": "Double Bubble", "lv": 2, "c": 2, "slot": "D", "cls": "necro", "txt": ["The next time you unleash your Fury, gain 6 Shield. Stacks"], "st": [[["on_unleash", [["gain", "shield", 6]]]]]}, {"n": "Dark Army", "lv": 1, "c": 3, "slot": "D", "cls": "necro", "txt": ["Your next fury will unleash 1 more skeleton. Stacks."], "st": [[["on_unleash", [["summon_skel", 1]]]]]}, {"n": "Dark Army", "lv": 2, "c": 2, "slot": "D", "cls": "necro", "txt": ["Your next fury will unleash 1 more skeleton. Stacks"], "st": [[["on_unleash", [["summon_skel", 1]]]]]}, {"n": "Bubbles of Death", "lv": 1, "c": 4, "slot": "B", "cls": "necro", "txt": ["Randomly apply 1 AOE Weakened or 1 AOE Exposed for each charge of your Fury"], "st": [[["per_fury_rand_debuff", 1]]]}, {"n": "Bubbles of Death", "lv": 2, "c": 3, "slot": "B", "cls": "necro", "txt": ["Randomly apply 1 AOE Weakened or 1 AOE Exposed for each charge of your Fury"], "st": [[["per_fury_rand_debuff", 1]]]}, {"n": "Diet?", "lv": 1, "c": 2, "slot": "D", "cls": "necro", "txt": ["Permanently gain 1 max health for each enemy. One use per battle"], "st": [[["perm_maxhp_per_enemy", 1], ["once_per_battle"]]]}, {"n": "Diet?", "lv": 2, "c": 2, "slot": "D", "cls": "necro", "txt": ["Permanently gain 1 max health for each enemy. One use per battle"], "st": [[["perm_maxhp_per_enemy", 1], ["once_per_battle"]]]}, {"n": "Community building", "lv": 1, "c": 3, "slot": "C", "cls": "necro", "txt": ["Transform all your minions into Skeletons"], "st": [[["minions_to_skels"]]]}, {"n": "Community building", "lv": 2, "c": 2, "slot": "C", "cls": "necro", "txt": ["Transform all your minions into Skeletons"], "st": [[["minions_to_skels"]]]}, {"n": "Crypt Robber", "lv": 1, "c": 3, "slot": "C", "cls": "necro", "txt": ["Summon a Skeleton"], "st": [[["summon_skel", 1]]]}, {"n": "Crypt Robber", "lv": 2, "c": 3, "slot": "C", "cls": "necro", "txt": ["Gain 1 shield", "Gain 3 shield", "Gain 6 shield. Summon a Skeleton minion"], "st": [[["gain", "shield", 1]], [["gain", "shield", 3]], [["gain", "shield", 6], ["summon_skel", 1]]]}, {"n": "Everlasting Servitude", "lv": 1, "c": 2, "slot": "E", "cls": "necro", "txt": ["Deal 6 damage to an enemy, if it dies this turn, summon a skeleton at the start of your next battle"], "st": [[["damage_skelnext", 6]]]}, {"n": "Everlasting Servitude", "lv": 2, "c": 2, "slot": "E", "cls": "necro", "txt": ["Deal 9 damage to an enemy, if it dies this turn, summon a skeleton at the start of your next battle"], "st": [[["damage_skelnext", 9]]]}, {"n": "Group Mentality", "lv": 1, "c": 1, "slot": "G", "cls": "necro", "txt": ["If you summon a minion or play a minion chord this turn, charge a random chord by 1"], "st": [[["gm_arm"]]]}, {"n": "Group Mentality", "lv": 2, "c": 1, "slot": "G", "cls": "necro", "txt": ["If you summon a minion or play a minion chord this turn, charge a random chord by 1"], "st": [[["gm_arm"]]]}, {"n": "Deal with the Devil", "lv": 1, "c": 3, "slot": "D", "cls": "necro", "txt": ["Lose 2 health per turn; your minions gain 1 lifesteal per attack. Replaying adds 1 lifesteal"], "st": [[["devil_pact", 2, 1]]]}, {"n": "Deal with the Devil", "lv": 2, "c": 3, "slot": "D", "cls": "necro", "txt": ["Lose 1 health per turn; your minions gain 1 lifesteal per attack. Replaying adds 1 lifesteal"], "st": [[["devil_pact", 1, 1]]]}, {"n": "Equalizer", "lv": 1, "c": 5, "slot": "E", "cls": "necro", "txt": ["Stun all characters next turn; minions are not affected"], "st": [[["equalize"]]]}, {"n": "Equalizer", "lv": 2, "c": 4, "slot": "E", "cls": "necro", "txt": ["Stun all characters next turn; minions are not affected"], "st": [[["equalize"]]]}, {"n": "Double down", "lv": 1, "c": 2, "slot": "D", "cls": "necro", "txt": ["Your minions' attacks next turn gain 1 for each time you deal damage this turn"], "st": [[["double_down", 1]]]}, {"n": "Double down", "lv": 2, "c": 2, "slot": "D", "cls": "necro", "txt": ["Your minions' attacks next turn gain 2 for each time you deal damage this turn"], "st": [[["double_down", 2]]]}, {"n": "Can-Do Attitude", "lv": 1, "c": 3, "slot": "C", "cls": "necro", "txt": ["Boost your minions attack and shield effects by 2 per play"], "st": [[["minions_atk_up", 2], ["minions_shield_up", 2]]]}, {"n": "Can-Do Attitude", "lv": 2, "c": 3, "slot": "C", "cls": "necro", "txt": ["Boost your minions attack and shield effects by 3 per play"], "st": [[["minions_atk_up", 3], ["minions_shield_up", 3]]]}, {"n": "Cutting through the Blackness", "lv": 1, "c": 3, "slot": "C", "cls": "necro", "txt": ["This battle, gain 1 Darkness whenever a minion deals unblocked damage. Replay to increase"], "st": [[["ctb_arm", 1]]]}, {"n": "Cutting through the Blackness", "lv": 2, "c": 2, "slot": "C", "cls": "necro", "txt": ["This battle, gain 1 Darkness whenever a minion deals unblocked damage. Replay to increase"], "st": [[["ctb_arm", 1]]]}, {"n": "Growth from adversity", "lv": 1, "c": 2, "slot": "G", "cls": "necro", "txt": ["Until the start of your next turn, gain 2 Darkness each time you take damage"], "st": [[["gfa_arm", 2]]]}, {"n": "Growth from adversity", "lv": 2, "c": 2, "slot": "G", "cls": "necro", "txt": ["Until the start of your next turn, gain 4 Darkness each time you take damage"], "st": [[["gfa_arm", 4]]]}, {"n": "Armageddon", "lv": 1, "c": 2, "slot": "A", "cls": "necro", "txt": ["This turn, deal 1 damage to a random enemy for each Darkness you gain"], "st": [[["armageddon_arm", 1]]]}, {"n": "Armageddon", "lv": 2, "c": 2, "slot": "A", "cls": "necro", "txt": ["This turn, deal 1 damage twice to a random enemy for each Darkness you gain"], "st": [[["armageddon_arm", 2]]]}, {"n": "Bit of Both", "lv": 1, "c": 2, "slot": "B", "cls": "necro", "txt": ["This turn, gain 1 shield for each Darkness you gain"], "st": [[["bitofboth_arm", 1]]]}, {"n": "Bit of Both", "lv": 2, "c": 2, "slot": "B", "cls": "necro", "txt": ["This turn, gain 2 shield for each Darkness you gain"], "st": [[["bitofboth_arm", 2]]]}, {"n": "Give and Receive", "lv": 1, "c": 3, "slot": "G", "cls": "necro", "txt": ["Next turn, convert 50% of the damage you block into Firewall"], "st": [[["gnr_arm", 50]]]}, {"n": "Give and Receive", "lv": 2, "c": 3, "slot": "G", "cls": "necro", "txt": ["Next turn, convert 75% of the damage you block into Firewall"], "st": [[["gnr_arm", 75]]]}, {"n": "Grit", "lv": 1, "c": 2, "slot": "G", "cls": "necro", "txt": ["Gain 1 darkness", "Gain 2 darkness. Heal 1 each time you are attacked this turn"], "st": [[["gain", "darkness", 1]], [["gain", "darkness", 2], ["flag", "on_enemy_attack_heal", 1]]]}, {"n": "Grit", "lv": 2, "c": 2, "slot": "G", "cls": "necro", "txt": ["Gain 1 darkness", "Gain 4 darkness. Heal 1 each time you are attacked this turn"], "st": [[["gain", "darkness", 1]], [["gain", "darkness", 4], ["flag", "on_enemy_attack_heal", 1]]]}, {"n": "Grit", "lv": 3, "c": 2, "slot": "G", "cls": "necro", "txt": ["Gain 2 darkness", "Gain 5 darkness. Heal 2 each time you are attacked this turn"], "st": [[["gain", "darkness", 2]], [["gain", "darkness", 5], ["flag", "on_enemy_attack_heal", 2]]]}, {"n": "Delirium", "lv": 1, "c": 5, "slot": "D", "cls": "necro", "txt": ["Take 2 damage. After playing this chord 3 times, Deal 20 AOE damage every turn"], "st": [[["self_damage", 2], ["delirium_rec", 3, 20]]]}, {"n": "Delirium", "lv": 2, "c": 4, "slot": "D", "cls": "necro", "txt": ["Take 2 damage. After playing this chord 3 times, Deal 25 AOE damage every turn"], "st": [[["self_damage", 2], ["delirium_rec", 3, 25]]]}, {"n": "Commitment", "lv": 1, "c": 4, "slot": "C", "cls": "necro", "txt": ["Play 3 times to transform: 'Trigger the effect of all your minions, Charge 1'"], "st": [[["commitment", 3]]]}, {"n": "Commitment", "lv": 2, "c": 3, "slot": "C", "cls": "necro", "txt": ["Play 3 times to transform: 'Trigger the effect of all your minions, Charge 1'"], "st": [[["commitment", 3]]]}, {"n": "Bite Hard", "lv": 1, "c": 4, "slot": "B", "cls": "necro", "txt": ["Gain 1% lifesteal this battle", "Gain 4% lifesteal this battle", "Gain 6% lifesteal this battle", "Gain 10% lifesteal this battle"], "st": [[["gain_ls_battle", 1]], [["gain_ls_battle", 4]], [["gain_ls_battle", 6]], [["gain_ls_battle", 10]]]}, {"n": "Bite Hard", "lv": 2, "c": 3, "slot": "B", "cls": "necro", "txt": ["Gain 2% lifesteal this battle", "Gain 5% lifesteal this battle", "Gain 10% lifesteal this battle"], "st": [[["gain_ls_battle", 2]], [["gain_ls_battle", 5]], [["gain_ls_battle", 10]]]}, {"n": "Crowd Funding", "lv": 1, "c": 3, "slot": "C", "cls": "necro", "txt": ["The next time your Fury unleashes, your minions all act once for each play of this chord (x times)"], "st": [[["cf_arm"]]]}, {"n": "Crowd Funding", "lv": 2, "c": 2, "slot": "C", "cls": "necro", "txt": ["The next time your Fury unleashes, your minions all act once for each play of this chord (x times)"], "st": [[["cf_arm"]]]}, {"n": "Acid Fury", "lv": 1, "c": 3, "slot": "A", "cls": "necro", "txt": ["The next time your Fury unleashes, apply 1 AOE Corroded (Exposed that never decays). Stacks"], "st": [[["on_unleash", [["apply_acid_all", 1]]]]]}, {"n": "Acid Fury", "lv": 2, "c": 2, "slot": "A", "cls": "necro", "txt": ["The next time your Fury unleashes, apply 1 AOE Corroded (Exposed that never decays). Stacks"], "st": [[["on_unleash", [["apply_acid_all", 1]]]]]}, {"n": "Alliance", "lv": 1, "c": 3, "slot": "A", "cls": "necro", "txt": ["Deal 1 damage 2 times to random enemies. Fully charge when you play a minion chord", "Deal 2 damage 2 times to random enemies. Fully charge when you play a minion chord", "Deal 4 damage 2 times to random enemies. Fully charge when you play a minion chord"], "st": [[["dmg_rand_tgt", 1, 2], ["alliance_mark"]], [["dmg_rand_tgt", 2, 2], ["alliance_mark"]], [["dmg_rand_tgt", 4, 2], ["alliance_mark"]]]}, {"n": "Alliance", "lv": 2, "c": 3, "slot": "A", "cls": "necro", "txt": ["Deal 1 damage 3 times to random enemies. Fully charge when you play a minion chord", "Deal 2 damage 3 times to random enemies. Fully charge when you play a minion chord", "Deal 4 damage 3 times to random enemies. Fully charge when you play a minion chord"], "st": [[["dmg_rand_tgt", 1, 3], ["alliance_mark"]], [["dmg_rand_tgt", 2, 3], ["alliance_mark"]], [["dmg_rand_tgt", 4, 3], ["alliance_mark"]]]}, {"n": "X Upgrade: Skeleton", "lv": 1, "c": 2, "slot": "X", "cls": "necro", "txt": ["If this chord is played 12 times, remove it and start each battle with a Skeleton (0/12)"], "st": []}, {"n": "X Upgrade: Skeleton", "lv": 2, "c": 1, "slot": "X", "cls": "necro", "txt": ["If this chord is played 12 times, remove it and start each battle with a Skeleton (0/12)"], "st": []}, {"n": "X Upgrade: Darkness", "lv": 1, "c": 2, "slot": "X", "cls": "necro", "txt": ["After this chord is played 12 times, remove it and gain 10 Darkness on the second turn of each battle (0/12)"], "st": []}, {"n": "X Upgrade: Darkness", "lv": 2, "c": 1, "slot": "X", "cls": "necro", "txt": ["After this chord is played 12 times, remove it and gain 10 Darkness on the second turn of each battle (0/12)"], "st": []}, {"n": "X Upgrade: Well Trained Minions", "lv": 1, "c": 2, "slot": "X", "cls": "necro", "txt": ["After this is played 12 times, remove it and permanently give all your minions +1 attack"], "st": []}, {"n": "X Upgrade: Well Trained Minions", "lv": 2, "c": 1, "slot": "X", "cls": "necro", "txt": ["After this is played 12 times, remove it and permanently give all your minions +1 attack"], "st": []}, {"n": "X Upgrade: Sharper Swords", "lv": 1, "c": 2, "slot": "X", "cls": "necro", "txt": ["After this is played 12 times, remove it and your own chords permanently hurt you 1 less"], "st": []}, {"n": "X Upgrade: Sharper Swords", "lv": 2, "c": 1, "slot": "X", "cls": "necro", "txt": ["After this is played 12 times, remove it and your own chords permanently hurt you 1 less"], "st": []}, {"n": "X Randomizer: Minions", "lv": 1, "c": 1, "slot": "X", "cls": "necro", "txt": ["Transform this into a random minion chord at the start of each battle"], "st": []}, {"n": "X Randomizer: Darkness", "lv": 1, "c": 1, "slot": "X", "cls": "necro", "txt": ["Permanently transform this into 1 of 3 Darkness chords"], "st": []}, {"n": "X Randomizer: Skeletons", "lv": 1, "c": 1, "slot": "X", "cls": "necro", "txt": ["Permanently transform this into 1 of 3 Skeleton chords"], "st": []}, {"n": "Black Hearted", "lv": 1, "c": 2, "slot": "B", "cls": "necro", "txt": ["Whenever you play a chord this turn, apply 1 AOE Exposed"], "st": [[["flag", "on_play_exposed_turn", 1]]]}, {"n": "Black Hearted", "lv": 2, "c": 2, "slot": "B", "cls": "necro", "txt": ["Whenever you play a chord this turn, apply 2 AOE Exposed"], "st": [[["flag", "on_play_exposed_turn", 2]]]}, {"n": "Band in Darkness", "lv": 1, "c": 2, "slot": "B", "cls": "necro", "txt": ["Deal 3 damage 2 times. This battle, while Darkness is summoned, minions gain 50% damage and 25% lifesteal"], "st": [[["damage", 3, false, 2], ["fset", "dl_minion_buffs", 1]]]}, {"n": "Band in Darkness", "lv": 2, "c": 2, "slot": "B", "cls": "necro", "txt": ["Deal 4 damage 2 times. This battle, while Darkness is summoned, minions gain 50% damage and 25% lifesteal"], "st": [[["damage", 4, false, 2], ["fset", "dl_minion_buffs", 1]]]}]);
 const ENEMIES = DATA.ENEMIES;
 // synthetic entities (Enemies_Final sub-entries)
 ENEMIES["Boulder"] = { biome: "R", kind: "normal", special: "inert", hp: 2, moves: [] };
@@ -17783,9 +17783,9 @@ const ITEM_CARDS = [
     {"n": "Amber wand", "lv": 3, "c": 4, "slot": "A", "cls": "necro", "txt": ["Deal 3 damage with lifesteal", "Deal 4 damage with lifesteal", "Deal 6 damage with lifesteal", "Deal 9 damage with lifesteal. Charge 1 turn faster this battle"], "st": [[["damage_ls", 3, false, 1]], [["damage_ls", 4, false, 1]], [["damage_ls", 6, false, 1]], [["damage_ls", 9, false, 1], ["self_cost_down", 1]]]},
     {"n": "Annihilate", "lv": 3, "c": 2, "slot": "A", "cls": "necro", "txt": ["Apply 1 exposed", "Apply 4 exposed. Increase by 1 exposed this battle"], "st": [[["apply", "exposed", 1, false]], [["apply", "exposed", 4, false], ["replay_add", "exposed", 1]]]},
     {"n": "Anvil", "lv": 3, "c": 4, "slot": "A", "cls": "necro", "txt": ["Gain 3 shield", "Gain 9 shield", "Gain 16 shield", "Gain 25 shield"], "st": [[["gain", "shield", 3]], [["gain", "shield", 9]], [["gain", "shield", 16]], [["gain", "shield", 25]]]},
-    {"n": "Apex Predator", "lv": 3, "c": 2, "slot": "A", "cls": "necro", "txt": ["Deal 5 damage. If in Dark Lord Form, deal 5 damage again", "Deal 14 damage. If in Dark Lord Form, deal 14 damage again"], "st": [[["dmg_dl2", 5]], [["dmg_dl2", 14]]]},
+    {"n": "Apex Predator", "lv": 3, "c": 2, "slot": "A", "cls": "necro", "txt": ["Deal 5 damage. If Darkness is summoned, deal 5 damage again", "Deal 14 damage. If Darkness is summoned, deal 14 damage again"], "st": [[["dmg_dl2", 5]], [["dmg_dl2", 14]]]},
     {"n": "Bad intentions", "lv": 3, "c": 2, "slot": "B", "cls": "necro", "txt": ["Deal 2 AOE damage with lifesteal, remove 1 charge from 2 random chords", "Deal 6 AOE damage with lifesteal, remove 1 charge from 2 random chords"], "st": [[["damage_ls", 2, true, 1], ["charge_random", 2, -1]], [["damage_ls", 6, true, 1], ["charge_random", 2, -1]]]},
-    {"n": "Band in Darkness", "lv": 3, "c": 2, "slot": "B", "cls": "necro", "txt": ["Deal 5 damage 2 times, minions share Dark Lord Form buffs this battle"], "st": [[["damage", 5, false, 2], ["fset", "dl_minion_buffs", 1]]]},
+    {"n": "Band in Darkness", "lv": 3, "c": 2, "slot": "B", "cls": "necro", "txt": ["Deal 5 damage 2 times. This battle, while Darkness is summoned, minions gain 50% damage and 25% lifesteal"], "st": [[["damage", 5, false, 2], ["fset", "dl_minion_buffs", 1]]]},
     {"n": "Bit of Both", "lv": 3, "c": 2, "slot": "B", "cls": "necro", "txt": ["This turn, gain 3 shield for each Darkness you gain"], "st": [[["bitofboth_arm", 3]]]},
     {"n": "Bite Hard", "lv": 3, "c": 2, "slot": "B", "cls": "necro", "txt": ["Gain 4% lifesteal this battle", "Gain 10% lifesteal this battle"], "st": [[["gain_ls_battle", 4]], [["gain_ls_battle", 10]]]},
     {"n": "Bone Crusher", "lv": 3, "c": 2, "slot": "B", "cls": "necro", "txt": ["Apply 2 AOE exposed", "Apply 6 AOE exposed"], "st": [[["apply", "exposed", 2, true]], [["apply", "exposed", 6, true]]]},
@@ -17797,7 +17797,7 @@ const ITEM_CARDS = [
     {"n": "Crypt Robber", "lv": 3, "c": 3, "slot": "C", "cls": "necro", "txt": ["Gain 2 shield", "Gain 4 shield", "Gain 9 shield. Summon a Skeleton minion"], "st": [[["gain", "shield", 2]], [["gain", "shield", 4]], [["gain", "shield", 9], ["summon_skel", 1]]]},
     {"n": "Cutting through the Blackness", "lv": 3, "c": 1, "slot": "C", "cls": "necro", "txt": ["This battle, gain 1 Darkness whenever a minion deals unblocked damage. Replay to increase"], "st": [[["ctb_arm", 1]]]},
     {"n": "Dark Army", "lv": 3, "c": 3, "slot": "D", "cls": "necro", "txt": ["Your next fury will unleash 2 more skeletons. Stacks"], "st": [[["on_unleash", [["summon_skel", 2]]]]]},
-    {"n": "Dark Lord Rising", "lv": 3, "c": 3, "slot": "D", "cls": "necro", "txt": ["Ascend to Dark Lord Form"], "st": [[["ascend"]]]},
+    {"n": "Dark Lord Rising", "lv": 3, "c": 3, "slot": "D", "cls": "necro", "txt": ["Summon Darkness, or raise it 1 level"], "st": [[["ascend"]]]},
     {"n": "Darkness", "lv": 3, "c": 1, "slot": "D", "cls": "necro", "txt": ["Gain 6 Darkness"], "st": [[["gain", "darkness", 6]]]},
     {"n": "Deal with the Devil", "lv": 3, "c": 3, "slot": "D", "cls": "necro", "txt": ["Your minions gain 2 lifesteal per attack. Replaying adds 1 lifesteal"], "st": [[["devil_pact", 0, 2]]]},
     {"n": "Defensive formation", "lv": 3, "c": 2, "slot": "D", "cls": "necro", "txt": ["Gain 2 shield. Gain 1 shield for every skeleton minion", "Gain 7 shield. Gain 1 shield for every skeleton minion"], "st": [[["gain", "shield", 2], ["gain_per_skel", "shield", 1]], [["gain", "shield", 7], ["gain_per_skel", "shield", 1]]]},
@@ -17998,7 +17998,7 @@ function v3LiveTxt(b, g, c) {
     const grown = (c.shieldGrow || 0) || (c.dmgGrow || 0) || (c.idleBonus || 0) ||
         ((g.slots[c.slot] && g.slots[c.slot].growth) || 0) ||
         (b.hero.st.strength || 0) || (b.hero.st._tempStr || 0) || (b.hero.st.armored || 0) || (c.timesGrow || 0) ||
-        b.darkLord || (b.hero.flags && b.hero.flags.dmg_out_mult > 1) || // Dark Lord x1.5 etc. (effHitNum folds them in)
+        (b.hero.flags && b.hero.flags.dmg_out_mult > 1) || // damage multipliers (effHitNum folds them in)
         (() => { const t = targetEnemy(b); return t && ((t.st.exposed || 0) + (t.st.acid || 0)) > 0; })() ||
         (c.stages || []).some((st) => selfExposedBeforeHit(st) > 0);
     if (!grown)
@@ -18166,7 +18166,7 @@ const START_KITS = {
     necromancer: [
         { name: "Standard", deck: HEROES.necromancer.deck, txt: "Expose an enemy, then finish it off. Execute hits hardest on low health." },
         { name: "Lifesteal", deck: ["Amber wand", "Defend", "Fully committed"], txt: "Weaken and expose every enemy, and heal from the damage your wand deals." },
-        { name: "Darkness", deck: ["Boom", "Chop", "Fortitude"], txt: "Gather Darkness to become the Dark Lord, with stronger attacks that heal you." },
+        { name: "Darkness", deck: ["Boom", "Chop", "Fortitude"], txt: "Gather Darkness to summon a growing entity that debuffs every enemy each turn." },
         { name: "Skeleton", deck: ["Defensive formation", "Egg", "Gateway to the Underworld"], txt: "Summon skeletons that attack every turn and add to your shield." },
     ],
     iceknight: [
@@ -19037,8 +19037,6 @@ function effDamagePreview(b, g, c, stageIdx) {
             let v = Math.max(0, n + bonus) + Math.round((h.st.strength + (h.st._tempStr || 0)) * (sc != null ? sc : 1));
             if (h.flags.dmg_out_mult > 1)
                 v = Math.round(v * h.flags.dmg_out_mult);
-            if (b.darkLord)
-                v = Math.round(v * 1.5);
             v = Math.round(v * (1 - 0.1 * Math.min(10, h.st.weaken)));
             if (tgt)
                 v = Math.round(v * (1 + 0.1 * (tgt.st.exposed + selfExp + (tgt.st.acid || 0))));
@@ -19091,7 +19089,7 @@ function effDamagePreview(b, g, c, stageIdx) {
             }
             else if (o[0] === "dmg_dl2") {
                 found = true;
-                total += per(o[1], 1) * (b.darkLord ? 2 : 1);
+                total += per(o[1], 1) * (darkLv(b) ? 2 : 1);
             }
             else if (o[0] === "dmg_rand_tgt") {
                 found = true;
@@ -19138,8 +19136,6 @@ function effHitNum(b, g, c, base, extra, strScale, bonusRatio, selfExp) {
     let v = Math.max(0, base + bonus) + Math.round(((h.st.strength || 0) + (h.st._tempStr || 0)) * (strScale != null ? strScale : 1));
     if (h.flags && h.flags.dmg_out_mult > 1)
         v = Math.round(v * h.flags.dmg_out_mult);
-    if (b.darkLord)
-        v = Math.round(v * 1.5);
     v = Math.round(v * (1 - 0.1 * Math.min(10, h.st.weaken || 0)));
     if (tgt)
         v = Math.round(v * (1 + 0.1 * ((tgt.st.exposed || 0) + (tgt.st.acid || 0) + (selfExp || 0))));
@@ -19409,12 +19405,10 @@ function intentTipLines(b, en) {
 function volleyPreviewDmg(b, g) {
     // mirrors damageEnemy's non-flat pipeline exactly (order and rounding)
     const h = b.hero;
-    const base = 5 + (g.perm.shurikenBonus || 0) + ((h.flags && h.flags.shuriken_bonus) || 0) + (TOTEM_FX.ninjaShur[totemLv(g, "Ninja")] || 0);
+    const base = shurikenBase(b, g);
     let v0 = base + Math.round((h.st.strength || 0) + (h.st._tempStr || 0));
     if (h.flags && h.flags.dmg_out_mult > 1)
         v0 = Math.round(v0 * h.flags.dmg_out_mult);
-    if (b.darkLord)
-        v0 = Math.round(v0 * 1.5);
     v0 = Math.round(v0 * (1 - 0.1 * Math.min(10, h.st.weaken || 0)));
     const av = alive(b);
     const vs = (e) => {
@@ -20062,8 +20056,6 @@ function damageEnemy(b, g, en, raw, opts = {}) {
         n += Math.round((h.st.strength + (h.st._tempStr || 0)) * sc);
         if (h.flags && h.flags.dmg_out_mult > 1)
             n = Math.round(n * h.flags.dmg_out_mult);
-        if (b.darkLord)
-            n = Math.round(n * 1.5); // Dark Lord form: +50% damage dealt
         n = Math.round(n * (1 - 0.1 * Math.min(10, h.st.weaken)));
         n = Math.round(n * (1 + 0.1 * (en.st.exposed + (en.st.acid || 0))));
         if (g.relics.includes("Lucky 7") && b.turn === 7)
@@ -20113,7 +20105,7 @@ function damageEnemy(b, g, en, raw, opts = {}) {
     en.hp -= hpDmg;
     trollRage(b, en, hpDmg, opts);
     // display: the hero's own swing — the slash, flinch and death wait for the frame the weapon lands (user, Nov 13)
-    const hd = fxPush(b, "slash", en.id, (b.__hitDelay || 0) + (!opts.minion && !b.__enemyPhase ? (HERO_STRIKE_MS[(g && g.heroId) || "rogue"] || 0) : 0));
+    const hd = fxPush(b, "slash", en.id, (b.__hitDelay || 0) + (!opts.minion && !opts.volley && !b.__enemyPhase ? (HERO_STRIKE_MS[(g && g.heroId) || "rogue"] || 0) : 0));
     en.animHit = (en.animHit || 0) + 1; // display-only: EnemyAnim plays the hurt frames
     en.animHitDelay = hd;
     if (abs > 0 && en.shield <= 0 && en.name === "Sunguard Knight")
@@ -20122,7 +20114,7 @@ function damageEnemy(b, g, en, raw, opts = {}) {
     en.__dieT = Date.now();
     if (en.armSlot)
         vmPush(b, en, { k: "hurt", at: Date.now() + hd }); // a Vine Arm is drawn on the Vineman's body: he flinches
-    if (!opts.minion && !b.__enemyPhase)
+    if (!opts.minion && !opts.volley && !b.__enemyPhase)
         b.hero.animAtk = (b.hero.animAtk || 0) + 1; // the hero's own attack (minion hits and enemy-phase recoil don't swing)
     b.lastDealtDamage = true;
     if (en.name === "Sunguard Knight" && en.flags.mageWard && hpDmg > 0 && en.shield <= 0) {
@@ -20167,8 +20159,6 @@ function damageEnemy(b, g, en, raw, opts = {}) {
             heroHeal(g, n);
         if (h.st.lifesteal > 0)
             heroHeal(g, n);
-        if (b.darkLord)
-            heroHeal(g, Math.ceil(n * 0.25)); // Dark Lord form: 25% lifesteal
         if (h.flags.next_ls > 0) {
             heroHeal(g, Math.ceil(n * h.flags.next_ls / 100)); // Enchanted Blade
             h.flags.next_ls = 0;
@@ -20446,9 +20436,6 @@ function runOps(b, g, ops, ctx) {
             // joins the minions' AOE stampede this turn
             if (!aoe && h.flags.minions_aoe_turn && ctx.chord && ctx.chord.stages && JSON.stringify(ctx.chord.stages).includes('"summon"'))
                 aoe = true;
-            // Boom: while in Dark Lord Form, all attacks are AOE this battle
-            if (!aoe && b.darkLord && h.flags.dl_aoe)
-                aoe = true;
             let reps = times * (ctx.attackMult || 1);
             if (h.flags.double_pct && Math.random() * 100 < h.flags.double_pct)
                 reps *= 2;
@@ -20543,7 +20530,7 @@ function runOps(b, g, ops, ctx) {
                     gainShield(b, g, n * h.flags.bitofboth);
             }
             if (stat === "darkness")
-                checkDarkLord(b, g);
+                checkDarkness(b, g);
             if (stat === "spellbound" && n > 0) {
                 // Magical Mastery extra counts fully only at full charge
                 const sbEx = Math.round(((g.perm && g.perm.spellBonus) || 0) * ((b.__applyRatio != null) ? b.__applyRatio : 1));
@@ -21098,7 +21085,7 @@ function runOps(b, g, ops, ctx) {
             }
         }
         else if (k === "dmg_dl2") {
-            const reps = (b.darkLord ? 2 : 1) * (ctx.attackMult || 1);
+            const reps = (darkLv(b) ? 2 : 1) * (ctx.attackMult || 1); // Apex Predator: twice while Darkness is summoned
             for (let i2 = 0; i2 < reps; i2++) {
                 const t = targetEnemy(b);
                 if (t)
@@ -21106,18 +21093,15 @@ function runOps(b, g, ops, ctx) {
             }
         }
         else if (k === "ascend") {
-            if (!b.darkLord) {
-                b.darkLord = true;
-                log(b, "DARK LORD FORM! +50% damage and 25% lifesteal.");
-            }
+            raiseDarkness(b, g, 1); // Dark Lord Rising: summons Darkness, or raises it a level
         }
         else if (k === "dl_double_shield") {
-            if (b.darkLord && h.shield > 0) {
+            if (darkLv(b) && h.shield > 0) {
                 h.shield *= 2;
                 log(b, "Your shield swells with dark power (" + h.shield + ").");
             }
-            else if (!b.darkLord)
-                log(b, "Nothing happens — you are not in Dark Lord Form.");
+            else if (!darkLv(b))
+                log(b, "Nothing happens — Darkness is not summoned.");
         }
         else if (k === "charge_random") {
             const others = b.chords.filter((c2) => c2 !== ctx.chord && !c2.locked);
@@ -21887,9 +21871,37 @@ function tempUpgradeChord(b, c) {
     c.note = "temp";
     log(b, c.name + " resonates at a higher pitch this battle!");
 }
+// the volley's numbers: base damage, and what each enemy it kills adds for the rest of the run
+const SHURIKEN_BASE = 5, SHURIKEN_PER_KILL = 2;
+function shurikenBase(b, g) {
+    return SHURIKEN_BASE + (g.perm.shurikenBonus || 0) + ((b.hero.flags && b.hero.flags.shuriken_bonus) || 0) + (TOTEM_FX.ninjaShur[totemLv(g, "Ninja")] || 0);
+}
+// the banner's second line is the plain sum (5 + 2 per defeated enemy = x); anything else in x (totem, cards, Strength…)
+// is named in the small note, so the numbers always add up
+function shurikenBannerText(b, g, vp) {
+    const h = b.hero, kills = Math.round((g.perm.shurikenBonus || 0) / SHURIKEN_PER_KILL);
+    const vs = vp.per.map((x) => x.v), lo = vs.length ? Math.min(...vs) : vp.dmg, hi = vs.length ? Math.max(...vs) : vp.dmg;
+    const note = [kills + (kills === 1 ? " enemy" : " enemies") + " defeated so far"];
+    const add = (n, what) => { if (n) note.push((n > 0 ? "+" : "\u2212") + Math.abs(n) + " " + what); };
+    add(TOTEM_FX.ninjaShur[totemLv(g, "Ninja")] || 0, "Ninja totem");
+    add((h.flags && h.flags.shuriken_bonus) || 0, "Bigger Shurikens");
+    add(Math.round((h.st.strength || 0) + (h.st._tempStr || 0)), "Strength");
+    if (h.flags && h.flags.dmg_out_mult > 1)
+        note.push("\u00d7" + h.flags.dmg_out_mult + " damage");
+    if (h.st.weaken > 0)
+        note.push("Weakened \u2212" + 10 * Math.min(10, h.st.weaken) + "%");
+    if (b.nextMult > 1)
+        note.push("\u00d7" + b.nextMult + " next attack");
+    if (vp.per.some((x) => x.e.st.exposed > 0))
+        note.push("more to Exposed enemies");
+    if (vp.per.some((x) => x.e.special === "ten_hits"))
+        note.push("the Ice Wraith takes only 1");
+    return { title: "Shuriken attack unleashed",
+        text: SHURIKEN_BASE + " damage + " + SHURIKEN_PER_KILL + " damage per enemy defeated by shuriken = " + (lo === hi ? lo : lo + "\u2013" + hi) + " AOE damage",
+        note: note.join(" \u00b7 ") };
+}
 function shurikenStrike(b, g) {
-    const h = b.hero;
-    const sd = 5 + (g.perm.shurikenBonus || 0) + (h.flags.shuriken_bonus || 0) + (TOTEM_FX.ninjaShur[totemLv(g, "Ninja")] || 0);
+    const sd = shurikenBase(b, g);
     const allTen = alive(b).length && alive(b).every((e) => e.special === "ten_hits");
     const vp = volleyPreviewDmg(b, g);
     // each enemy takes its own amount (Exposed/Corroded add 10% per stack, Ice Wraith caps at 1):
@@ -21900,18 +21912,26 @@ function shurikenStrike(b, g) {
         : vals.size <= 1 ? "Shurikens fly, dealing " + vp.dmg + " damage to all enemies!"
         : "Shurikens fly at every enemy: " + vp.per.map((x) => x.v + " to " + x.e.name + (why(x.e) ? " (" + why(x.e) + ")" : "")).join(", ") + ".");
     let kills = 0;
+    // display (Nov 30 2026, user): the banner, then the stars fly across the screen — the slashes, flinches, deaths and
+    // health bars all wait for the stars to cross the enemies
+    const pd = b.__hitDelay || 0, at = showBanner(b, "shuriken", shurikenBannerText(b, g, vp));
+    const hitAt = Math.max(pd, at + SHURIKEN_HIT_MS - Date.now());
+    alive(b).forEach((e) => { (e.hpHold = (e.hpHold || []).filter((x) => x.until > Date.now())).push({ hp: e.hp, shield: e.shield, until: Date.now() + hitAt }); });
+    b.hero.animEv = { seq: ((b.hero.animEv && b.hero.animEv.seq) || 0) + 1, k: "attack", d: Math.max(0, hitAt - SHURIKEN_HIT_MS + SHURIKEN_THROW_MS - HERO_STRIKE_MS.rogue) }; // the Rogue's throw
+    b.__hitDelay = hitAt;
     alive(b).forEach((e) => {
         if (b.over)
             return;
-        // true attack (Strength, Exposed, Dark Lord… all apply) but it does NOT set off enemy
+        // true attack (Strength, Exposed… all apply) but it does NOT set off enemy
         // Firewalls — no recoil, the wall doesn't shrink (user, Oct 2 2026)
-        damageEnemy(b, g, e, sd, { src: "Shuriken", noWall: true, noFury: true }); // volleys don't charge Fury either (user, Oct 2 2026)
+        damageEnemy(b, g, e, sd, { src: "Shuriken", noWall: true, noFury: true, volley: true }); // volleys don't charge Fury either (user, Oct 2 2026)
         if (e.dead && !SYNTH.has(e.name) && !e.summonerId)
             kills += 1; // summoned units (Vine Arms, gnomes, parts…) never feed perm growth
     });
+    b.__hitDelay = pd;
     if (kills > 0) {
-        g.perm.shurikenBonus = (g.perm.shurikenBonus || 0) + 2 * kills;
-        log(b, "Your shurikens taste victory: permanently +" + (2 * kills) + " damage (" + (5 + g.perm.shurikenBonus) + " base now).");
+        g.perm.shurikenBonus = (g.perm.shurikenBonus || 0) + SHURIKEN_PER_KILL * kills;
+        log(b, "Your shurikens taste victory: permanently +" + (SHURIKEN_PER_KILL * kills) + " damage (" + (SHURIKEN_BASE + g.perm.shurikenBonus) + " base now).");
     }
 }
 function checkStealth(b, g) {
@@ -21925,8 +21945,7 @@ function checkStealth(b, g) {
             return;
         }
         h.st.discipline -= g.disciplineMax;
-        log(b, "Stealth form!");
-        b.stealthForm = true; // lasts until end of turn (green battlefield tint)
+        log(b, "Stealth form!"); // shown by the shuriken banner; it ends when the stars have flown
         b.stealthDepth += 1;
         shurikenStrike(b, g);
         b.stealthDepth -= 1;
@@ -21953,21 +21972,78 @@ function checkSorcerer(b, g) {
         }
     }
 }
-// Necromancer's second form: 10 Darkness → DARK LORD until end of turn
-// (+50% damage dealt, 25% lifesteal). Mirrors checkStealth's bank-the-surplus shape.
-function checkDarkLord(b, g) {
-    const h = b.hero;
-    if (!b.darkLord && h.st.darkness >= (g.darknessMax || 10)) {
-        h.st.darkness -= (g.darknessMax || 10);
-        b.darkLord = true;
-        log(b, "DARK LORD FORM! +50% damage and 25% lifesteal until end of turn.");
-        const times = TOTEM_FX.darkSkel[totemLv(g, "Dark Lord")] || 0;
-        if (times)
-            skeletonStrike(b, g, times);
+// DARKNESS (Nov 30 2026, user; replaces Dark Lord Form): every 10 Darkness the Necromancer gathers summons the
+// Darkness or raises it one level, for the rest of the battle. It is its own entity, not a minion: it acts once at the
+// start of every turn right after the minions, and minion cards / totems / scares never touch it.
+//   L1 3 stacks of 1 random debuff · L2 of 2 · L3 4 stacks of 2 · L4 of 3 · L5 5 stacks of 3 · L6 + 10 AOE damage,
+// then the same five steps repeat (debuff, stack, debuff, stack, +10 damage). Once all the debuff kinds are in use
+// (L7), a "one more debuff" step adds a stack instead.
+const DARK_DEBUFFS = ["weaken", "exposed", "blind", "poison"];
+const DARK_STEPS = ["kind", "stack", "kind", "stack", "dmg"];
+function darknessStats(lv) {
+    const S = { kinds: 1, stacks: 3, dmg: 0 };
+    for (let l = 2; l <= lv; l++) {
+        const step = DARK_STEPS[(l - 2) % DARK_STEPS.length];
+        if (step === "dmg")
+            S.dmg += 10;
+        else if (step === "kind" && S.kinds < DARK_DEBUFFS.length)
+            S.kinds += 1;
+        else
+            S.stacks += 1;
     }
+    return S;
 }
-// V2 Dark Lord totem (L2+): every standing Skeleton swings the moment the form
-// lands (twice at L4). Only m_attack ops fire — grants/auras stay untouched.
+function darknessText(lv) {
+    const S = darknessStats(lv);
+    return "Applies " + S.stacks + " AOE stacks of " + (S.kinds === 1 ? "a random debuff" : S.kinds >= DARK_DEBUFFS.length ? "all " + S.kinds + " debuffs" : S.kinds + " random debuffs")
+        + (S.dmg ? " and deals " + S.dmg + " AOE damage" : "") + " each turn";
+}
+function darkLv(b) { return (b && b.dark && b.dark.lv) || 0; }
+function checkDarkness(b, g) {
+    const h = b.hero, need = g.darknessMax || 10;
+    const n = Math.floor((h.st.darkness || 0) / need);
+    if (n < 1 || b.over)
+        return;
+    h.st.darkness -= n * need;
+    raiseDarkness(b, g, n);
+}
+function raiseDarkness(b, g, n) {
+    if (b.over)
+        return;
+    const D = b.dark = b.dark || { lv: 0, at: [] };
+    D.lv += n;
+    log(b, "Darkness Ascends - L" + D.lv + "! " + darknessText(D.lv) + ".");
+    const at = showBanner(b, "dark", { title: "Darkness Ascends - L" + D.lv, text: darknessText(D.lv) });
+    for (let i = 0; i < n; i++)
+        D.at.push(at); // display: when each fog layer rolls in
+    const times = TOTEM_FX.darkSkel[totemLv(g, "Dark Lord")] || 0;
+    if (times)
+        skeletonStrike(b, g, times * n);
+}
+// its action (heroTurnStart, after the minions): damage first, then the same random debuffs on every enemy
+function darknessAct(b, g) {
+    if (!darkLv(b) || b.over || !alive(b).length)
+        return;
+    const D = b.dark, S = darknessStats(D.lv), pd = b.__hitDelay || 0, pr = b.__applyRatio;
+    D.actSeq = (D.actSeq || 0) + 1;
+    D.actAt = Date.now() + pd; // display: a wave of fog rolls over the enemies; the hits and debuffs land under it
+    b.__hitDelay = pd + DARK_WAVE_HIT;
+    const pool = DARK_DEBUFFS.slice(), kinds = [];
+    while (kinds.length < S.kinds)
+        kinds.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+    log(b, "Darkness (L" + D.lv + ") " + (S.dmg ? "deals " + S.dmg + " AOE damage and " : "") + "spreads "
+        + kinds.map((k) => S.stacks + " " + STATUS_INFO[k][0]).join(", ") + " to every enemy.");
+    if (S.dmg)
+        alive(b).forEach((e) => { if (!b.over) damageEnemy(b, g, e, S.dmg, { flat: true, minion: true, src: "Darkness" }); });
+    if (!b.over) {
+        b.__applyRatio = 1;
+        alive(b).forEach((e) => kinds.forEach((k) => applyStatusEnemy(b, g, e, k, S.stacks)));
+        b.__applyRatio = pr;
+    }
+    b.__hitDelay = pd;
+}
+// V2 Dark Lord totem (L2+): every standing Skeleton swings the moment Darkness
+// ascends (twice at L4). Only m_attack ops fire — grants/auras stay untouched.
 function skeletonStrike(b, g, times) {
     const h = b.hero;
     const skels = b.minions.filter((m) => m.name === "Skeleton");
@@ -21984,14 +22060,14 @@ function skeletonStrike(b, g, times) {
                 let dmg = mo[1] + [0, 0, 2, 2, 3, 3][totemLv(g, "Minion")]
                     + (h.flags.minion_atk_up || 0) + (h.flags.skel_atk_up || 0)
                     + ((g.perm && g.perm.minionAtk) || 0);
-                if (b.darkLord && h.flags.dl_minion_buffs)
+                if (darkLv(b) && h.flags.dl_minion_buffs)
                     dmg = Math.round(dmg * 1.5);
                 for (let i = 0; i < (mo[3] || 1); i++) {
                     const t = mo[5] === "rand" && alive(b).length ? pick(alive(b)) : frontEnemy(b);
                     if (!t)
                         return;
                     const dealt = damageEnemy(b, g, t, dmg, { flat: true, minion: true, src: m.name });
-                    if (dealt > 0 && b.darkLord && h.flags.dl_minion_buffs)
+                    if (dealt > 0 && darkLv(b) && h.flags.dl_minion_buffs)
                         heroHeal(g, Math.ceil(dealt * 0.25), b);
                 }
             }
@@ -22447,14 +22523,14 @@ function heroTurnStart(b, g) {
                         let dmg = base + (strLink ? h.st.strength : 0) + [0, 0, 2, 2, 3, 3][totemLv(g, "Minion")]
                             + (h.flags.minion_atk_up || 0) + (m.name === "Skeleton" ? (h.flags.skel_atk_up || 0) : 0)
                             + ((g.perm && g.perm.minionAtk) || 0) + (h.flags.dd_bonus || 0);
+                        if (darkLv(b) && h.flags.dl_minion_buffs)
+                            dmg = Math.round(dmg * 1.5); // Band in Darkness: +50% while Darkness is summoned
                         for (let i = 0; i < (mo[3] || 1); i++) {
                             const t = mo[5] === "rand" && alive(b).length ? pick(alive(b)) : frontEnemy(b);
                             if (!t)
                                 break;
-                            if (b.darkLord && h.flags.dl_minion_buffs)
-                                dmg = Math.round(dmg * 1.5); // Band in Darkness: minions share the form
                             const dealt = damageEnemy(b, g, t, dmg, { flat: true, minion: true, src: m.name });
-                            if (dealt > 0 && b.darkLord && h.flags.dl_minion_buffs)
+                            if (dealt > 0 && darkLv(b) && h.flags.dl_minion_buffs)
                                 heroHeal(g, Math.ceil(dealt * 0.25), b);
                             if (dealt > 0 && h.flags.devil_ls)
                                 heroHeal(g, h.flags.devil_ls, b); // Deal with the Devil
@@ -22536,24 +22612,20 @@ function heroTurnStart(b, g) {
                     break;
             }
         });
+    darknessAct(b, g); // the Darkness acts like a minion: every turn, and it never charges Fury
     b.__minionAct = false;
     if (g.relics.includes("Spicy Treats") && b.minions.length) {
         const t = alive(b).length ? pick(alive(b)) : null;
         if (t)
             damageEnemy(b, g, t, b.minions.length, { flat: true, src: "Spicy Treats" });
     }
-    // second forms persist through the enemy phase and the minions' opening act
-    // above — cards that buff minions during Dark Lord / Stealth form can read
-    // b.darkLord / b.stealthForm while the minions take their turn
-    if (b.darkLord || b.stealthForm || b.sorcerer) {
-        log(b, b.darkLord ? "The Dark Lord form fades." : b.sorcerer ? "The Sorcerer form thaws away." : "You slip out of Stealth form.");
-        b.darkLord = false;
-        b.stealthForm = false;
+    // Sorcerer Form persists through the enemy phase and the minions' opening act above
+    // (Stealth Form ends with its shuriken attack; Darkness is an entity that stays all battle)
+    if (b.sorcerer) {
+        log(b, "The Sorcerer form thaws away.");
         b.sorcerer = false;
     }
-    // X-Upgrade Darkness mastery: the old rites stir on the SECOND turn — after
-    // last turn's form (if any) has faded, so the fresh ascension covers this
-    // whole turn. Overflow above the threshold banks (gain routes checkDarkLord).
+    // X-Upgrade Darkness mastery: the old rites stir on the SECOND turn (the gain routes checkDarkness).
     if (g.perm.spellStart && b.turn === 2 && !b.over) {
         log(b, "Arcane focus gathers: +" + g.perm.spellStart + " Spellbound.");
         runOps(b, g, [["gain", "spellbound", g.perm.spellStart]], { attackMult: 1 });
@@ -22599,7 +22671,7 @@ function heroTurnStart(b, g) {
             if (dkl && !b.over) {
                 h.st.darkness += TOTEM_FX.darkGain[dkl];
                 log(b, "The Dark Lord totem gathers shadow (+" + TOTEM_FX.darkGain[dkl] + " Darkness).");
-                checkDarkLord(b, g);
+                checkDarkness(b, g);
             }
         }
     }
@@ -22825,7 +22897,7 @@ function endTurn(b, g) {
     enemyPhase(b, g);
     const shown = (b.__phaseEnd || 0) > 0 ? b.__phaseEnd + 300 : 0;
     b.__hitDelay = shown; // the hero's turn start (minions, ticks) shows after the enemies' turn
-    b.__busyUntil = Date.now() + shown; // the UI ignores plays / End Turn until then
+    b.__busyUntil = Math.max(b.__bannerUntil || 0, Date.now() + shown); // the UI ignores plays / End Turn until then (and until a banner has played)
     // consume minion-phase modifiers for next turn
     h.flags.minions_mult = 0;
     if (h.flags.minions_double_next) {
@@ -23940,7 +24012,7 @@ const TOTEM_DESC = {
     Debuff: ["Apply 3 AOE Exposed for the first 3 turns of each battle", "Apply 3 AOE Exposed and 2 AOE Weakened for the first 3 turns of each battle", "Apply 3 AOE Exposed and 2 AOE Weakened for the first 5 turns of each battle", "Apply 3 AOE Exposed and 3 AOE Weakened every turn"],
     Ninja: ["Gain 2 Discipline per turn", "Gain 2 Discipline per turn. Shuriken attacks deal 2 more damage", "Gain 3 Discipline per turn. Shuriken attacks deal 2 more damage", "Gain 4 Discipline per turn. Shuriken attacks deal 3 more damage"],
     Sorcerer: ["Gain 2 Spellbound per turn", "Gain 2 Spellbound per turn. Gain 5 Shield when entering Sorcerer Form", "Gain 3 Spellbound per turn. Gain 5 Shield when entering Sorcerer Form", "Gain 4 Spellbound per turn. Gain 10 Shield when entering Sorcerer Form"],
-    "Dark Lord": ["Gain 2 Darkness per turn", "Gain 2 Darkness per turn. Skeletons attack when entering Dark Lord Form", "Gain 3 Darkness per turn. Skeletons attack when entering Dark Lord Form", "Gain 3 Darkness per turn. Skeletons attack twice when entering Dark Lord Form"],
+    "Dark Lord": ["Gain 2 Darkness per turn", "Gain 2 Darkness per turn. Skeletons attack when Darkness ascends", "Gain 3 Darkness per turn. Skeletons attack when Darkness ascends", "Gain 3 Darkness per turn. Skeletons attack twice when Darkness ascends"],
 };
 // per-level effect tables (index = totem level, 0 = not owned)
 const TOTEM_FX = {
@@ -25037,11 +25109,38 @@ html body .et-encmeet .et-esprite.et-eanim{font-size:140px}
 .et-tutpanel.left{left:10px;transform:none;width:min(430px,48%)}
 .cf-art{height:22px;display:flex;align-items:center;justify-content:center;font-size:15px;line-height:1;border-bottom:1px solid rgba(0,0,0,.3);text-shadow:0 2px 5px rgba(0,0,0,.5)}
 .et-formtint{position:absolute;left:0;top:0;bottom:0;width:54%;z-index:1;pointer-events:none;border-radius:12px 0 0 12px}
-.et-formtint.dark{background:linear-gradient(90deg,rgba(12,4,24,.6),rgba(12,4,24,.25) 60%,rgba(12,4,24,0))}
-.et-formtint.stealth{background:linear-gradient(90deg,rgba(24,74,38,.5),rgba(24,74,38,.2) 60%,rgba(24,74,38,0))}
 .et-formtint.frost{background:linear-gradient(90deg,rgba(40,110,160,.5),rgba(90,180,230,.22) 60%,rgba(90,180,230,0))}
-.et-mist{position:absolute;left:50%;top:57%;width:200px;height:200px;transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;z-index:0;background:radial-gradient(circle,rgba(255,80,205,.55),rgba(255,80,205,.2) 55%,rgba(255,80,205,0) 72%);filter:blur(6px);animation:mistPulse 2.2s ease-in-out infinite}
-@keyframes mistPulse{0%,100%{opacity:.75;transform:translate(-50%,-50%) scale(1)}50%{opacity:1;transform:translate(-50%,-50%) scale(1.12)}}
+/* Darkness (Nov 30 2026): one ankle-high fog layer per level, over everyone's feet; the bars and badges stay clear of it */
+.et-fog{position:absolute;left:0;right:0;z-index:1;pointer-events:none;overflow:visible}
+.et-fog.back{z-index:-1}
+.et-fog-layer{position:absolute;left:0;right:0;overflow:hidden;transform-origin:50% 100%;animation:fogIn 1.9s cubic-bezier(.2,.7,.3,1) both}
+@keyframes fogIn{0%{opacity:0;transform:translateX(-45%) scaleY(.35)}45%{opacity:.85}100%{opacity:1;transform:none}}
+.et-fog-strip{position:absolute;top:0;bottom:0;left:calc(var(--w) * -1);right:calc(var(--w) * -1);background:url(sprites/fx-dark-fog.webp?v=1) 0 0 repeat-x;animation:fogDrift 30s linear infinite;will-change:transform}
+.et-fog-strip.rev{animation-direction:reverse}
+@keyframes fogDrift{from{transform:translateX(0)}to{transform:translateX(var(--w))}}
+.et-fog-wave{position:absolute;left:0;bottom:4px;width:46%;opacity:0;-webkit-mask-image:linear-gradient(to top,transparent,#000 22%);mask-image:linear-gradient(to top,transparent,#000 22%);background:radial-gradient(60% 100% at 50% 100%,rgba(150,60,220,.75),rgba(52,16,86,.75) 42%,rgba(14,4,26,0) 74%);animation:fogWave 1.05s ease-in-out both}
+@keyframes fogWave{0%{opacity:0;transform:translateX(0) scaleY(.5)}25%{opacity:1}70%{opacity:1;transform:translateX(105%) scaleY(1.1)}100%{opacity:0;transform:translateX(130%) scaleY(.7)}}
+.et-darkbadge{background:#1c0f2b !important;border-color:#8a4fc4 !important;color:#e2c8ff !important}
+/* battle banners + the shuriken storm: over the whole screen, never in the way of the mouse */
+.et-bban{position:fixed;inset:0;z-index:120;pointer-events:none;display:flex;align-items:center;justify-content:center;overflow:hidden;--bc:#8fe0a6;--bg1:rgba(9,32,20,.95)}
+.et-bban.dark{--bc:#c793ff;--bg1:rgba(24,9,40,.95)}
+.et-bban-veil{position:absolute;inset:0;background:radial-gradient(circle at 50% 50%,rgba(6,26,14,.15),rgba(6,26,14,.62));animation:bbanVeil var(--ms) ease both}
+.et-bban.dark .et-bban-veil{background:radial-gradient(circle at 50% 50%,rgba(16,4,30,.15),rgba(10,2,20,.62))}
+@keyframes bbanVeil{0%,100%{opacity:0}10%,82%{opacity:1}}
+.et-bban-band{position:relative;width:100%;padding:clamp(10px,2.6vh,24px) 16px;text-align:center;background:linear-gradient(90deg,rgba(0,0,0,0),var(--bg1) 18%,var(--bg1) 82%,rgba(0,0,0,0));animation:bbanBand var(--bt,2350ms) ease both}
+.et-bban.dark .et-bban-band{--bt:var(--ms)}
+.et-bban-band::before,.et-bban-band::after{content:"";position:absolute;left:8%;right:8%;height:2px;background:linear-gradient(90deg,transparent,var(--bc) 25%,#fff3cf 50%,var(--bc) 75%,transparent)}
+.et-bban-band::before{top:0}.et-bban-band::after{bottom:0}
+@keyframes bbanBand{0%{opacity:0;transform:scaleY(.05)}10%{opacity:1;transform:scaleY(1)}90%{opacity:1;transform:scaleY(1)}100%{opacity:0;transform:scaleY(.05)}}
+.et-bban-t{font-family:'Cormorant SC',Georgia,serif;font-weight:700;font-size:clamp(24px,4.4vw,54px);line-height:1.1;letter-spacing:.04em;color:#fff6dc;text-shadow:0 0 18px var(--bc),0 2px 3px #000}
+.et-bban-x{font-family:'Alegreya',Georgia,serif;font-weight:700;font-size:clamp(14px,2vw,25px);line-height:1.3;margin-top:6px;color:var(--bc);text-shadow:0 1px 3px #000}
+.et-bban-n{font-family:'Alegreya',Georgia,serif;font-size:clamp(11px,1.2vw,15px);margin-top:4px;color:#d9cfb6;text-shadow:0 1px 2px #000}
+.et-stars{position:absolute;inset:0}
+.et-star{position:absolute;opacity:0;will-change:transform}
+.et-star i{position:absolute;inset:0;background:center/contain no-repeat;filter:drop-shadow(0 0 5px rgba(190,255,215,.75))}
+.et-star.near i{filter:blur(1.2px) drop-shadow(0 0 10px rgba(190,255,215,.6))}
+.et-star b{position:absolute;left:50%;top:50%;transform-origin:100% 50%;border-radius:50%;background:linear-gradient(90deg,rgba(200,255,220,0),rgba(215,255,230,.5))}
+@media (prefers-reduced-motion:reduce){.et-stars{display:none}.et-fog-strip,.et-fog-wave{animation:none}}
 .cf.cls-common{border-color:#f4f1e8}
 .cf.cls-rogue{border-color:#2e7d32}
 .cf.cls-necro{border-color:#b620ff;box-shadow:0 0 7px rgba(182,32,255,.4)}
@@ -25531,6 +25630,38 @@ const BAKED_PROJECTILE = new Set(["Assassin", "Ice Troll Axeman", "Fireworks Ven
 function enemyStrikeMs(en) {
     const A = ENEMY_ANIM[en.name];
     return (en.__atkK && ENEMY_STRIKE_MS[en.name + "|" + en.__atkK]) || ENEMY_STRIKE_MS[en.name] || (A && A.a.attack ? Math.round(A.a.attack[1] * A.a.attack[2] * 0.45) : 250);
+}
+// BATTLE BANNERS (Nov 30 2026, user): a two-line banner in the middle of the screen. "shuriken" = the Stealth Form
+// volley (banner, then ninja stars fly across the screen), "dark" = Darkness Ascends (the new fog layer rolls in under it).
+// Display only. Each entry has an absolute start time, so banners play one after another and a reloaded save never
+// replays an old one. Input waits until the last one has played. Returns when this one starts.
+const BANNER_MS = { shuriken: 3500, dark: 2900 };
+const SHURIKEN_THROW_MS = 2350, SHURIKEN_HIT_MS = 2750; // ms into the banner: the first stars leave / they cross the enemies
+const BANNER_LEAD = 450; // a hero card's own hits land first
+const BANNER_MAX_WAIT = 9000; // a longer backlog (a fast bot, a huge chain) skips the show
+const DARK_WAVE_HIT = 350; // ms into the fog wave: its hits and debuffs land
+function showBanner(b, k, data) {
+    const now = Date.now(), soon = now + (b.__hitDelay || 0) + BANNER_LEAD;
+    const at = Math.max(soon, b.__bannerUntil || 0), end = at + BANNER_MS[k];
+    const list = (b.banners || []).filter((x) => x.at + x.ms > now);
+    const last = list[list.length - 1];
+    if (k === "dark" && last && last.k === "dark" && last.at > now) { // another level before the first banner opened: one banner, newest level
+        Object.assign(last, data);
+        return last.at;
+    }
+    if (at - now > BANNER_MAX_WAIT)
+        return soon;
+    b.bannerSeq = (b.bannerSeq || 0) + 1;
+    b.banners = list.concat([Object.assign({ id: b.bannerSeq, k, at, ms: BANNER_MS[k] }, data)]);
+    b.__bannerUntil = end;
+    b.__busyUntil = Math.max(b.__busyUntil || 0, end);
+    dispMark(b, end - now);
+    return at;
+}
+// an enemy's health / Shield as shown: the volley's damage appears when the stars land
+function shownHp(en) {
+    const now = Date.now(), hold = (en.hpHold || []).find((x) => x.until > now);
+    return hold || en;
 }
 function dispMark(b, t) { if (b && b.__enemyPhase) b.__phaseEnd = Math.max(b.__phaseEnd || 0, t); }
 // HERO ANIMATIONS (Oct 15 2026, user art from Drive ELDERTONE ASSETS > ANIM > ROGUE/NECROMANCER/_ICEKNIGHT_SPRITES):
@@ -26565,14 +26696,14 @@ function procMinionsOnceInner(b, g) {
                 let dmg = mo[1] + (strLink ? h.st.strength : 0) + [0, 0, 2, 2, 3, 3][totemLv(g, "Minion")]
                     + (h.flags.minion_atk_up || 0) + (m.name === "Skeleton" ? (h.flags.skel_atk_up || 0) : 0)
                     + ((g.perm && g.perm.minionAtk) || 0);
-                if (b.darkLord && h.flags.dl_minion_buffs)
-                    dmg = Math.round(dmg * 1.5); // Band in Darkness: minions share the form
+                if (darkLv(b) && h.flags.dl_minion_buffs)
+                    dmg = Math.round(dmg * 1.5); // Band in Darkness: +50% while Darkness is summoned
                 for (let i2 = 0; i2 < (mo[3] || 1); i2++) {
                     const t = mo[5] === "rand" && alive(b).length ? pick(alive(b)) : frontEnemy(b);
                     if (!t)
                         break;
                     const dealt = damageEnemy(b, g, t, dmg, { flat: true, minion: true, src: m.name });
-                    if (dealt > 0 && b.darkLord && h.flags.dl_minion_buffs)
+                    if (dealt > 0 && darkLv(b) && h.flags.dl_minion_buffs)
                         heroHeal(g, Math.ceil(dealt * 0.25), b);
                     if (mo[4] === "ls" && dealt > 0)
                         heroHeal(g, dealt, b);
@@ -26627,7 +26758,7 @@ function minionTipLines(m, g, b) {
     const hf = b.hero.flags || {};
     const atkAdd = tBonus + (hf.minion_atk_up || 0) + (m.name === "Skeleton" ? (hf.skel_atk_up || 0) : 0)
         + ((g.perm && g.perm.minionAtk) || 0) + (hf.dd_bonus || 0);
-    const atkOf = (base) => { const d = base + strAdd + atkAdd; return b.darkLord && hf.dl_minion_buffs ? Math.round(d * 1.5) : d; };
+    const atkOf = (base) => { const d = base + strAdd + atkAdd; return darkLv(b) && hf.dl_minion_buffs ? Math.round(d * 1.5) : d; };
     const sName = (s) => (STATUS_INFO[s] ? STATUS_INFO[s][0] : s);
     for (const mo of m.ops) {
         const k = mo[0];
@@ -26757,6 +26888,126 @@ function SgWard({ en }) {
         React.createElement("span", { className: "et-sgward-spot", style: box }),
         on ? React.createElement("img", { key: "w" + (f.wardAt || 0), className: "et-sgward", src: img, alt: "", style: Object.assign({ "--in": Math.max(0, (f.wardAt || 0) - Date.now()) + "ms" }, box) }) : null,
         pop && !on ? React.createElement("img", { key: "p" + pop.seq, className: "et-sgward pop", src: img, alt: "", style: Object.assign({ "--in": Math.max(0, pop.at - Date.now()) + "ms" }, box) }) : null);
+}
+// one layer of the Darkness fog: two copies of a seamless strip (sprites/fx-dark-fog.webp, 3 variants stacked) drifting at
+// different speeds. It rolls in once when its level is reached; layers from an older render / a reloaded save just stand.
+function FogLayer({ i, at, h, op }) {
+    const [delay] = useState(() => (at || 0) - Date.now());
+    const v = i % 3, dir = i % 2 ? " rev" : "";
+    const strip = (w, sp, op, vv) => React.createElement("span", { className: "et-fog-strip" + dir, style: {
+            "--w": w + "px", animationDuration: sp + "s", opacity: op, backgroundSize: w + "px 300%", backgroundPositionY: (vv * 50) + "%" } });
+    return React.createElement("div", { className: "et-fog-layer", style: { bottom: (i * h).toFixed(1) + "px", height: (h * FOG_STRIP).toFixed(1) + "px", animationDelay: Math.max(-5000, delay) + "ms" } },
+        strip(760, 26 + (i % 3) * 5, op, v), strip(1080, 41 + (i % 2) * 7, 0.8 * op, (v + 1) % 3));
+}
+// DARKNESS on the battlefield: one low fog layer per level across the whole ground. Each layer is as tall as the Rogue's
+// ankle (FOG_ANKLE x her drawn height), stacked upward from the feet line. The whole stack stands BEHIND the fighters; in
+// front of them only the lowest layers are thick (FOG_FRONT), so everyone and the intents stay readable at high levels.
+// Its action = a wave of fog over the enemies.
+const FOG_ANKLE = 0.14, FOG_MAX = 10, FOG_FRONT = [1, 0.8, 0.5, 0.3, 0.2, 0.15];
+const FOG_STRIP = 2.1, FOG_SINK = 0.42; // the strip's soft edges: its body runs from just under the feet line to one ankle above it
+function DarkFog({ b }) {
+    const ref = useRef(null), [geo, setGeo] = useState(null), lv = darkLv(b);
+    React.useLayoutEffect(() => {
+        const el = ref.current, inner = el && el.parentElement;
+        if (!el || !inner)
+            return;
+        const measure = () => {
+            const hero = inner.querySelector(".et-hero .et-heroanim .et-eanim-box") || inner.querySelector(".et-hero-imgwrap");
+            if (!hero)
+                return;
+            const R = inner.getBoundingClientRect(), z = R.width / (inner.offsetWidth || 1) || 1;
+            const u = parseFloat(getComputedStyle(inner).getPropertyValue("--heroU")) || 1;
+            const bottom = Math.round((R.bottom - hero.getBoundingClientRect().bottom) / z), h = FOG_ANKLE * HERO_DRAW_H * u;
+            setGeo((o) => (o && Math.abs(o.bottom - bottom) < 3 && Math.abs(o.h - h) < 0.3 ? o : { bottom, h }));
+        };
+        measure();
+        const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(measure) : null;
+        if (ro)
+            ro.observe(inner);
+        return () => { if (ro) ro.disconnect(); };
+    }, [lv > 0]);
+    if (!lv)
+        return null;
+    const D = b.dark, n = Math.min(FOG_MAX, lv), h = geo ? geo.h : 0;
+    const wave = D.actAt && Date.now() - D.actAt < 1500;
+    const stack = (cls, ops, extra) => React.createElement("div", { ref: cls ? undefined : ref, className: "et-fog" + cls, "aria-hidden": "true",
+            style: geo ? { bottom: (geo.bottom - h * FOG_SINK).toFixed(1) + "px", height: ((ops.length - 1 + FOG_STRIP) * h).toFixed(1) + "px" } : { visibility: "hidden" } },
+        geo && ops.map((op, i) => React.createElement(FogLayer, { key: i, i, at: (D.at || [])[i], h, op })), extra);
+    return React.createElement(React.Fragment, null,
+        stack(" back", Array.from({ length: n }, () => 0.9)),
+        stack("", FOG_FRONT.slice(0, n), geo && wave ? React.createElement(FogWave, { key: "w" + D.actSeq, at: D.actAt, h: (Math.min(n, 4) + 2.5) * h }) : null));
+}
+function FogWave({ at, h }) {
+    const [delay] = useState(() => at - Date.now());
+    return React.createElement("div", { className: "et-fog-wave", style: { height: h.toFixed(1) + "px", animationDelay: delay + "ms" } });
+}
+// the banner layer over the whole battle screen (see showBanner). It wakes itself at each banner's start and end.
+function BattleBanner({ b }) {
+    const [, tick] = useState(0), now = Date.now();
+    const list = (b && b.banners) || [], cur = list.find((x) => now >= x.at && now < x.at + x.ms);
+    useEffect(() => {
+        const t0 = Date.now();
+        let next = Infinity;
+        for (const x of list)
+            for (const t of [x.at, x.at + x.ms])
+                if (t > t0)
+                    next = Math.min(next, t);
+        if (next === Infinity)
+            return;
+        const t = setTimeout(() => tick((n) => n + 1), next - t0 + 10);
+        return () => clearTimeout(t);
+    });
+    if (!cur)
+        return null;
+    return React.createElement("div", { key: cur.id, className: "et-bban " + cur.k, style: { "--ms": cur.ms + "ms" }, role: "status" },
+        React.createElement("div", { className: "et-bban-veil" }),
+        React.createElement("div", { className: "et-bban-band" },
+            React.createElement("div", { className: "et-bban-t" }, cur.title),
+            React.createElement("div", { className: "et-bban-x" }, cur.text),
+            cur.note ? React.createElement("div", { className: "et-bban-n" }, cur.note) : null),
+        cur.k === "shuriken" ? React.createElement(ShurikenStorm, { at: cur.at }) : null);
+}
+const SHURIKEN_SVG = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="-50 -50 100 100"><defs><linearGradient id="a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4f8fb"/><stop offset=".5" stop-color="#9fb0bd"/><stop offset="1" stop-color="#4d5c68"/></linearGradient></defs>'
+    + [0, 90, 180, 270].map((r) => '<g transform="rotate(' + r + ')"><path d="M0 -49 L13 -13 L0 -7 L-9 -17 Z" fill="url(#a)" stroke="#1b242b" stroke-width="2.4" stroke-linejoin="round"/><path d="M0 -49 L0 -7 L-9 -17 Z" fill="#26323b" opacity=".5"/></g>').join("")
+    + '<circle r="14" fill="#73828e" stroke="#1b242b" stroke-width="2.4"/><circle r="6" fill="#141b20"/></svg>');
+// ninja stars thrown from the Rogue across the whole screen: three quick fans, then a few big ones close to the camera
+function ShurikenStorm({ at }) {
+    const ref = useRef(null);
+    useEffect(() => {
+        const el = ref.current;
+        if (!el || !el.animate)
+            return;
+        const L = el.getBoundingClientRect(), z = L.width / (el.offsetWidth || 1) || 1, W = L.width / z, H = L.height / z;
+        const scene = document.querySelector(".et-battle .et-scene");
+        const box = scene && (scene.querySelector(".et-hero .et-heroanim .et-eanim-box") || scene.querySelector(".et-hero-imgwrap"));
+        const r = box && box.getBoundingClientRect();
+        const hx = r ? (r.left + r.width * 0.7 - L.left) / z : W * 0.2, hy = r ? (r.top + r.height * 0.45 - L.top) / z : H * 0.45, hh = r ? r.height / z : 140;
+        const age = Date.now() - at, rnd = (lo, hi) => lo + Math.random() * (hi - lo), els = [];
+        const star = (x0, y0, x1, y1, size, t, ms, near) => {
+            const wrap = document.createElement("div"), img = document.createElement("i"), tail = document.createElement("b");
+            const ang = Math.atan2(y1 - y0, x1 - x0) * 180 / Math.PI;
+            wrap.className = "et-star" + (near ? " near" : "");
+            Object.assign(wrap.style, { width: size + "px", height: size + "px", left: -size / 2 + "px", top: -size / 2 + "px" });
+            Object.assign(tail.style, { width: size * 4 + "px", height: size * 0.34 + "px", transform: "translateY(-50%) rotate(" + ang + "deg)", marginLeft: -size * 4 + "px" });
+            img.style.backgroundImage = 'url("' + SHURIKEN_SVG + '")';
+            wrap.append(tail, img);
+            el.appendChild(wrap);
+            els.push(wrap);
+            const delay = t - age;
+            wrap.animate([{ transform: "translate(" + x0 + "px," + y0 + "px)", opacity: 0 }, { opacity: 1, offset: 0.06 }, { opacity: 1, offset: 0.9 }, { transform: "translate(" + x1 + "px," + y1 + "px)", opacity: 0 }],
+                { duration: ms, delay, fill: "both", easing: "linear" });
+            img.animate([{ transform: "rotate(0)" }, { transform: "rotate(1080deg)" }], { duration: ms, delay, easing: "linear" });
+        };
+        for (let w = 0; w < 3; w++)
+            for (let i = 0; i < 7; i++) {
+                const f = (i - 3) / 3; // the fan, top to bottom
+                star(hx, hy + rnd(-6, 6), W + 200, hy + f * hh * 1.5 + rnd(-18, 18), rnd(0.2, 0.3) * hh, SHURIKEN_THROW_MS + w * 190 + Math.abs(f) * 60 + rnd(0, 40), 620);
+            }
+        for (let i = 0; i < 6; i++)
+            star(-140, H * rnd(0.1, 0.95), W + 320, H * rnd(0.1, 0.95), rnd(0.55, 0.85) * hh, SHURIKEN_THROW_MS + 60 + i * 95, 560, true);
+        return () => els.forEach((e) => e.remove());
+    }, []);
+    return React.createElement("div", { ref, className: "et-stars", "aria-hidden": "true" });
 }
 function AttackFxLayer({ b }) {
     return React.createElement("div", { className: "et-atkfx" }, (b.atkFx || []).map((fx) => React.createElement(AttackFxItem, { key: fx.id, fx })));
@@ -27138,7 +27389,11 @@ function HeroFigure({ g, b }) {
                 else
                     fl.push({ name: m.name, n: 1, m });
             }
-            return (es.length || fl.length) ? (React.createElement("div", { className: "et-chartip" }, fl.map((r) => React.createElement("div", { key: "fm" + r.name },
+            const dk = darkLv(b);
+            return (es.length || fl.length || dk) ? (React.createElement("div", { className: "et-chartip" }, dk ? React.createElement("div", { key: "dark" },
+                React.createElement("b", null, "Darkness L" + dk),
+                " \u2014 ",
+                darknessText(dk) + ". Next level: " + darknessText(dk + 1).replace(/^A/, "a") + ".") : null, fl.map((r) => React.createElement("div", { key: "fm" + r.name },
                 React.createElement("b", null, r.name + (r.n > 1 ? " ×" + r.n : "")),
                 " — ",
                 minionTipLines(r.m, g, b).join(" "),
@@ -27151,7 +27406,6 @@ function HeroFigure({ g, b }) {
                     " AOE damage" + (vp.single ? " (vs this enemy)." : vp.hi > vp.dmg ? " (higher end vs Exposed enemies)." : " (per enemy).")] : null)))) : null;
         })(),
         React.createElement("div", { className: "et-hero-stage" },
-            b.darkLord && React.createElement("div", { className: "et-mist" }),
             !HERO_ART[hid] && React.createElement("svg", { width: "204", height: "204", style: { position: "absolute", inset: 0 } },
                 React.createElement("circle", { cx: "102", cy: "102", r: "88", fill: "none", stroke: stroke, strokeWidth: "5", strokeDasharray: "4 9", strokeLinecap: "round", style: { opacity: op, transition: "opacity .4s, stroke .4s", filter: full ? "drop-shadow(0 0 7px #ffd76a)" : "none" } }),
                 React.createElement("circle", { cx: "102", cy: "102", r: "78", fill: "none", stroke: stroke, strokeWidth: "2", style: { opacity: op * 0.65, transition: "opacity .4s, stroke .4s" } })),
@@ -27159,7 +27413,7 @@ function HeroFigure({ g, b }) {
                 HERO_ART[hid] ? React.createElement("span", { className: "et-hero-imgwrap" + (HERO_ANIM[hid] ? " anim" : ""), style: HERO_ANIM[hid] ? { "--hs": HERO_SCALE[hid] || 1 } : undefined },
                     // with an animation the still body only holds the layout box; the animated hero stands on its feet line
                     React.createElement("img", { className: "et-hero-img", src: HERO_ART[hid].body, alt: "", style: HERO_ANIM[hid] ? { visibility: "hidden" } : undefined }),
-                    HERO_ANIM[hid] && React.createElement(EnemyAnim, { name: hid, data: HERO_ANIM[hid], fitH: true, atk: b.hero.animAtk || 0, hit: b.hero.animHit || 0, hitDelay: b.hero.animHitDelay || 0, cls: "" }),
+                    HERO_ANIM[hid] && React.createElement(EnemyAnim, { name: hid, data: HERO_ANIM[hid], fitH: true, atk: b.hero.animAtk || 0, hit: b.hero.animHit || 0, hitDelay: b.hero.animHitDelay || 0, ev: b.hero.animEv, cls: "" }),
                     (HERO_ANIM[hid] && FURY_AURA[hid]) ? (() => {
                         // body centre = HERO_ANIM_BOTTOM + half the pose above the wrap's bottom; ring band radius FURY_AURA_R x the pose
                         const A = FURY_AURA[hid], sc = (FURY_AURA_R * HERO_DRAW_H_ANIM) / A.r;
@@ -27240,6 +27494,7 @@ function HeroFigure({ g, b }) {
                 null)),
         React.createElement("div", { className: "et-badgerow", style: { marginTop: 5 } },
             React.createElement(Badges, { st: b.hero.st }),
+            darkLv(b) > 0 && React.createElement("span", { className: "et-badge et-darkbadge", title: "Darkness L" + darkLv(b) + " \u2014 " + darknessText(darkLv(b)) }, "Darkness L" + darkLv(b)),
             // the fury minions also show as buffs with a count (Nov 11 2026, user) — the ring draws 8 at most
             ["Skeleton", "Ice Shard"].map((nm) => {
                 const n = furyMins.filter((m) => m.name === nm).length;
@@ -27345,8 +27600,6 @@ function opsLabelLive(b, g, ops, mult) {
         let v = Math.max(0, base) + Math.round((h.st.strength || 0) + (h.st._tempStr || 0));
         if (h.flags && h.flags.dmg_out_mult > 1)
             v = Math.round(v * h.flags.dmg_out_mult);
-        if (b.darkLord)
-            v = Math.round(v * 1.5);
         v = Math.round(v * (1 - 0.1 * Math.min(10, h.st.weaken || 0)));
         if (!aoe && tgt)
             v = Math.round(v * (1 + 0.1 * ((tgt.st.exposed || 0) + (tgt.st.acid || 0))));
@@ -28027,17 +28280,12 @@ const BOT = {
             if (k === "gain" && o[1] === "shield")
                 return (o[2] || 0) * (threat > 0 ? 0.9 : 0.3);
             if (k === "gain" && o[1] === "darkness") {
-                // darkness banks toward DARK LORD form (+50% damage, 25% lifesteal at 12)
+                // every 10 darkness raises the Darkness a level; a level acts every turn from now on
                 const dMax = (ctx && ctx.g && ctx.g.darknessMax) || 10;
                 let dv = (o[2] || 0) * 1.0;
-                if ((o[2] || 0) > 0 && !b.darkLord && (b.hero.st.darkness || 0) + o[2] >= dMax) {
-                    // this play ASCENDS. The form amplifies the damage we swing THIS
-                    // turn (+50%) and heals 25% of it — worth most with a big charged
-                    // hit ready, a WASTE on an empty turn (hold the card instead)
-                    if (dmgNow >= BOT.DL_DMG_BAR)
-                        dv += 5 + dmgNow * 0.5;
-                    else
-                        dv -= 4;
+                const ups = Math.floor(((b.hero.st.darkness || 0) + (o[2] || 0)) / dMax);
+                if ((o[2] || 0) > 0 && ups > 0) {
+                    dv += BOT.darkLevelVal(b, ups, ec);
                 }
                 return dv;
             }
@@ -28187,9 +28435,9 @@ const BOT = {
             if (k === "self_damage_per_minion")
                 return -(o[1] || 1) * b.minions.length * 0.35;
             if (k === "ascend")
-                return b.darkLord ? 0 : (dmgNow >= BOT.DL_DMG_BAR ? 5 + dmgNow * 0.5 : 0.4);
+                return BOT.darkLevelVal(b, 1, ec);
             if (k === "dl_double_shield")
-                return b.darkLord && b.hero.shield > 0 ? b.hero.shield * 0.9 : 0.1;
+                return darkLv(b) && b.hero.shield > 0 ? b.hero.shield * 0.9 : 0.1;
             if (k === "charge_random")
                 return (o[1] || 1) * (o[2] || 0) * 1.2;
             if (k === "self_cost_down")
@@ -28299,8 +28547,12 @@ const BOT = {
     },
     WALL_W: 1,
     STATUS_WAIT: 1.35, // hold a growing status card for a next stage this much stronger (safe turns only)
-    DL_DMG_BAR: 8, // "payload ready" threshold for Dark Lord ascension valuation
-    DL_HOLD: 0, // hard-hold crossing plays for a payload turn (measured -1.2pp; knob for experiments)
+    // what n more Darkness levels are worth now: the extra debuff stacks and AOE damage per turn, over the next few turns
+    DARK_TURNS: 2.5,
+    darkLevelVal(b, n, ec) {
+        const A = darknessStats(darkLv(b) + n), B0 = darkLv(b) ? darknessStats(darkLv(b)) : { kinds: 0, stacks: 0, dmg: 0 };
+        return ((A.kinds * A.stacks - B0.kinds * B0.stacks) * 0.9 + (A.dmg - B0.dmg)) * ec * BOT.DARK_TURNS;
+    },
     SKIP_FURY_BUY: 0, // A/B knob: 1 = never buy the 350g furyMax-reduction daily deal
     BURN_W: 1, // firewall-value multiplier (apply-burn weight, burn persistence, burn_str)
     chooseTarget(b, total, dmgOf) {
@@ -28547,9 +28799,9 @@ const BOT = {
                     value = Math.max(value, shield * 0.8);
                     play = true;
                 }
-                // Ethereal Cloak line: in Dark Lord form with a charged doubler ready,
+                // with Darkness summoned and a charged dl_double_shield doubler ready,
                 // shield banked NOW gets doubled by the next decision's Cloak play
-                if (b.darkLord && shield > 0 && b.chords.some((c2) => c2 !== c && !c2.locked
+                if (darkLv(b) && shield > 0 && b.chords.some((c2) => c2 !== c && !c2.locked
                     && c2.charge >= c2.max && JSON.stringify(c2.stages).includes('"dl_double_shield"'))) {
                     value += shield;
                     play = true;
@@ -28796,34 +29048,6 @@ const BOT = {
                 return;
             const svCtx = { canAttack: !!bestDmg, incoming, hits: plannedHits, dmgNow: bestDmg ? bestDmg.dmgTotal : 0, g };
             const rawSv = BOT.statusVal(c, si, b, svCtx);
-            // Dark Lord discipline: a play that would ASCEND waits for a charged
-            // payload (the form amplifies THIS turn's swing and lifesteals off it).
-            // MEASURED NEGATIVE as a default (-1.2 to -2pp @3k/arm both loose and
-            // tight variants): overflow darkness banks, and the form's passive
-            // lifesteal/minion window means eager ascension is rarely a waste.
-            // DL_HOLD 1 re-enables the wait for payload-heavy experiments.
-            if (BOT.DL_HOLD && !b.darkLord && (!bestDmg || bestDmg.dmgTotal < BOT.DL_DMG_BAR)) {
-                const ops3 = c.stages[Math.min(si, c.stages.length - 1)] || [];
-                let dGain2 = 0, hasAscend = false;
-                for (const o of ops3)
-                    if (Array.isArray(o)) {
-                        if (o[0] === "gain" && o[1] === "darkness")
-                            dGain2 += o[2] || 0;
-                        else if (o[0] === "ascend")
-                            hasAscend = true;
-                    }
-                const crosses = hasAscend || (dGain2 > 0 && (b.hero.st.darkness || 0) + dGain2 >= (g.darknessMax || 10));
-                // only a SHORT wait is worth it: a qualifying payload one charge away.
-                // (Long holds measured -2pp — a "wasted" form still lifesteals.)
-                if (crosses && incoming === 0 && b.chords.some((c2) => {
-                    if (c2.locked)
-                        return false;
-                    const fs = Math.min(Math.max(c2.charge, 1) + 1, BOT.nStages(c2)) - 1;
-                    const d2 = BOT.dmg(b, g, c2, fs);
-                    return d2 && d2.total >= BOT.DL_DMG_BAR;
-                }))
-                    return; // hold the ascension for the payload turn
-            }
             // Glug Glug timing (user design): next_turn_ops buffs land NEXT turn —
             // play the turn BEFORE an attack; with no attack coming next turn the
             // Strength is wasted, so hold even at full charge (low hp exempts: the
@@ -28945,10 +29169,9 @@ const BOT = {
         aggro: { themes: ["strength", "exposed", "fury", "multihit"], totems: ["Strength", "Debuff"] },
         poison: { themes: ["poison", "shield", "armored"], totems: ["Poison", "Block"] },
         firewall: { themes: ["burn", "shield", "armored"], totems: ["Firewall", "Block"] },
-        // Necromancer archetypes (Aug 2026): darkness banks toward Dark Lord form;
-        // skeletons are her minion engine (Minion totem amplifies them). A darklord
-        // deck needs a PAYLOAD hit — the form's +50%/lifesteal pays off through it
-        darklord: { themes: ["darkness", "lifesteal", "acid", "payload"], totems: [] },
+        // Necromancer archetypes: darkness levels up the Darkness (debuffs on every enemy each turn, so it
+        // wants time: shields); skeletons are her minion engine (Minion totem amplifies them)
+        darklord: { themes: ["darkness", "shield", "armored"], totems: [] },
         skeletons: { themes: ["skeleton", "summon"], totems: ["Minion"] },
     },
     NEUTRAL_TOTEMS: ["Charge", "Minion"],
@@ -28965,7 +29188,7 @@ const BOT = {
         // minion-payoff ops care about a board of minions even if they summon none
         if (/"minions_atk_up"|"minions_shield_up"|"gain_per_minion"|"dmg_per_minion_rand"|"sac_all_dmg"/.test(j))
             t.add("summon");
-        // big single-payload hits: what a Dark Lord deck ascends FOR
+        // big single-payload hits
         if (BOT.roleTags(card).has("payload"))
             t.add("payload");
         return t;
@@ -29037,7 +29260,7 @@ const BOT = {
             if (op === "dmg_rand_tgt")
                 return (o[1] || 0) * (o[2] || 1);
             if (op === "dmg_dl2")
-                return (o[1] || 0) * 1.3; // doubles while in Dark Lord form
+                return (o[1] || 0) * 1.3; // doubles while Darkness is summoned
             if (op === "damage_gain_darkness")
                 return (o[1] || 0) * 1.3; // damage that also banks darkness
             if (op === "damage_skelnext")
@@ -30009,9 +30232,7 @@ const BOT = {
     // (control 21.8): rider×multihit 25.05 across 4 random pairs — generalizes.
     // mult×payload 17.9 / burn engines 13-17 as 2-card SEEDS (they need mature
     // shells, so seed mining under-rates them — kept card-specific instead).
-    CONCEPTS: [["rider", "multihit", 1.2],
-        // Dark Lord engine: darkness generation + a payload hit to amplify/lifesteal
-        ["darkness", "payload", 0.8]],
+    CONCEPTS: [["rider", "multihit", 1.2]],
     conceptBoost(card, g) {
         if (!BOT.CONCEPTS.length)
             return 0;
@@ -31252,6 +31473,9 @@ function EldertoneInner() {
         for (const e of b.enemies) {
             if (e.dead && e.puffAt > now)
                 next = Math.min(next, e.puffAt);
+            for (const hh of e.hpHold || []) // the shuriken stars land: the health bars drop
+                if (hh.until > now)
+                    next = Math.min(next, hh.until);
             if (e.leaveEnd > now) // the Butterfly's orb fades out, its replacement steps in
                 next = Math.min(next, e.leaveEnd);
         }
@@ -32688,6 +32912,7 @@ function EldertoneInner() {
         const b = g.battle;
         const tgt = targetEnemy(b);
         return (React.createElement("div", { className: "et-root et-battle" },
+            React.createElement(BattleBanner, { b }),
             React.createElement("style", null, CSS),
             React.createElement(TopBar, null),
             React.createElement(DeckOverlay, null),
@@ -32754,7 +32979,7 @@ function EldertoneInner() {
                         cd.n,
                         React.createElement("br", null),
                         React.createElement("span", { style: { fontWeight: 400, fontSize: 12 } }, cd.txt[cd.txt.length - 1].slice(0, 60)))))))),
-                (b.darkLord || b.stealthForm || b.sorcerer) && React.createElement("div", { className: "et-formtint " + (b.darkLord ? "dark" : b.sorcerer ? "frost" : "stealth") }),
+                b.sorcerer && React.createElement("div", { className: "et-formtint frost" }),
                 BATTLE_BG[biome] ? React.createElement(BattleBg, { src: BATTLE_BG[biome], biome }) : React.createElement("svg", { className: "et-scenebg", viewBox: "0 0 1200 640", preserveAspectRatio: "none", "aria-hidden": "true" },
                     React.createElement("defs", null,
                         React.createElement("linearGradient", { id: "sbSky", x1: "0", y1: "0", x2: "0", y2: "1" },
@@ -32824,6 +33049,7 @@ function EldertoneInner() {
                 React.createElement("div", { className: "et-hill", style: { left: "55%", width: "48%", top: "15%" } }),
                 React.createElement("div", { className: "et-scene-inner" },
                     React.createElement(HeroFigure, { g: g, b: b }),
+                    React.createElement(DarkFog, { b }),
                     React.createElement(AttackFxLayer, { b }),
                     React.createElement("div", { className: "et-foes", style: { "--fs": (b.__fsMax = Math.max(b.__fsMax || 0, b.enemies.filter((e) => !e.dead || (CHIMERA_PART[e.name] && b.enemies.some((x) => !x.dead && CHIMERA_PART[x.name]))).reduce((t, e) => { const bgF = blimpGroup(b); if (bgF && (e === bgF.bl || bgF.elves.includes(e))) return t + (e === bgF.bl ? 330 : 0); const vmF = vineGroup(b); if (vmF && e !== vmF && e.armSlot && e.summonerId === vmF.id) return t; const z = foeSize(e); return t + Math.max(FOE_MIN_W, z.h ? z.h * z.a : FOE_MIN_W) + FOE_GAP + (e === vmF ? z.h * 1.12 : 0); }, 0) + ((() => { const zF = zombieGroup(b); return zF ? (3 - b.enemies.filter((x) => !x.dead && x.zSlot && x.zOf === zF.id).length) * (FOE_MIN_W + FOE_GAP) : 0; })()) || 1)) } }, (() => { const vmG = vineGroup(b); const zG = zombieGroup(b); const renderFoe = (en, ei, armMode) => {
                         const L = foeLetter(b, en, ei);
@@ -32899,11 +33125,11 @@ function EldertoneInner() {
                                 CHIMERA_PART[en.name] ? CHIMERA_PART[en.name][0] : en.name,
                                 en.kind !== "normal" ? " \u2605" : ""),
                             React.createElement("div", { className: "et-ehprow" },
-                                React.createElement(HpIcon, { shield: en.shield }),
-                                React.createElement("div", { className: "et-ehp" + (en.shield > 0 ? " shielded" : "") },
-                                    React.createElement("i", { style: { width: `${Math.max(0, (en.hp / en.maxHp) * 100)}%` } }),
+                                React.createElement(HpIcon, { shield: shownHp(en).shield }),
+                                React.createElement("div", { className: "et-ehp" + (shownHp(en).shield > 0 ? " shielded" : "") },
+                                    React.createElement("i", { style: { width: `${Math.max(0, (shownHp(en).hp / en.maxHp) * 100)}%` } }),
                                     React.createElement("span", null,
-                                        en.hp,
+                                        shownHp(en).hp,
                                         "/",
                                         en.maxHp))),
                             (() => {
@@ -32944,10 +33170,10 @@ function EldertoneInner() {
                                     React.createElement("div", { className: "et-blimprow" },
                                         React.createElement("div", { className: "et-eslot", title: "press " + (L || "?") + " to target" }, L || "\u2022"),
                                         React.createElement("div", { className: "et-ehprow" },
-                                            React.createElement(HpIcon, { shield: en.shield }),
-                                            React.createElement("div", { className: "et-ehp" + (en.shield > 0 ? " shielded" : "") },
-                                                React.createElement("i", { style: { width: `${Math.max(0, (en.hp / en.maxHp) * 100)}%` } }),
-                                                React.createElement("span", null, en.hp, "/", en.maxHp)))),
+                                            React.createElement(HpIcon, { shield: shownHp(en).shield }),
+                                            React.createElement("div", { className: "et-ehp" + (shownHp(en).shield > 0 ? " shielded" : "") },
+                                                React.createElement("i", { style: { width: `${Math.max(0, (shownHp(en).hp / en.maxHp) * 100)}%` } }),
+                                                React.createElement("span", null, shownHp(en).hp, "/", en.maxHp)))),
                                     es.length ? React.createElement("div", { className: "et-chartip" }, es.map(([t, d], k2) => React.createElement("div", { key: k2 }, React.createElement("b", null, t), " \u2014 ", d))) : null,
                                     React.createElement("div", { className: "et-badgerow", style: { marginTop: 4 } }, React.createElement(Badges, { st: en.st }))));
                         };
@@ -33906,7 +34132,7 @@ const STATUS_INFO = {
     stun: ["Stunned", "Skips its action while stunned."],
     enraged: ["Enraged", "Gain this much Fury at the start of each turn."],
     discipline: ["Discipline", "Builds toward Stealth Form: at 10, shurikens deal 5 AOE damage — permanently +2 whenever the volley kills an enemy."],
-    darkness: ["Darkness", "Builds toward Dark Lord Form: at 10, the Necromancer transforms until the end of her turn — +50% damage dealt and 25% lifesteal."],
+    darkness: ["Darkness", "Every 10 summons Darkness or raises it 1 level for the battle. It acts every turn. L1: 3 AOE stacks of a random debuff. L2: 3 stacks of 2 debuffs. L3: 4 of 2. L4: 4 of 3. L5: 5 of 3. L6: 5 of 3 and 10 AOE damage. The pattern continues."],
     acid: ["Corroded", "Like Exposed — take 10% more damage per stack — but it never wears off."],
     block: ["Block", "Completely negates the next instance of damage taken."],
     debuff_block: ["Debuff Block", "Prevents the next debuff applied to you."],
