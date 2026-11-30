@@ -18146,13 +18146,41 @@ const HEROES = {
     rogue: { name: "Rogue", hp: 75, furyMax: 7, gold: 0, deck: ["Feint", "Attack", "Defend"],
         pools: ["common", "rogue"], furyCharge: "hit", furyFx: "attack_x2",
         furyDesc: "Fury charges on every hit you land. Unleashed, her next damage chord triggers twice." },
-    necromancer: { name: "Necromancer", hp: 70, furyMax: 6, gold: 0, deck: ["Amber wand", "Defend", "Fully committed"],
+    necromancer: { name: "Necromancer", hp: 70, furyMax: 6, gold: 0, deck: ["Antivenom", "Bone Crusher", "Execute"],
         pools: ["common", "necro"], furyCharge: "debuff", furyFx: "skeleton",
         furyDesc: "Fury charges each time she applies a debuff. When the orb fills, her dark aura flares and a Skeleton claws up on its own (4 damage to the front enemy each turn)." },
     iceknight: { name: "Ice Knight", hp: 80, furyMax: 4, gold: 0, deck: ["Attack", "Defend", "Blast"],
         pools: ["common", "ice"], furyCharge: "shield", furyFx: "iceshard",
         furyDesc: "Icy Shell charges every time he gains Shield. When the orb fills, an Ice Shard crystallizes on its own \u2014 each shard grants +" + ICE_SHARD_ARMORED + " " + ICE_SHARD_STAT_NAME + " while it stands." },
 };
+// Starting kits (Nov 29 2026, the user's own list; all Level 1, letter order), picked on step 2 of the
+// Character Selection screen. The first kit of each hero is always Standard = HEROES[h].deck, the default.
+// Planned, not built: only Standard comes unlocked; the other kits unlock as the game progresses.
+const START_KITS = {
+    rogue: [
+        { name: "Standard", deck: HEROES.rogue.deck, txt: "A balanced deck with two attacks, a shield and some dodge." },
+        { name: "Poison", deck: ["Barricade", "Coated shield", "Dart"], txt: "Stay safe behind your shield while poison wears your enemies down." },
+        { name: "Chance", deck: ["Bandit", "Everybody plays", "Guard for Hire"], txt: "Steal gold, summon a random minion and hope for a big shield." },
+        { name: "Ninja", deck: ["Aggressive Learning", "Don't Even Think About It", "Gadgets"], txt: "Build Discipline until you enter Stealth Form and throw your shurikens." },
+    ],
+    necromancer: [
+        { name: "Standard", deck: HEROES.necromancer.deck, txt: "Expose an enemy, then finish it off. Execute hits hardest on low health." },
+        { name: "Lifesteal", deck: ["Amber wand", "Defend", "Fully committed"], txt: "Weaken and expose every enemy, and heal from the damage your wand deals." },
+        { name: "Darkness", deck: ["Boom", "Chop", "Fortitude"], txt: "Gather Darkness to become the Dark Lord, with stronger attacks that heal you." },
+        { name: "Skeleton", deck: ["Defensive formation", "Egg", "Gateway to the Underworld"], txt: "Summon skeletons that attack every turn and add to your shield." },
+    ],
+    iceknight: [
+        { name: "Standard", deck: HEROES.iceknight.deck, txt: "A simple deck with one big attack, one that hits every enemy, and a shield." },
+        { name: "Fire Starter", deck: ["Downgrade", "Electric shield", "Fireblast"], txt: "Build a Firewall that burns your attackers, and lower an enemy's Strength." },
+        { name: "Icy Veins", deck: ["Bitter Cold", "Cheat code", "Gale"], txt: "Stack Chilled to weaken your enemies, then expose and hit them all." },
+        { name: "Spellbound", deck: ["Armadillo", "Chain lightning", "Frost Shield"], txt: "Build Spellbound toward Sorcerer Form while an armadillo helps shield you." },
+    ],
+};
+// which kit a deck is (any order); -1 = chords picked by hand in Test Options
+function startKitIdx(hid, deck) {
+    const key = (d) => d.slice().sort().join("|");
+    return (START_KITS[hid] || []).findIndex((k) => key(k.deck) === key(deck));
+}
 // Character Selection screen (Nov 20 2026, from the Unity build): bios, Fury names + emblems.
 // Fury names are the Unity profiles' specialAttackName; the Rogue's bio is the art team's
 // "Hero Selection Screen" mockup (Unity's own Rogue bio still reads "Warrior"), the other two
@@ -24346,9 +24374,9 @@ const LOCKED_MODE = "totems"; // totem build only (relic machinery dormant)
 const CSS = `
 @import url('https://fonts.googleapis.com/css2?family=Cormorant+SC:wght@500;600;700&family=Alegreya:ital,wght@0,400;0,500;0,700;1,400&display=swap');
 .et-badge.temp{outline:1px dashed rgba(255,255,255,.7);outline-offset:-2px;opacity:.92}
-.et-cs{position:fixed;inset:0;z-index:50;background:#14100c url(sprites/cs-bg.webp?v=1) center/cover no-repeat;color:#efe6cf;display:flex;flex-direction:column;overflow:auto;font-family:'Alegreya',Georgia,serif}
+.et-cs{position:fixed;inset:0;z-index:50;background:#14100c url(sprites/cs-bg.webp?v=1) center/cover no-repeat;color:#efe6cf;display:flex;flex-direction:column;overflow:hidden auto;font-family:'Alegreya',Georgia,serif}
 .et-cs-head{flex:0 0 auto;background:rgba(0,0,0,.88);text-align:center;padding:12px 0 10px;font-family:'Cormorant SC',serif;font-weight:700;font-size:32px;color:#e9a83a;letter-spacing:.5px}
-.et-cs-main{flex:1 1 auto;display:grid;grid-template-columns:130px minmax(240px,1fr) minmax(360px,1.2fr);gap:22px;padding:18px 32px 8px;align-items:center;min-height:0}
+.et-cs-main{flex:1 0 auto;display:grid;grid-template-columns:130px minmax(240px,1fr) minmax(360px,1.2fr);gap:22px;padding:18px 32px 8px;align-items:center;min-height:0}
 .et-cs-ports{display:flex;flex-direction:column;gap:16px;align-self:center}
 .et-cs-port{width:116px;height:116px;padding:0;border:3px solid #5b4630;border-radius:4px;background:#1b1510;cursor:pointer;overflow:hidden;box-shadow:0 3px 8px rgba(0,0,0,.5);transition:border-color .15s,transform .15s}
 .et-cs-port img{width:100%;height:100%;object-fit:cover;display:block;filter:saturate(.75) brightness(.8)}
@@ -24383,7 +24411,6 @@ const CSS = `
 .et-cs-btn.back{background:#b8322c;border-color:#e2524a}
 .et-cs-btn.go{background:#3f8a2a;border-color:#7fd04e}
 .et-cs-btn:hover{filter:brightness(1.12)}
-.et-cs-keys{font-size:11.5px;color:#b9ad93;text-align:center;align-self:center}
 @media (max-width:1380px), (max-height:820px){
 .et-cs-name h2{font-size:42px}.et-cs-stat{font-size:18px}.et-cs-bio{font-size:16px}
 .et-cs-fury img{width:84px;height:84px}.et-cs-fury h3,.et-cs-deckh{font-size:22px}.et-cs-fury p{font-size:15px}.et-cs-fill{font-size:12.5px}
@@ -24407,7 +24434,7 @@ const CSS = `
 .et-cs-main{grid-template-columns:58px minmax(140px,.7fr) minmax(300px,1.5fr);padding:6px 12px 0}
 .et-cs-port{width:50px;height:50px;border-width:2px}.et-cs-ports{gap:6px}.et-cs-port.rand{font-size:24px}
 .et-cs-stage{min-height:0}.et-cs-fig{font-size:min(170px,44vh)}
-.et-cs-fill,.et-cs-keys{display:none}
+.et-cs-fill{display:none}
 .et-cs-name h2{font-size:22px}.et-cs-stat{font-size:12.5px}.et-cs-name{gap:10px}
 .et-cs-bio{font-size:11.5px;line-height:1.35;margin-top:2px}.et-cs-box{padding:6px 10px}.et-cs-info{gap:5px}
 .et-cs-fury{gap:8px}.et-cs-fury img{width:40px;height:40px}.et-cs-fury h3,.et-cs-deckh{font-size:14px;margin-bottom:1px}.et-cs-fury p{font-size:11px;line-height:1.35}
@@ -24419,6 +24446,45 @@ const CSS = `
 .et-cs-ports{flex-direction:row;justify-content:center}
 .et-cs-stage{min-height:180px}
 }
+/* runes on the Character Selection buttons, as in Unity */
+.et-cs-rune{width:1.25em;height:1.25em;object-fit:contain;flex:0 0 auto;display:block}
+.et-cs-btn{display:inline-flex;align-items:center;justify-content:center;gap:.4em}
+.et-cs-arrow{display:flex;align-items:center;gap:4px;width:auto}.et-cs-arrow .et-cs-rune{width:24px;height:24px}
+/* step 2, "Choose A Playstyle" (Unity's Playstyle Selection Menu): hero + Back on the left, one row per kit */
+.et-ls{--hh:62px;--gap:12px;--rh:min(237px,calc((100vh - var(--hh) - 30px - (var(--rows) - 1) * var(--gap)) / var(--rows)));--cw:calc((var(--rh) - 30px) * .717)}
+.et-ls-main{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:minmax(200px,25%) minmax(0,1fr);gap:24px;padding:14px 30px 16px 28px}
+.et-ls-left{display:flex;flex-direction:column;align-items:flex-start;min-height:0}
+.et-ls-left .et-cs-stage{flex:1 1 auto;width:100%;height:auto;min-height:0}
+.et-ls-list{display:flex;flex-direction:column;justify-content:center;gap:var(--gap);min-width:0}
+.et-ls-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:26px;align-items:center;flex:0 0 auto}
+.et-ls-box{box-sizing:border-box;height:var(--rh);display:flex;align-items:center;gap:26px;padding:0 20px 0 24px;border:3px solid transparent;border-radius:9px;background:rgba(14,11,8,.5);cursor:pointer;min-width:0}
+.et-ls-box:hover{border-color:rgba(255,255,255,.28)}
+.et-ls-row.on .et-ls-box{border-color:#f2c14e;background:rgba(14,11,8,.62);cursor:default}
+.et-ls .et-cs-deck{flex:0 0 auto;gap:calc(var(--cw) * .17)}.et-ls .et-cs-deck>*{flex:0 0 auto}
+.et-ls .et-cs-deck .cf.v3card{width:var(--cw)}
+.et-ls .et-cs-fig{font-size:min(400px,50vh,20vw)}
+@media (hover:hover){.et-ls .et-cs-deck .cf.v3card{transition:transform .15s}.et-ls .et-cs-deck .cf.v3card:hover{transform:scale(1.55);z-index:30}}
+.et-ls-info{flex:1 1 0;min-width:0;align-self:center}
+.et-ls-info h3{margin:0 0 6px;font-family:'Cormorant SC',serif;font-weight:700;font-size:clamp(17px,min(2.1vw,3.6vh),34px);line-height:1.1;color:#e9a83a}
+.et-ls-info h3 small{font-family:'Alegreya',Georgia,serif;font-weight:400;font-size:.62em;color:#efe6cf;white-space:nowrap}
+.et-ls-info p{margin:0;font-size:clamp(13px,min(1.3vw,2.3vh),21px);line-height:1.35}
+.et-ls-sel{--hex:polygon(13px 0,calc(100% - 13px) 0,100% 50%,calc(100% - 13px) 100%,13px 100%,0 50%);border:0;padding:3px;background:#4b94c6;clip-path:var(--hex);cursor:pointer;color:#fff;font-family:'Cormorant SC',serif;font-weight:700;font-size:clamp(17px,min(1.8vw,3.2vh),30px);line-height:1}
+.et-ls-sel span{display:flex;align-items:center;gap:.4em;padding:.38em 1.25em;background:#2d6784;clip-path:var(--hex);text-shadow:0 2px 0 rgba(0,0,0,.6)}
+.et-ls-sel:hover span{background:#387b9c}.et-ls-sel:focus-visible{background:#f2c14e}
+.et-ls-row.on .et-ls-sel{background:#fff}
+@media (max-width:1100px){.et-ls-main{grid-template-columns:minmax(120px,17%) minmax(0,1fr);gap:12px;padding:12px 16px}.et-ls-row{gap:12px}.et-ls-box{gap:16px;padding:0 12px 0 18px}.et-ls{--cw:min(calc((var(--rh) - 30px) * .717),10vw)}.et-ls .et-cs-btn{padding:7px 22px}.et-ls .et-cs-fig{font-size:min(50vh,13vw)}.et-ls-sel span{padding:.38em .8em}}
+@media (max-height:560px){.et-ls{--hh:32px;--gap:8px;--rh:118px;--cw:68px}
+.et-ls-main{overflow:hidden;padding:6px 12px 6px;grid-template-columns:minmax(104px,16%) minmax(0,1fr)}
+.et-ls-list{overflow-y:auto;justify-content:flex-start;-webkit-overflow-scrolling:touch}
+.et-ls-box{gap:12px;padding:0 10px 0 14px;border-width:2px}.et-ls .et-cs-deck{gap:10px}
+.et-ls-info h3{font-size:16px;margin-bottom:2px}.et-ls-info p{font-size:12px;line-height:1.25}.et-ls-sel{font-size:16px}
+.et-ls .et-cs-fig{font-size:min(150px,38vh,14vw)}}
+@media (max-width:620px){.et-ls-main{display:flex;flex-direction:column-reverse;flex:1 0 auto;padding:10px 12px;gap:10px}
+.et-ls-left .et-cs-stage{display:none}
+.et-ls-list{overflow:visible;gap:12px}.et-ls-row{grid-template-columns:1fr;gap:8px;justify-items:center}
+.et-ls{--cw:min(27vw,120px)}.et-ls-box{width:100%;height:auto;flex-direction:column-reverse;align-items:center;gap:10px;padding:10px 12px 12px;text-align:center}
+.et-ls .et-cs-deck{gap:8px}.et-ls-info{flex:0 0 auto}.et-ls-info h3{font-size:21px}.et-ls-info p{font-size:14px}
+.et-ls-sel{font-size:19px}}
 .et-trailer{position:fixed;inset:0;z-index:200;background:rgba(6,4,2,.88);display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box}
 .et-trailer-box{width:min(1100px,100%,calc((100vh - 90px) * 16 / 9));display:flex;flex-direction:column;align-items:center;gap:10px}
 .et-trailer-box video{width:100%;aspect-ratio:16/9;background:#000;border:2px solid #b8913a;border-radius:8px;box-shadow:0 10px 40px rgba(0,0,0,.6)}
@@ -27247,44 +27313,100 @@ const TRAILER_POSTER = "trailer/eldertone_trailer_poster.jpg?v=64";
 // Opens from "Begin the run". Portraits left, the idle hero in the middle, name / health /
 // gold / bio, the named Fury (heroFuryText — the real rules), and the starting deck.
 const CS_HEROES = ["rogue", "necromancer", "iceknight", "random"];
-function CharSelect({ hero, onPick, maxHp, furyMax, deck, onBack, onProceed }) {
+// Two steps, like the Unity build: "Select Your Hero" -> Continue -> "Choose A Playstyle" (one row per
+// starting kit). A row's Select button highlights that row; pressing it again starts the run.
+function CharSelect({ hero, onPick, maxHp, furyMax, deck, onKit, onBack, onProceed }) {
+    const [step, setStep] = useState(0);
     const hid = hero;
     const hd = HEROES[hid];
     const prof = HERO_PROFILE[hid];
+    const kitOn = startKitIdx(hid, deck);
+    // chords picked by hand in Test Options get a row of their own, kept while other kits are tried
+    const customRef = useRef(null);
+    if (hd && kitOn < 0)
+        customRef.current = { hid, deck };
+    const custom = customRef.current && customRef.current.hid === hid ? customRef.current.deck : null;
+    const kits = (START_KITS[hid] || []).concat(custom ? [{ name: "Custom", deck: custom, txt: "The chords you picked in Test Options." }] : []);
+    const rowOn = kitOn < 0 ? kits.length - 1 : kitOn;
     const cycle = (d) => onPick(CS_HEROES[(CS_HEROES.indexOf(hid) + d + CS_HEROES.length) % CS_HEROES.length]);
+    const next = () => { if (hd) setStep(1); else onProceed(); }; // a random hero brings its own deck
+    const choose = (i) => { if (i === rowOn) onProceed(); else onKit(kits[i].deck); };
     useEffect(() => {
         const onKey = (e) => {
-            if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); cycle(-1); }
-            else if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); cycle(1); }
-            else if (e.key === "Enter") { e.preventDefault(); onProceed(); }
-            else if (e.key === "Escape") { e.preventDefault(); onBack(); }
+            if (e.metaKey || e.ctrlKey || e.altKey)
+                return;
+            const k = e.key.length === 1 ? e.key.toUpperCase() : e.key;
+            const d = k === "ArrowLeft" || k === "ArrowUp" ? -1 : k === "ArrowRight" || k === "ArrowDown" ? 1 : 0;
+            const run = (fn) => { e.preventDefault(); if (!e.repeat) fn(); }; // a held key must not skip a step
+            if (k === "Escape" || k === "G")
+                run(() => (step ? setStep(0) : onBack()));
+            else if (!step) {
+                if (d) { e.preventDefault(); cycle(d); }
+                else if (k === "A" || k === "B") run(() => cycle(k === "A" ? -1 : 1));
+                else if (k === "Enter" || k === "E") run(next);
+            }
+            else if (d) {
+                e.preventDefault();
+                if (document.activeElement && document.activeElement.blur)
+                    document.activeElement.blur();
+                onKit(kits[(rowOn + d + kits.length) % kits.length].deck);
+            }
+            else if (k === "Enter") {
+                const f = document.activeElement && document.activeElement.getAttribute("data-kit");
+                run(() => (f != null ? choose(+f) : onProceed()));
+            }
+            else if (k.length === 1 && "ABCDE".indexOf(k) >= 0 && kits["ABCDE".indexOf(k)])
+                run(() => choose("ABCDE".indexOf(k)));
         };
         window.addEventListener("keydown", onKey);
         return () => window.removeEventListener("keydown", onKey);
     });
+    const rowRef = useRef(null);
+    useEffect(() => { // short screens scroll the rows
+        if (step && rowRef.current && rowRef.current.scrollIntoView)
+            rowRef.current.scrollIntoView({ block: "nearest" });
+    }, [step, rowOn]);
+    const rune = (L) => React.createElement("img", { className: "et-cs-rune", src: SLOT_ORBS[L], alt: L });
     const card = (name) => {
-        const c = CARD_BY[cardKey(name, 1)];
+        const c = itemDefFor(name, 1); // same lookup as newGame
         if (!c)
             return null;
         return React.createElement(CardFace, { key: name, orb: true, v3: { txt: c.txt, max: c.c }, name: dispName(c.n, c.slot), slot: c.slot, lv: 1, rows: c.txt, activeIdx: null, ring: { charge: 0, max: c.c } });
     };
+    const figure = hd && HERO_ANIM[hid] ? React.createElement("div", { key: hid, className: "et-cs-fig", style: { transform: "scale(" + (HERO_SCALE[hid] || 1) + ")", transformOrigin: "50% 100%" } },
+        React.createElement(EnemyAnim, { name: hid, data: HERO_ANIM[hid], fitH: true, atk: 0, hit: 0, cls: "" }))
+        : React.createElement("div", { className: "et-cs-q" }, "?");
+    if (step && hd)
+        return React.createElement("div", { className: "et-cs et-ls", style: { "--rows": kits.length } },
+            React.createElement("div", { className: "et-cs-head" }, "Choose A Playstyle"),
+            React.createElement("div", { className: "et-ls-main" },
+                React.createElement("div", { className: "et-ls-left" },
+                    React.createElement("div", { className: "et-cs-stage" }, figure, React.createElement("div", { className: "et-cs-shadow" })),
+                    React.createElement("button", { className: "et-cs-btn back", onClick: () => setStep(0) }, "Back", rune("G"))),
+                React.createElement("div", { className: "et-ls-list" },
+                    kits.map((k, i) => React.createElement("div", { key: k.name, ref: i === rowOn ? rowRef : null, className: "et-ls-row" + (i === rowOn ? " on" : "") },
+                        React.createElement("div", { className: "et-ls-box", onClick: () => { if (i !== rowOn) onKit(k.deck); } },
+                            React.createElement("div", { className: "et-cs-deck" }, k.deck.map(card)),
+                            React.createElement("div", { className: "et-ls-info" },
+                                React.createElement("h3", null, k.name, i === rowOn ? React.createElement("small", null, " (Current)") : null),
+                                React.createElement("p", null, k.txt))),
+                        React.createElement("button", { className: "et-ls-sel", "data-kit": i, "aria-pressed": i === rowOn, "aria-label": "Select " + k.name, title: i === rowOn ? "Start with " + k.name : "Choose " + k.name, onClick: () => choose(i) },
+                            React.createElement("span", null, rune("ABCDE"[i]), "Select")))))));
     return React.createElement("div", { className: "et-cs" },
-        React.createElement("div", { className: "et-cs-head" }, "Pick Your Hero"),
+        React.createElement("div", { className: "et-cs-head" }, "Select Your Hero"),
         React.createElement("div", { className: "et-cs-main" },
-            React.createElement("div", { className: "et-cs-ports" }, CS_HEROES.map((h) => React.createElement("button", { key: h, className: "et-cs-port" + (h === hid ? " on" : "") + (h === "random" ? " rand" : ""), title: h === "random" ? "Random hero" : HEROES[h].name, onClick: () => onPick(h) },
+            React.createElement("div", { className: "et-cs-ports" }, CS_HEROES.map((h) => React.createElement("button", { key: h, className: "et-cs-port" + (h === hid ? " on" : "") + (h === "random" ? " rand" : ""), title: h === "random" ? "Random hero" : HEROES[h].name, onClick: () => { if (h !== hid) onPick(h); } },
                 h === "random" ? "\u{1F3B2}" : React.createElement("img", { src: "sprites/cs-portrait-" + h + ".webp?v=1", alt: HEROES[h].name })))),
             React.createElement("div", { className: "et-cs-stage" },
-                React.createElement("button", { className: "et-cs-arrow l", title: "Previous hero (←)", onClick: () => cycle(-1) }, "‹"),
-                hd && HERO_ANIM[hid] ? React.createElement("div", { key: hid, className: "et-cs-fig", style: { transform: "scale(" + (HERO_SCALE[hid] || 1) + ")", transformOrigin: "50% 100%" } },
-                    React.createElement(EnemyAnim, { name: hid, data: HERO_ANIM[hid], fitH: true, atk: 0, hit: 0, cls: "" }))
-                    : React.createElement("div", { className: "et-cs-q" }, "?"),
+                React.createElement("button", { className: "et-cs-arrow l", title: "Previous hero (A or ←)", onClick: () => cycle(-1) }, "‹", rune("A")),
+                figure,
                 React.createElement("div", { className: "et-cs-shadow" }),
-                React.createElement("button", { className: "et-cs-arrow r", title: "Next hero (→)", onClick: () => cycle(1) }, "›")),
+                React.createElement("button", { className: "et-cs-arrow r", title: "Next hero (B or →)", onClick: () => cycle(1) }, rune("B"), "›")),
             React.createElement("div", { className: "et-cs-info" },
                 React.createElement("div", { className: "et-cs-box" },
                     React.createElement("div", { className: "et-cs-name" },
                         React.createElement("h2", null, hd ? hd.name : "Random"),
-                        React.createElement("span", { className: "et-cs-stat" }, "\u2764\uFE0F HP: " + (hd ? maxHp + "/" + maxHp : "?")),
+                        React.createElement("span", { className: "et-cs-stat" }, "❤️ HP: " + (hd ? maxHp + "/" + maxHp : "?")),
                         React.createElement("span", { className: "et-cs-stat" }, React.createElement("span", { className: "et-cs-coin" }), "Gold: " + (hd ? (hd.gold || 0) : "?"))),
                     React.createElement("div", { className: "et-cs-bio" }, hd ? prof.bio : "Let fate choose: one of the three heroes, with that hero's own health, Fury and starting chords.")),
                 React.createElement("div", { className: "et-cs-box et-cs-fury" },
@@ -27297,9 +27419,8 @@ function CharSelect({ hero, onPick, maxHp, furyMax, deck, onBack, onProceed }) {
                     React.createElement("div", { className: "et-cs-deckh" }, "Starting Deck"),
                     hd ? React.createElement("div", { className: "et-cs-deck" }, deck.map(card)) : React.createElement("div", { className: "et-cs-bio" }, "Rolled with the hero.")))),
         React.createElement("div", { className: "et-cs-foot" },
-            React.createElement("button", { className: "et-cs-btn back", onClick: onBack }, "Back"),
-            React.createElement("div", { className: "et-cs-keys" }, "← → change hero · Enter proceed · Esc back"),
-            React.createElement("button", { className: "et-cs-btn go", onClick: onProceed }, "Proceed")));
+            React.createElement("button", { className: "et-cs-btn back", onClick: onBack }, "Back", rune("G")),
+            React.createElement("button", { className: "et-cs-btn go", onClick: next }, rune("E"), "Continue")));
 }
 // ---- Title screen: logo background, Trailer / Play (or Continue + New Run) / Test Options ----
 function TitleScreen({ saved, warn, onPlay, onContinue, onTest }) {
@@ -31080,6 +31201,13 @@ function EldertoneInner() {
     const [d1, setD1] = useState("Feint");
     const [d2, setD2] = useState("Attack");
     const [d3, setD3] = useState("Defend");
+    const kitMemo = useRef({}); // hero id -> kit deck picked on the Character Selection screen
+    const pickKit = (deck) => {
+        kitMemo.current[heroSel] = deck;
+        setD1(deck[0]);
+        setD2(deck[1]);
+        setD3(deck[2]);
+    };
     const pickHero = (h) => {
         const hd = HEROES[h];
         setHeroSel(h);
@@ -31087,9 +31215,10 @@ function EldertoneInner() {
             return; // "random": stats + deck resolve when the run begins
         setMaxHp(hd.hp);
         setFuryMax(hd.furyMax);
-        setD1(hd.deck[0]);
-        setD2(hd.deck[1]);
-        setD3(hd.deck[2]);
+        const deck = kitMemo.current[h] || hd.deck;
+        setD1(deck[0]);
+        setD2(deck[1]);
+        setD3(deck[2]);
     };
     const randomizeDeck = () => {
         // pick 3 random starting chords, preferring 3 different slots so none start benched
@@ -32003,7 +32132,7 @@ function EldertoneInner() {
             };
             return React.createElement("div", { className: "et-root" },
                 React.createElement("style", null, CSS),
-                React.createElement(CharSelect, { hero: heroSel, onPick: pickHero, maxHp, furyMax, deck: [d1, d2, d3], onBack: () => setCsOpen(false), onProceed: beginRun }));
+                React.createElement(CharSelect, { hero: heroSel, onPick: pickHero, maxHp, furyMax, deck: [d1, d2, d3], onKit: pickKit, onBack: () => setCsOpen(false), onProceed: beginRun }));
         }
         if (!menuTest) {
             return React.createElement("div", { className: "et-root" },
