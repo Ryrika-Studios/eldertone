@@ -22105,8 +22105,8 @@ function raiseDarkness(b, g, n) {
         return;
     const D = b.dark = b.dark || { lv: 0, at: [] };
     D.lv += n;
-    log(b, "Darkness Ascends - L" + D.lv + "! " + darknessText(D.lv) + ".");
-    const at = showBanner(b, "dark", { title: "Darkness Ascends - L" + D.lv, text: darknessText(D.lv) });
+    log(b, "Darkness Rises - L" + D.lv + "! " + darknessText(D.lv) + ".");
+    const at = showBanner(b, "dark", { title: "Darkness Rises - L" + D.lv, text: darknessText(D.lv) });
     for (let i = 0; i < n; i++)
         D.at.push(at); // display: when each fog layer rolls in
     const times = TOTEM_FX.darkSkel[totemLv(g, "Dark Lord")] || 0;
@@ -22136,7 +22136,7 @@ function darknessAct(b, g) {
     b.__hitDelay = pd;
 }
 // V2 Dark Lord totem (L2+): every standing Skeleton swings the moment Darkness
-// ascends (twice at L4). Only m_attack ops fire — grants/auras stay untouched.
+// rises (twice at L4). Only m_attack ops fire — grants/auras stay untouched.
 function skeletonStrike(b, g, times) {
     const h = b.hero;
     const skels = b.minions.filter((m) => m.name === "Skeleton");
@@ -24107,7 +24107,7 @@ const TOTEM_DESC = {
     Debuff: ["Apply 3 AOE Exposed for the first 3 turns of each battle", "Apply 3 AOE Exposed and 2 AOE Weakened for the first 3 turns of each battle", "Apply 3 AOE Exposed and 2 AOE Weakened for the first 5 turns of each battle", "Apply 3 AOE Exposed and 3 AOE Weakened every turn"],
     Ninja: ["Gain 2 Discipline per turn", "Gain 2 Discipline per turn. Shuriken attacks deal 2 more damage", "Gain 3 Discipline per turn. Shuriken attacks deal 2 more damage", "Gain 4 Discipline per turn. Shuriken attacks deal 3 more damage"],
     Sorcerer: ["Gain 2 Spellbound per turn", "Gain 2 Spellbound per turn. Gain 5 Shield when entering Sorcerer Form", "Gain 3 Spellbound per turn. Gain 5 Shield when entering Sorcerer Form", "Gain 4 Spellbound per turn. Gain 10 Shield when entering Sorcerer Form"],
-    "Dark Lord": ["Gain 2 Darkness per turn", "Gain 2 Darkness per turn. Skeletons attack when Darkness ascends", "Gain 3 Darkness per turn. Skeletons attack when Darkness ascends", "Gain 3 Darkness per turn. Skeletons attack twice when Darkness ascends"],
+    "Dark Lord": ["Gain 2 Darkness per turn", "Gain 2 Darkness per turn. Skeletons attack when Darkness rises", "Gain 3 Darkness per turn. Skeletons attack when Darkness rises", "Gain 3 Darkness per turn. Skeletons attack twice when Darkness rises"],
 };
 // per-level effect tables (index = totem level, 0 = not owned)
 const TOTEM_FX = {
@@ -25755,7 +25755,7 @@ function enemyStrikeMs(en) {
 //   "shuriken" (b.banners, one after another): the text comes in (TEXT_IN), waits 2 s, then the attack plays in SLOW
 //      MOTION (SHURIKEN_SLOW x: the throw, the stars, the slashes, the flinches) below and in front of it. Input waits
 //      until the last wave has landed (SHURIKEN_END_MS).
-//   "dark" (b.darkText): Darkness Ascends. It never holds input.
+//   "dark" (b.darkText): Darkness Rises. It never holds input.
 // Both stay in the background until the player plays a chord, picks an enemy or ends the turn (dropText), or a newer text
 // replaces them; a volley's text can't be dismissed before its attack is over.
 // Neither comes back after a reload (TEXT_SID). Returns when this one starts (fog layers and the volley's hits use it).
