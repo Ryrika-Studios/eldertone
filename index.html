@@ -20178,6 +20178,9 @@ function damageEnemy(b, g, en, raw, opts = {}) {
     const hd = fxPush(b, "slash", en.id, (b.__hitDelay || 0) + (!opts.minion && !opts.volley && !b.__enemyPhase ? (HERO_STRIKE_MS[(g && g.heroId) || "rogue"] || 0) : 0));
     en.animHit = (en.animHit || 0) + 1; // display-only: EnemyAnim plays the hurt frames
     en.animHitDelay = hd;
+    en.animHitSlow = opts.volley ? SHURIKEN_SLOW : 1;
+    if (opts.volley && b.fxQueue && b.fxQueue.length)
+        b.fxQueue[b.fxQueue.length - 1].slow = SLASH_SLOW_MS; // the ninja attack is in slow motion
     if (abs > 0 && en.shield <= 0 && en.name === "Sunguard Knight")
         en.flags.wardPop = { seq: ((en.flags.wardPop && en.flags.wardPop.seq) || 0) + 1, at: Date.now() + hd }; // display: the ward bubble bursts
     en.__dieD = hd;
@@ -21987,7 +21990,7 @@ function shurikenStrike(b, g) {
     const pd = b.__hitDelay || 0, at = showBanner(b, "shuriken", shurikenBannerText(b, g, vp));
     const hitAt = Math.max(pd, at + SHURIKEN_HIT_MS - Date.now());
     alive(b).forEach((e) => { (e.hpHold = (e.hpHold || []).filter((x) => x.until > Date.now())).push({ hp: e.hp, shield: e.shield, until: Date.now() + hitAt }); });
-    b.hero.animEv = { seq: ((b.hero.animEv && b.hero.animEv.seq) || 0) + 1, k: "attack", d: Math.max(0, hitAt - SHURIKEN_HIT_MS + SHURIKEN_THROW_MS - HERO_STRIKE_MS.rogue) }; // the Rogue's throw
+    b.hero.animEv = { seq: ((b.hero.animEv && b.hero.animEv.seq) || 0) + 1, k: "attack", slow: SHURIKEN_SLOW, d: Math.max(0, hitAt - SHURIKEN_FLY - HERO_STRIKE_MS.rogue * SHURIKEN_SLOW) }; // the Rogue's throw
     b.__hitDelay = hitAt;
     alive(b).forEach((e) => {
         if (b.over)
@@ -22004,8 +22007,16 @@ function shurikenStrike(b, g) {
         log(b, "Your shurikens taste victory: permanently +" + (SHURIKEN_PER_KILL * kills) + " damage (" + (SHURIKEN_BASE + g.perm.shurikenBonus) + " base now).");
     }
 }
+// RESOURCE BARS (Nov 30 2026, user): Discipline / Spellbound / Darkness get a bar under the hero's health bar from the first
+// point gained, for the rest of the battle. Every gain runs one of the check functions, which note it here (b.resSeen).
+const RES_BARS = [["discipline", "Discipline"], ["spellbound", "Spellbound"], ["darkness", "Darkness"]];
+function resSeen(b, k) {
+    if (b.hero.st[k] > 0 && !(b.resSeen && b.resSeen[k]))
+        b.resSeen = Object.assign({}, b.resSeen, { [k]: true });
+}
 function checkStealth(b, g) {
     const h = b.hero;
+    resSeen(b, "discipline");
     if (h.st.discipline >= g.disciplineMax) {
         // volleys grant discipline (on_damage_discipline), which can re-trigger volleys:
         // cap the chain at 6 deep — surplus discipline stays banked for the next trigger
@@ -22026,6 +22037,7 @@ function checkStealth(b, g) {
 // single-target attacks strike ALL enemies. Fades with the other forms.
 function checkSorcerer(b, g) {
     const h = b.hero;
+    resSeen(b, "spellbound");
     if (!b.sorcerer && h.st.spellbound >= (g.spellboundMax || 10)) {
         h.st.spellbound -= (g.spellboundMax || 10);
         b.sorcerer = true;
@@ -22070,6 +22082,7 @@ function darknessText(lv) {
 function darkLv(b) { return (b && b.dark && b.dark.lv) || 0; }
 function checkDarkness(b, g) {
     const h = b.hero, need = g.darknessMax || 10;
+    resSeen(b, "darkness");
     const n = Math.floor((h.st.darkness || 0) / need);
     if (n < 1 || b.over)
         return;
@@ -22297,7 +22310,7 @@ function playChord(b, g, idx) {
     const c = b.chords[idx];
     if (!c || b.over || c.locked || b.heroStunned || b.choice)
         return;
-    dropDarkText(b);
+    dropText(b);
     const xm = xmeta(c.name, c.lv);
     if (xm) {
         if (c.charge < c.max)
@@ -22938,7 +22951,7 @@ function heroTurnStart(b, g) {
         b.over = "loss"; // stalemate cap
 }
 function endTurn(b, g) {
-    dropDarkText(b);
+    dropText(b);
     if (b.noDmgAll)
         b.noDmgAll -= 1;
     if (b.over)
@@ -24880,7 +24893,16 @@ html body .et-foe.sized .et-esprite.et-egroup{font-size:calc(var(--h) * .6)}
 .et-field-row{display:flex;gap:16px;align-items:flex-start;justify-content:center;flex-wrap:wrap;max-width:960px;margin:0 auto 12px}
 .et-hero{width:216px;text-align:center;flex-shrink:0}
 .et-hprow{display:flex;align-items:center;gap:6px;margin-top:-36px;position:relative;z-index:0}
-.et-hprow .et-herohp{flex:1;margin:0}
+.et-hpcol{flex:1;min-width:0;position:relative}
+.et-hprow .et-herohp{margin:0}
+/* under the health bar, in the free space beside the Fury orb: absolute, so the hero's feet stay level with the enemies' */
+.et-resbars{position:absolute;left:0;right:0;top:calc(100% + 4px);display:flex;flex-direction:column;gap:3px}
+.et-resbar{position:relative;height:14px;background:#171a22;border:1px solid var(--rb);border-radius:7px;overflow:hidden;animation:resbarIn .35s ease-out both;--rb:#3f7f57;--r1:#4fd089;--r2:#1d7a45}
+.et-resbar.spellbound{--rb:#4a62b8;--r1:#7f9dff;--r2:#2f4bcf}
+.et-resbar.darkness{--rb:#7445a8;--r1:#b274f0;--r2:#57239a}
+.et-resbar>i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(var(--r1),var(--r2));transition:width .35s ease-out}
+.et-resbar>span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:10.5px;color:#fff;font-weight:700;white-space:nowrap;text-shadow:0 0 2px #000,0 0 2px #000,0 1px 2px #000}
+@keyframes resbarIn{from{opacity:0;transform:scaleX(.6)}}
 .et-orbcol{flex-shrink:0;display:flex;flex-direction:column;align-items:center;margin-right:-16px;position:relative;z-index:2}
 .et-hero-stage{z-index:1}
 .et-hero-stage{position:relative;width:204px;height:204px;margin:0 auto}
@@ -25207,9 +25229,8 @@ html body .et-encmeet .et-esprite.et-eanim{font-size:140px}
 .et-btext{position:absolute;z-index:-1;left:20%;top:6px;width:60%;zoom:calc(1 / var(--etstage,1));container-type:inline-size;pointer-events:none;text-align:center;--bc:#b9f5c9;--bg:#06301a}
 .et-btext.dark{--bc:#e3c8ff;--bg:#230a3d}
 .et-btext-in{transform-origin:50% 60%}
-.et-btext.shuriken .et-btext-in{animation:btextIn 350ms cubic-bezier(.2,.8,.3,1) both,btextOut 600ms ease-in var(--out) forwards}
-.et-btext.dark .et-btext-in{animation:btextIn 350ms cubic-bezier(.2,.8,.3,1) both}
-.et-btext.dark.gone .et-btext-in{animation:btextOut 600ms ease-in forwards}
+.et-btext .et-btext-in{animation:btextIn 350ms cubic-bezier(.2,.8,.3,1) both}
+.et-btext.gone .et-btext-in{animation:btextOut 600ms ease-in forwards}
 @keyframes btextIn{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:none}}
 @keyframes btextOut{from{opacity:1;transform:none}to{opacity:0;transform:scale(.45)}}
 .et-btext-t,.et-btext-x,.et-btext-n{text-shadow:0 0 2px var(--bg),0 0 3px var(--bg),0 1px 4px var(--bg),0 0 10px var(--bg),0 0 18px var(--bg);text-wrap:balance}
@@ -25718,18 +25739,24 @@ function enemyStrikeMs(en) {
 }
 // BATTLEFIELD TEXT (Nov 30 2026, user): text standing in the background of the battlefield, behind the fighters, never over
 // them. Display only; every start is an absolute time.
-//   "shuriken" (b.banners, one after another): the text comes in (TEXT_IN), waits 2 s, the ninja stars fly below and in
-//      front of it, then it recedes. Input waits only until the stars have landed and the health bars have dropped.
-//   "dark" (b.darkText): Darkness Ascends. It never holds input: it stays in the background until the player plays a chord,
-//      picks an enemy or ends the turn (dropDarkText), or a newer level replaces it.
+//   "shuriken" (b.banners, one after another): the text comes in (TEXT_IN), waits 2 s, then the attack plays in SLOW
+//      MOTION (SHURIKEN_SLOW x: the throw, the stars, the slashes, the flinches) below and in front of it. Input waits
+//      until the last wave has landed (SHURIKEN_END_MS).
+//   "dark" (b.darkText): Darkness Ascends. It never holds input.
+// Both stay in the background until the player plays a chord, picks an enemy or ends the turn (dropText), or a newer text
+// replaces them; a volley's text can't be dismissed before its attack is over.
 // Neither comes back after a reload (TEXT_SID). Returns when this one starts (fog layers and the volley's hits use it).
 const TEXT_IN = 350, TEXT_HOLD = 2000, TEXT_OUT = 600;
-const SHURIKEN_THROW_MS = TEXT_IN + TEXT_HOLD, SHURIKEN_HIT_MS = SHURIKEN_THROW_MS + 400; // ms into it: the first stars leave / they cross the enemies
-const SHURIKEN_OUT_MS = SHURIKEN_THROW_MS + 1150; // the last star is gone: the text recedes
-const BANNER_MS = { shuriken: SHURIKEN_OUT_MS + TEXT_OUT };
+const SHURIKEN_SLOW = 3; // the ninja attack plays this many times slower (user, Nov 30 2026)
+const SHURIKEN_FLY = 400 * SHURIKEN_SLOW, SHURIKEN_WAVE = 380; // ms: hero -> enemies / between the three waves
+const SHURIKEN_THROW_MS = TEXT_IN + TEXT_HOLD, SHURIKEN_HIT_MS = SHURIKEN_THROW_MS + SHURIKEN_FLY; // ms into it: the first stars leave / they reach the enemies
+const SHURIKEN_END_MS = SHURIKEN_HIT_MS + 2 * SHURIKEN_WAVE + 500; // the last wave is through the enemies: play goes on
+const SHURIKEN_STARS_MS = 3800; // the longest a star stays in the air (only very wide windows reach it: the stars then speed up past the enemies)
+const SLASH_SLOW_MS = 1300; // the volley's slash (0.55 s at full speed); must stay under KILL_FX_MS
+const BANNER_MS = { shuriken: SHURIKEN_THROW_MS + 2 * SHURIKEN_WAVE + SHURIKEN_STARS_MS + 300 }; // how long the stars can be on screen
 const TEXT_SID = Math.random().toString(36).slice(2);
 const BANNER_LEAD = 450; // a hero card's own hits land first
-const BANNER_MAX_WAIT = 9000; // a longer backlog (a fast bot, a huge chain) skips the show
+const BANNER_MAX_WAIT = 11000; // a longer backlog (a fast bot, a huge chain) skips the show
 const DARK_WAVE_HIT = 350; // ms into the fog wave: its hits and debuffs land
 function showBanner(b, k, data) {
     const now = Date.now(), soon = now + (b.__hitDelay || 0) + BANNER_LEAD;
@@ -25742,18 +25769,20 @@ function showBanner(b, k, data) {
     }
     if (at - now > BANNER_MAX_WAIT)
         return soon;
-    const end = at + BANNER_MS[k];
-    b.banners = (b.banners || []).filter((x) => x.at + x.ms > now).concat([Object.assign({ id: b.bannerSeq, k, at, ms: BANNER_MS[k], sid: TEXT_SID }, data)]);
+    const end = at + SHURIKEN_END_MS;
+    b.banners = (b.banners || []).slice(-3).concat([Object.assign({ id: b.bannerSeq, k, at, ms: BANNER_MS[k], sid: TEXT_SID }, data)]);
     b.__bannerUntil = end;
-    b.__busyUntil = Math.max(b.__busyUntil || 0, at + SHURIKEN_HIT_MS + 350);
+    b.__busyUntil = Math.max(b.__busyUntil || 0, end);
     dispMark(b, end - now);
     return at;
 }
-// the player chose something new: the Darkness text steps back (text that hasn't appeared yet belongs to that choice)
-function dropDarkText(b) {
-    const x = b && b.darkText, now = Date.now();
-    if (x && !x.gone && x.at <= now)
-        x.gone = now;
+// the player chose something new: the text steps back (text that hasn't appeared yet belongs to that choice, and a volley's
+// text waits for its attack to finish: the next choice after that clears it)
+function dropText(b) {
+    const now = Date.now();
+    for (const x of b ? (b.banners || []).concat(b.darkText || []) : [])
+        if (!x.gone && now >= x.at + (x.k === "shuriken" ? SHURIKEN_END_MS : 0))
+            x.gone = now;
 }
 // an enemy's health / Shield as shown: the volley's damage appears when the stars land
 function shownHp(en) {
@@ -26012,7 +26041,7 @@ function enemyAnimEv(en, k, b) {
         dispMark(b, d + A.a[k][1] * A.a[k][2] * 0.8);
     }
 }
-function EnemyAnim({ name, atk, hit, cls, data, fitH, still, idle, ev, atkK, hitDelay, atkDelay, hold }) {
+function EnemyAnim({ name, atk, hit, cls, data, fitH, still, idle, ev, atkK, hitDelay, hitSlow, atkDelay, hold }) {
     const A = data || ENEMY_ANIM[name];
     const ref = useRef(null);
     // idle: which loop to rest on ("charge" while winding up, if the sheet has one); ev {seq, k}: one-shot
@@ -26036,16 +26065,17 @@ function EnemyAnim({ name, atk, hit, cls, data, fitH, still, idle, ev, atkK, hit
                     s.idle = A.rest[s.anim]; // the Dragon's take-off leaves it hovering, its landing back on the ground
                 s.f = 0, s.anim = (A.next && A.next[s.anim] && A.a[A.next[s.anim]]) ? A.next[s.anim] : (s.after && A.a[s.after]) ? s.after : s.idle;
                 s.after = null;
+                s.slow = 1;
             }
             draw();
-            let dt = A.a[s.anim][2];
+            let dt = A.a[s.anim][2] * (s.slow || 1); // slow motion (the ninja attack) lasts for that one animation
             if (s.hold && s.anim === s.atkAnim && s.f === s.hold.f) { // a volley: the launch pose holds while the next missiles form
                 dt += s.hold.ms;
                 s.hold = null;
             }
             timer = setTimeout(tick, dt);
         };
-        s.play = (k) => { if (!A.a[k]) return; s.anim = k; s.f = 0; draw(); clearTimeout(timer); timer = setTimeout(tick, A.a[k][2]); };
+        s.play = (k, slow) => { if (!A.a[k]) return; s.slow = slow || 1; s.anim = k; s.f = 0; draw(); clearTimeout(timer); timer = setTimeout(tick, A.a[k][2] * s.slow); };
         if (still) { // pre-battle screens: a static picture (first idle frame), no animation loop
             s.play = null;
             draw();
@@ -26068,10 +26098,10 @@ function EnemyAnim({ name, atk, hit, cls, data, fitH, still, idle, ev, atkK, hit
         clearTimeout(s.evT);
         if (ev.d > 0) { // its enemy's turn has not come up yet on screen
             s.evWait = true;
-            s.evT = setTimeout(() => { s.evWait = false; s.play && s.play(ev.k); }, ev.d);
+            s.evT = setTimeout(() => { s.evWait = false; s.play && s.play(ev.k, ev.slow); }, ev.d);
         }
         else
-            s.play && s.play(ev.k);
+            s.play && s.play(ev.k, ev.slow);
     }, [ev && ev.seq]);
     useEffect(() => {
         const s = st.current, want = (idle && A.a[idle]) ? idle : "idle";
@@ -26105,7 +26135,7 @@ function EnemyAnim({ name, atk, hit, cls, data, fitH, still, idle, ev, atkK, hit
         }
         else if (hit !== s.hit) {
             s.hit = hit;
-            const flinch = () => { if (s.anim !== "attack" && s.anim !== s.atkAnim && s.anim !== s.evAnim && s.play) s.play((A.hurtFor && A.hurtFor[s.idle]) || "hurt"); };
+            const flinch = () => { if (s.anim !== "attack" && s.anim !== s.atkAnim && s.anim !== s.evAnim && s.play) s.play((A.hurtFor && A.hurtFor[s.idle]) || "hurt", hitSlow); };
             clearTimeout(s.hitT);
             if (hitDelay > 0)
                 s.hitT = setTimeout(flinch, hitDelay); // an enemy's missile / bite still on its way
@@ -26688,7 +26718,7 @@ function FoeSpriteViewBase(en, b) {
                                         if (up ? now >= (en.__flyAt || 0) : now < (en.__landAt || 0))
                                             idle = "idlefly";
                                     }
-                                    return React.createElement(EnemyAnim, { name: en.name, atk: en.animAtk || 0, hit: en.animHit || 0, cls: kindCls, fitH: en.id != null, still: !!en.still, idle, ev: en.animEv, atkK: en.animAtkK, atkDelay: en.animAtkDelay || 0, hold: en.animAtkHold, hitDelay: en.animHitDelay || 0 });
+                                    return React.createElement(EnemyAnim, { name: en.name, atk: en.animAtk || 0, hit: en.animHit || 0, cls: kindCls, fitH: en.id != null, still: !!en.still, idle, ev: en.animEv, atkK: en.animAtkK, atkDelay: en.animAtkDelay || 0, hold: en.animAtkHold, hitDelay: en.animHitDelay || 0, hitSlow: en.animHitSlow || 1 });
                                 }
                                 if (ENEMY_ART[en.name])
                                     return React.createElement("div", { className: "et-esprite et-eimg" + kindCls },
@@ -27044,12 +27074,14 @@ function FogWave({ at, h }) {
 function BattleText({ b }) {
     const [, tick] = useState(0), now = Date.now();
     const mine = (x) => x && x.sid === TEXT_SID;
-    const list = ((b && b.banners) || []).filter(mine), vol = list.find((x) => now >= x.at && now < x.at + x.ms);
-    const D = b && mine(b.darkText) ? b.darkText : null;
-    const dark = D && now >= D.at && !(D.gone && now >= D.gone + TEXT_OUT) ? D : null;
+    const list = ((b && b.banners) || []).filter(mine), D = b && mine(b.darkText) ? b.darkText : null;
+    const flying = list.filter((x) => now >= x.at && now < x.at + x.ms); // volleys whose stars are (about to be) in the air
+    // one text at a time: the newest that has started, until the player's next choice (dropText)
+    const last = list.concat(D || []).filter((x) => now >= x.at).sort((p, q) => p.at - q.at).pop();
+    const shown = last && !(last.gone && now >= last.gone + TEXT_OUT) ? last : null;
     useEffect(() => {
         const t0 = Date.now(), times = [];
-        list.forEach((x) => times.push(x.at, x.at + x.ms));
+        list.forEach((x) => times.push(x.at, x.at + x.ms, x.gone ? x.gone + TEXT_OUT : 0));
         if (D)
             times.push(D.at, D.gone ? D.gone + TEXT_OUT : 0);
         const next = Math.min(...times.filter((x) => x > t0), Infinity);
@@ -27060,7 +27092,7 @@ function BattleText({ b }) {
     });
     // when a text opens it takes the open space: between the hero and the first enemy that reaches up to its lines. All in
     // screen px (the wrapper itself is never scaled; only .et-btext-in animates), turned into its own px by k
-    const box = useRef(null), shown = vol || dark, id = shown ? shown.k + shown.id : "";
+    const box = useRef(null), id = shown ? shown.k + shown.id : "";
     React.useLayoutEffect(() => {
         const el = box.current, sc = el && el.closest(".et-scene");
         if (!sc)
@@ -27086,21 +27118,20 @@ function BattleText({ b }) {
             put(L, R);
         }
     }, [id]);
-    const draw = (x, cls, style) => React.createElement("div", { key: x.k + x.id, ref: box, className: "et-btext " + cls, style: style, role: "status" },
+    const draw = (x) => React.createElement("div", { key: x.k + x.id, ref: box, className: "et-btext " + x.k + (x.gone ? " gone" : ""), role: "status" },
         React.createElement("div", { className: "et-btext-in" },
             React.createElement("div", { className: "et-btext-t" }, x.title),
             React.createElement("div", { className: "et-btext-x" }, x.text),
             x.note ? React.createElement("div", { className: "et-btext-n" }, x.note) : null));
-    // one text at a time: a volley has the stage while it plays
     return React.createElement(React.Fragment, null,
-        vol ? draw(vol, "shuriken", { "--out": SHURIKEN_OUT_MS + "ms" })
-            : dark ? draw(dark, "dark" + (dark.gone ? " gone" : "")) : null,
-        vol ? ReactDOM.createPortal(React.createElement("div", { key: "s" + vol.id, className: "et-starlayer" }, React.createElement(ShurikenStorm, { at: vol.at })), document.body) : null);
+        shown ? draw(shown) : null,
+        flying.map((x) => ReactDOM.createPortal(React.createElement("div", { className: "et-starlayer" }, React.createElement(ShurikenStorm, { at: x.at })), document.body, "s" + x.id)));
 }
 const SHURIKEN_SVG = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="-50 -50 100 100"><defs><linearGradient id="a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4f8fb"/><stop offset=".5" stop-color="#9fb0bd"/><stop offset="1" stop-color="#4d5c68"/></linearGradient></defs>'
     + [0, 90, 180, 270].map((r) => '<g transform="rotate(' + r + ')"><path d="M0 -49 L13 -13 L0 -7 L-9 -17 Z" fill="url(#a)" stroke="#1b242b" stroke-width="2.4" stroke-linejoin="round"/><path d="M0 -49 L0 -7 L-9 -17 Z" fill="#26323b" opacity=".5"/></g>').join("")
     + '<circle r="14" fill="#73828e" stroke="#1b242b" stroke-width="2.4"/><circle r="6" fill="#141b20"/></svg>');
-// ninja stars thrown from the Rogue across the whole screen: three quick fans, then a few big ones close to the camera.
+// ninja stars thrown from the Rogue across the whole screen in slow motion: three fans, and a few big ones close to the
+// camera. Each fan star reaches the middle of the enemies SHURIKEN_FLY ms after it leaves, whatever the window size.
 // They all fly BELOW the text (and in front of it), so it stays readable above them
 function ShurikenStorm({ at }) {
     const ref = useRef(null);
@@ -27116,6 +27147,10 @@ function ShurikenStorm({ at }) {
         const age = Date.now() - at, rnd = (lo, hi) => lo + Math.random() * (hi - lo), els = [];
         const txt = scene && scene.querySelector(".et-btext.shuriken"), low = txt ? (txt.getBoundingClientRect().bottom - L.top) / z + 8 : 0;
         const under = (y, size) => Math.max(y, low + size * 0.5); // a star's centre, kept clear of the text
+        const foes = scene ? Array.from(scene.querySelectorAll(".et-foe")).map((e) => e.getBoundingClientRect()).filter((q) => q.width) : [];
+        const mx = foes.length ? ((Math.min(...foes.map((q) => q.left)) + Math.max(...foes.map((q) => q.right))) / 2 - L.left) / z : W * 0.65;
+        const x1f = W + 200, part = Math.min(0.9, Math.max(0.2, (mx - hx) / (x1f - hx))); // how far along its path a fan star meets them
+        const fanMs = Math.max(SHURIKEN_FLY * 1.15, Math.min(SHURIKEN_STARS_MS - 350, SHURIKEN_FLY / part));
         const star = (x0, y0, x1, y1, size, t, ms, near) => {
             y0 = under(y0, size);
             y1 = under(y1, size);
@@ -27129,17 +27164,18 @@ function ShurikenStorm({ at }) {
             el.appendChild(wrap);
             els.push(wrap);
             const delay = t - age;
-            wrap.animate([{ transform: "translate(" + x0 + "px," + y0 + "px)", opacity: 0 }, { opacity: 1, offset: 0.06 }, { opacity: 1, offset: 0.9 }, { transform: "translate(" + x1 + "px," + y1 + "px)", opacity: 0 }],
-                { duration: ms, delay, fill: "both", easing: "linear" });
+            const at2 = (f) => "translate(" + (x0 + (x1 - x0) * f) + "px," + (y0 + (y1 - y0) * f) + "px)";
+            wrap.animate([{ transform: at2(0) }].concat(near ? [] : [{ transform: at2(part), offset: SHURIKEN_FLY / ms }], [{ transform: at2(1) }]), { duration: ms, delay, fill: "both", easing: "linear" });
+            wrap.animate([{ opacity: 0 }, { opacity: 1, offset: 0.06 }, { opacity: 1, offset: 0.9 }, { opacity: 0 }], { duration: ms, delay, fill: "both", easing: "linear" });
             img.animate([{ transform: "rotate(0)" }, { transform: "rotate(1080deg)" }], { duration: ms, delay, easing: "linear" });
         };
         for (let w = 0; w < 3; w++)
             for (let i = 0; i < 7; i++) {
                 const f = (i - 3) / 3; // the fan, top to bottom
-                star(hx, hy + rnd(-6, 6), W + 200, hy + f * hh * 1.5 + rnd(-18, 18), rnd(0.2, 0.3) * hh, SHURIKEN_THROW_MS + w * 190 + Math.abs(f) * 60 + rnd(0, 40), 620);
+                star(hx, hy + rnd(-6, 6), x1f, hy + f * hh * 1.5 + rnd(-18, 18), rnd(0.2, 0.3) * hh, SHURIKEN_THROW_MS + w * SHURIKEN_WAVE + Math.abs(f) * 120 + rnd(0, 80), fanMs);
             }
         for (let i = 0; i < 6; i++)
-            star(-140, low + (H - low) * rnd(0.1, 0.95), W + 320, low + (H - low) * rnd(0.1, 0.95), rnd(0.55, 0.85) * hh, SHURIKEN_THROW_MS + 60 + i * 95, 560, true);
+            star(-140, low + (H - low) * rnd(0.1, 0.95), W + 320, low + (H - low) * rnd(0.1, 0.95), rnd(0.55, 0.85) * hh, SHURIKEN_THROW_MS + 100 + i * 230, 560 * SHURIKEN_SLOW, true);
         return () => els.forEach((e) => e.remove());
     }, []);
     return React.createElement("div", { ref, className: "et-stars", "aria-hidden": "true" });
@@ -27362,7 +27398,7 @@ function FxHost({ b, tgt }) {
                     React.createElement("img", { src: SHIELD_BADGE, alt: "" }),
                     React.createElement("span", null, "+" + f.n)));
         }
-        return React.createElement("div", { key: f.id, className: "et-fx " + art.anim, style: { animationDelay: ((f.d || 0) / 1000) + "s" } },
+        return React.createElement("div", { key: f.id, className: "et-fx " + art.anim, style: { animationDelay: ((f.d || 0) / 1000) + "s", animationDuration: f.slow ? f.slow + "ms" : undefined } },
             art.anim === "sheet" ? React.createElement(FxSheet, { art, delay: f.d || 0 }) : art.img
                 ? React.createElement("img", { src: art.img, alt: "" })
                 : React.createElement("span", { className: "et-fx-svg", dangerouslySetInnerHTML: { __html: art.svg } }));
@@ -27461,6 +27497,17 @@ function FirewallRing({ n, w, feetTop, feetBottom, sized, ratio }) {
         React.createElement("span", { ref: front, className: "et-fwring front", style: { ...st2, backgroundImage: "url(" + R.front + ")" } }));
 }
 const FW_RING_HERO_W = 150; // px: the ring's visible width around a hero (the 140px idle pose stands inside it)
+// st > 0 too: a battle saved before the bars existed, or a Darkness summoned by a card
+function resShown(b, k) { return !!(b.resSeen && b.resSeen[k]) || (b.hero.st[k] || 0) > 0 || (k === "darkness" && darkLv(b) > 0); }
+function ResourceBars({ g, b }) {
+    const rows = RES_BARS.filter(([k]) => resShown(b, k));
+    return rows.length ? React.createElement("div", { className: "et-resbars" }, rows.map(([k, name]) => {
+        const n = b.hero.st[k] || 0, max = g[k + "Max"] || 10;
+        return React.createElement("div", { key: k, className: "et-resbar " + k },
+            React.createElement("i", { style: { width: Math.min(100, n / max * 100) + "%" } }),
+            React.createElement("span", null, name + " " + n + "/" + max));
+    })) : null;
+}
 function HeroFigure({ g, b }) {
     // per-hero sprite palette: the Necromancer wears a black cloak and carries a wand
     const hid = (g && g.heroId) || "rogue";
@@ -27611,12 +27658,14 @@ function HeroFigure({ g, b }) {
                     minionTipLines(m.m, g, b).join(" "))))))),
         React.createElement("div", { className: "et-hprow" },
             React.createElement(HpIcon, { shield: b.hero.shield }),
-            React.createElement("div", { className: "et-herohp" + (b.hero.shield > 0 ? " shielded" : "") },
-                React.createElement("i", { style: { width: `${Math.max(0, (g.hp / g.maxHp) * 100)}%` } }),
-                React.createElement("span", null,
-                    g.hp,
-                    "/",
-                    g.maxHp)),
+            React.createElement("div", { className: "et-hpcol" },
+                React.createElement("div", { className: "et-herohp" + (b.hero.shield > 0 ? " shielded" : "") },
+                    React.createElement("i", { style: { width: `${Math.max(0, (g.hp / g.maxHp) * 100)}%` } }),
+                    React.createElement("span", null,
+                        g.hp,
+                        "/",
+                        g.maxHp)),
+                React.createElement(ResourceBars, { g, b })),
             React.createElement("div", { className: "et-orbcol" },
                 React.createElement("div", { key: "fury" + (b.furyBurstSeq || 0), className: "et-fury-orb" + (full ? " full" : "") + (b.furyBurstSeq ? " burst" : "") + tutGlow(g, "fury") },
                     g.fury,
@@ -27628,7 +27677,7 @@ function HeroFigure({ g, b }) {
                     "\u2694"),
                 null)),
         React.createElement("div", { className: "et-badgerow", style: { marginTop: 5 } },
-            React.createElement(Badges, { st: b.hero.st }),
+            React.createElement(Badges, { st: Object.assign({}, b.hero.st, Object.fromEntries(RES_BARS.map(([k]) => [k, 0]))) }), // those three have their own bars
             darkLv(b) > 0 && React.createElement("span", { className: "et-badge et-darkbadge", title: "Darkness L" + darkLv(b) + " \u2014 " + darknessText(darkLv(b)) }, "Darkness L" + darkLv(b)),
             // the fury minions also show as buffs with a count (Nov 11 2026, user) — the ring draws 8 at most
             ["Skeleton", "Ice Shard"].map((nm) => {
@@ -32548,7 +32597,7 @@ function EldertoneInner() {
                 if (idx >= 0) {
                     const en = b.enemies.find((e2, i2) => !e2.dead && foeLetter(b, e2, i2) === SLOT_LETTERS[idx]);
                     if (en && !en.dead)
-                        mut((g2) => { logDecision(g2, "target", { enemy: en.name, via: "key" }); g2.battle.target = en.id; dropDarkText(g2.battle); logAfter(g2); });
+                        mut((g2) => { logDecision(g2, "target", { enemy: en.name, via: "key" }); g2.battle.target = en.id; dropText(g2.battle); logAfter(g2); });
                 }
             }
             if (ev.key >= "1" && ev.key <= "7") {
@@ -33246,7 +33295,7 @@ function EldertoneInner() {
                         const fz = foeSize(en);
                         const vineWrap = (el) => (!armMode && vmG && en === vmG) ? React.createElement("div", { key: "vg" + en.id, className: "et-vinegrp", style: { "--ehn": fz.h } }, el,
                             alive(b).filter((a) => a.armSlot && a.summonerId === en.id).map((a) => renderFoe(a, b.enemies.indexOf(a), true))) : el;
-                        const el = (React.createElement("div", { key: en.id, "data-eid": en.id, className: "et-foe" + (en.arriveAt && Date.now() - en.arriveAt < 1500 ? " et-arrive" : "") + (armMode ? " et-vinearm" : fz.h ? " sized" : "") + (CHIMERA_PART[en.name] ? " chim" : "") + (tgt && tgt.id === en.id ? " tgt" : "") + (dying && en.puff ? " et-dying" + (en.zOf != null || en.special === "zombie_parts" ? " stay" : "") : "") + tutGlow(g, "foe"), style: Object.assign(armMode ? { left: "calc(var(--h) * " + (1.32 + VINE_HAND[en.armSlot]).toFixed(2) + " - 26px)" } : fz.h ? { "--ehn": fz.h, "--ea": fz.a } : {}, dying && en.puff ? { "--kd": (en.puffD || 0) + "ms", "--ks": ((fz.h || 90) / 90).toFixed(2) } : null), onClick: () => mut((g) => { logDecision(g, "target", { enemy: en.name, via: "click" }); g.battle.target = en.id; dropDarkText(g.battle); logAfter(g); }) },
+                        const el = (React.createElement("div", { key: en.id, "data-eid": en.id, className: "et-foe" + (en.arriveAt && Date.now() - en.arriveAt < 1500 ? " et-arrive" : "") + (armMode ? " et-vinearm" : fz.h ? " sized" : "") + (CHIMERA_PART[en.name] ? " chim" : "") + (tgt && tgt.id === en.id ? " tgt" : "") + (dying && en.puff ? " et-dying" + (en.zOf != null || en.special === "zombie_parts" ? " stay" : "") : "") + tutGlow(g, "foe"), style: Object.assign(armMode ? { left: "calc(var(--h) * " + (1.32 + VINE_HAND[en.armSlot]).toFixed(2) + " - 26px)" } : fz.h ? { "--ehn": fz.h, "--ea": fz.a } : {}, dying && en.puff ? { "--kd": (en.puffD || 0) + "ms", "--ks": ((fz.h || 90) / 90).toFixed(2) } : null), onClick: () => mut((g) => { logDecision(g, "target", { enemy: en.name, via: "click" }); g.battle.target = en.id; dropText(g.battle); logAfter(g); }) },
                             React.createElement(FxHost, { b, tgt: en.id }),
                             !en.dead && (en.st.stun || 0) > 0 && React.createElement(StunBirds, null),
                             React.createElement("div", { className: "et-intent-top" }, en.intent && !en.dead ? React.createElement("span", { className: "pill" },
@@ -33299,7 +33348,7 @@ function EldertoneInner() {
                             { const spd = ENEMY_SPECIAL_DESC[en.name]; if (spd) es.unshift(["\u2726 " + spd[0], spd[1]]); }
                             return React.createElement("div", { key: en.id, "data-eid": en.id, className: "et-foe et-blimpcol" + (tgt && tgt.id === en.id ? " tgt" : "") + tutGlow(g, "foe"),
                                 style: { left: "var(--cl" + i + ")", width: "var(--cw" + i + ")", height: "var(--ch" + i + ")", "--bd": "var(--bd" + i + ")" },
-                                onClick: () => mut((g) => { logDecision(g, "target", { enemy: en.name, via: "click" }); g.battle.target = en.id; dropDarkText(g.battle); logAfter(g); }) },
+                                onClick: () => mut((g) => { logDecision(g, "target", { enemy: en.name, via: "click" }); g.battle.target = en.id; dropText(g.battle); logAfter(g); }) },
                                 React.createElement(FxHost, { b, tgt: en.id }),
                                 elf ? React.createElement("span", { className: "et-eanim-sheet et-blimpproxy", style: { left: "var(--xl" + i + ")", bottom: "var(--xb" + i + ")", width: "var(--xw" + i + ")", height: "var(--xh" + i + ")" } }) : null,
                                 !en.dead && (en.st.stun || 0) > 0 && elf ? React.createElement(StunBirds, { sel: ".et-blimpproxy" }) : null,
