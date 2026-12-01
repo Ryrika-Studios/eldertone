@@ -22045,18 +22045,17 @@ function checkSorcerer(b, g) {
 // DARKNESS (Nov 30 2026, user; replaces Dark Lord Form): every 10 Darkness the Necromancer gathers summons the
 // Darkness or raises it one level, for the rest of the battle. It is its own entity, not a minion: it acts once at the
 // start of every turn right after the minions, and minion cards / totems / scares never touch it.
-//   L1 3 stacks of 1 random debuff · L2 of 2 · L3 4 stacks of 2 · L4 of 3 · L5 5 stacks of 3 · L6 + 10 AOE damage,
-// then the same five steps repeat (debuff, stack, debuff, stack, +10 damage). Once all the debuff kinds are in use
-// (L7), a "one more debuff" step adds a stack instead.
+//   Each level adds ONE thing. Every 3rd level (L3, L6, L9…): 5 more AOE damage per turn, and no extra stack (user,
+// Nov 30 2026). The others: L2, L4 and L7 one more debuff kind (all 4 from L7), the rest one more stack. So L1 is
+// 3 stacks of 1 random debuff · L2 3 of 2 · L3 3 of 2 + 5 damage · L4 3 of 3 + 5 · L5 4 of 3 + 5 · L6 4 of 3 + 10.
 const DARK_DEBUFFS = ["weaken", "exposed", "blind", "poison"];
-const DARK_STEPS = ["kind", "stack", "kind", "stack", "dmg"];
+const DARK_DMG = 5, DARK_DMG_EVERY = 3, DARK_KIND_LV = [2, 4, 7];
 function darknessStats(lv) {
     const S = { kinds: 1, stacks: 3, dmg: 0 };
     for (let l = 2; l <= lv; l++) {
-        const step = DARK_STEPS[(l - 2) % DARK_STEPS.length];
-        if (step === "dmg")
-            S.dmg += 10;
-        else if (step === "kind" && S.kinds < DARK_DEBUFFS.length)
+        if (l % DARK_DMG_EVERY === 0)
+            S.dmg += DARK_DMG;
+        else if (DARK_KIND_LV.includes(l))
             S.kinds += 1;
         else
             S.stacks += 1;
@@ -34274,7 +34273,7 @@ const STATUS_INFO = {
     stun: ["Stunned", "Skips its action while stunned."],
     enraged: ["Enraged", "Gain this much Fury at the start of each turn."],
     discipline: ["Discipline", "Builds toward Stealth Form: at 10, shurikens deal 5 AOE damage — permanently +2 whenever the volley kills an enemy."],
-    darkness: ["Darkness", "Every 10 summons Darkness or raises it 1 level for the battle. It acts every turn. L1: 3 AOE stacks of a random debuff. L2: 3 stacks of 2 debuffs. L3: 4 of 2. L4: 4 of 3. L5: 5 of 3. L6: 5 of 3 and 10 AOE damage. The pattern continues."],
+    darkness: ["Darkness", "Every 10 summons Darkness or raises it 1 level for the battle. It acts every turn. L1: 3 AOE stacks of a random debuff. L2: 3 stacks of 2 debuffs. L3: 3 of 2 and 5 AOE damage. L4: 3 of 3. L5: 4 of 3. It keeps growing, and every 3rd level adds 5 more AOE damage."],
     acid: ["Corroded", "Like Exposed — take 10% more damage per stack — but it never wears off."],
     block: ["Block", "Completely negates the next instance of damage taken."],
     debuff_block: ["Debuff Block", "Prevents the next debuff applied to you."],
