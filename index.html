@@ -9,36 +9,106 @@
 // artifact, a saved local file) this does nothing.
 (function () {
   var h = location.hostname;
-  // COMPACT LANDSCAPE FIT (Oct 4 2026): on a short landscape screen (phone held sideways) zoom
-  // the whole game so the battle fits the screen height — runs everywhere, not just the app
+  // STEADY SIZE (Nov 30 2026, user: "the github resizes the screen a lot"): one zoom for the WHOLE run, worked out from the
+  // window alone, so the top bar, text and cards never change size between screens. What doesn't fit is handled inside
+  // the screen, before it is first painted, and can only shrink while that screen is up:
+  //   battle -> the fighters' stage (--etstage); other screens -> everything below the top bar (--etfit).
   (function fit() {
-    var mq = window.matchMedia("(orientation:landscape) and (max-height:520px)");
-    var mqDesk = window.matchMedia("(min-width:900px) and (min-height:521px)"); // desktop: every in-run screen fits one window
-    var busy = false;
-    function apply() {
-      busy = false;
-      var root = document.getElementById("root");
-      if (!root) return;
-      if (!(mq.matches || mqDesk.matches) || !document.querySelector(".et-topbar")) { if (root.style.zoom) root.style.zoom = ""; return; }
-      var prev = parseFloat(root.style.zoom) || 0;
-      root.style.zoom = "1";
-      var need = root.scrollHeight, wide = Math.max(root.scrollWidth, document.documentElement.scrollWidth);
-      // fit the height, and never let the one-row top bar push the page sideways on narrow phones
-      // already fits (the page's own min-height makes need == innerHeight) -> leave it at exactly 1
-      if (need <= window.innerHeight + 1 && wide <= window.innerWidth + 1) { root.style.zoom = ""; return; }
-      var z = Math.max(0.55, Math.min(1, (window.innerHeight - 2) / need, window.innerWidth / wide));
-      // ignore tiny re-measures (card FX, attack frames, a longer log line) so the screen doesn't jitter
-      // during play; real changes (new screen, resize, more enemies) still move it (Oct 19 2026)
-      if (prev && ((z > prev && z - prev < 0.03) || (z < prev && prev - z < 0.01))) z = prev;
-      root.style.zoom = String(Math.round(z * 1000) / 1000);
+    var phone = window.matchMedia("(orientation:landscape) and (max-height:520px)");
+    var desk = window.matchMedia("(min-width:900px) and (min-height:521px)");
+    var key = "", lastBattle = null, val = 1, timer = 0, shown = "", shownBattle = null, barKey = "", barVal = 1;
+    // natural height of a desktop battle page (fixed by the CSS: stage 370 / 420 px): every fight is the same
+    function runZoom() {
+      if (!desk.matches) return 1;
+      return Math.max(0.55, Math.min(1, Math.floor((window.innerHeight - 2) / (window.innerHeight > 880 ? 882 : 804) * 1000) / 1000));
     }
-    function soon() { if (!busy) { busy = true; setTimeout(apply, 250); } } // throttled (no rAF: it never fires in hidden tabs)
-    window.addEventListener("resize", soon);
+    function apply() {
+      var root = document.getElementById("root"), page = root && root.querySelector(".et-root");
+      if (!root || !page) return;
+      var st = root.style;
+      if (!shown || !(phone.matches || desk.matches)) {
+        if (key) { key = ""; lastBattle = null; st.zoom = ""; root.removeAttribute("data-fit"); ["--etz", "--etfit", "--etstage", "--etbar"].forEach(function (v) { st.removeProperty(v); }); }
+        return;
+      }
+      // phones report a bigger window (innerWidth / innerHeight) while anything sticks out sideways: use the page's own size
+      var doc = document.documentElement, small = phone.matches;
+      var winW = small ? Math.min(window.innerWidth, doc.clientWidth) : window.innerWidth;
+      var winH = small ? Math.min(window.innerHeight, doc.clientHeight) : window.innerHeight;
+      var Z = runZoom(), W = doc.clientWidth / Z, H = (winH - 1) / Z;
+      var battle = !!shownBattle && page.classList.contains("et-battle");
+      var k = [winW, winH, shown].join("|");
+      if (k !== key || shownBattle !== lastBattle) { key = k; lastBattle = shownBattle; val = 1; }
+      root.setAttribute("data-fit", battle ? "battle" : "page");
+      st.setProperty("--etz", Z);
+      var prop = battle ? "--etstage" : "--etfit";
+      st.removeProperty(battle ? "--etfit" : "--etstage");
+      // measure at zoom 1 on a root as wide as the zoomed one will be: same layout, plain pixels in every browser
+      st.zoom = "1"; st.width = W + "px"; page.style.minHeight = "0px";
+      var height = function (v) { st.setProperty(prop, v); return page.getBoundingClientRect().height; };
+      // a top bar too wide for a small phone shrinks on its own (one size per window, never growing back)
+      var bar = page.querySelector(":scope > .et-topbar"), bk = winW + "x" + winH;
+      if (bk !== barKey) { barKey = bk; barVal = 1; }
+      if (bar) {
+        st.setProperty("--etbar", barVal);
+        for (var n = 0; n < 4; n++) {
+          var need0 = Math.max(bar.getBoundingClientRect().right, bar.scrollWidth * barVal);
+          if (need0 <= W - 2) break;
+          barVal = Math.max(0.6, Math.floor(barVal * (W - 4) / need0 * 1000) / 1000);
+          st.setProperty("--etbar", barVal);
+        }
+      }
+      var need = height(val);
+      if (battle) {
+        for (var i = 0; i < 3 && need > H + 0.5 && val > 0.45; i++) {
+          var stage = (need - height(val * 0.8)) / 0.2; // how much of the page the stage takes
+          if (stage < 20) break;
+          val = Math.max(0.45, val * (1 - (need - H) / stage));
+          need = height(val);
+        }
+      } else {
+        var notMine = false; // something other than the content is too wide: only the height counts
+        for (var j = 0; j < 12; j++) { // until it really fits (rows wrap differently as they shrink)
+          var top = page.getBoundingClientRect().top, cs = getComputedStyle(page);
+          var above = bar ? bar.getBoundingClientRect().bottom - top + (parseFloat(getComputedStyle(bar).marginBottom) || 0) : parseFloat(cs.paddingTop) || 0;
+          var fixed = above + (parseFloat(cs.paddingBottom) || 0);
+          var tall = need > H + 0.5 ? (H - fixed) / (need - fixed) : 1;
+          var wide = Math.max(root.scrollWidth, page.scrollWidth), across = !notMine && wide > W + 1 ? (W - 2) / wide : 1;
+          if (Math.min(tall, across) === 1) break;
+          var was = val;
+          val = Math.max(0.5, val * Math.min(tall, across, 0.998));
+          need = height(val);
+          if (across < tall && Math.max(root.scrollWidth, page.scrollWidth) > wide - 1) { // it didn't get narrower: undo, go on
+            notMine = true;
+            val = was;
+            need = height(val);
+          }
+        }
+      }
+      val = Math.floor(val * 1000) / 1000;
+      st.setProperty(prop, val);
+      page.style.minHeight = ""; st.width = ""; st.zoom = Z === 1 ? "" : String(Z);
+    }
+    function soon() { if (!timer) timer = setTimeout(function () { timer = 0; apply(); }, 250); } // no rAF: it never fires in hidden tabs
+    // React calls this after every draw, before it is painted, with the screen it has just drawn (the live game object
+    // can't be asked: it already says the NEXT screen while the old one is still up). New screens, and every
+    // redraw of one that isn't a battle (a new line on the map, an event's outcome), are sized at once; battles a moment later. "" = no run (title, menu, hero select): no zoom.
+    window.__etFit = function (screen, battle) {
+      var fresh = screen !== shown || battle !== shownBattle;
+      shown = screen;
+      shownBattle = battle;
+      if (fresh || (shown && !battle)) apply();
+      else soon();
+    };
+    window.addEventListener("resize", apply);
     window.addEventListener("orientationchange", soon);
     document.addEventListener("DOMContentLoaded", function () {
       var root = document.getElementById("root");
-      if (root && window.MutationObserver) new MutationObserver(soon).observe(root, { childList: true, subtree: true });
-      soon();
+      if (!root) return;
+      if (window.MutationObserver) new MutationObserver(soon).observe(root, { childList: true, subtree: true });
+      root.addEventListener("load", soon, true); // a late picture
+      // the web fonts arrive after the first screens are drawn (each weight when it is first used) and change text heights
+      if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", function () { apply(); });
+      apply();
     });
   })();
   // ROTATE PROMPT (installed app only, Oct 4 2026): iOS ignores manifest orientation, so a home-screen
@@ -22228,6 +22298,7 @@ function playChord(b, g, idx) {
     const c = b.chords[idx];
     if (!c || b.over || c.locked || b.heroStunned || b.choice)
         return;
+    dropDarkText(b);
     const xm = xmeta(c.name, c.lv);
     if (xm) {
         if (c.charge < c.max)
@@ -22868,6 +22939,7 @@ function heroTurnStart(b, g) {
         b.over = "loss"; // stalemate cap
 }
 function endTurn(b, g) {
+    dropDarkText(b);
     if (b.noDmgAll)
         b.noDmgAll -= 1;
     if (b.over)
@@ -24541,7 +24613,7 @@ const CSS = `
 .et-ls-info h3 small{font-family:'Alegreya',Georgia,serif;font-weight:400;font-size:.62em;color:#efe6cf;white-space:nowrap}
 .et-ls-info p{margin:0;font-size:clamp(13px,min(1.3vw,2.3vh),21px);line-height:1.35}
 .et-ls-sel{--hex:polygon(13px 0,calc(100% - 13px) 0,100% 50%,calc(100% - 13px) 100%,13px 100%,0 50%);border:0;padding:3px;background:#4b94c6;clip-path:var(--hex);cursor:pointer;color:#fff;font-family:'Cormorant SC',serif;font-weight:700;font-size:clamp(17px,min(1.8vw,3.2vh),30px);line-height:1}
-.et-ls-sel span{display:flex;align-items:center;gap:.4em;padding:.38em 1.25em;background:#2d6784;clip-path:var(--hex);text-shadow:0 2px 0 rgba(0,0,0,.6)}
+.et-ls-sel span{box-sizing:border-box;min-width:7.6em;justify-content:center;display:flex;align-items:center;gap:.4em;padding:.38em 1.25em;background:#2d6784;clip-path:var(--hex);text-shadow:0 2px 0 rgba(0,0,0,.6)}
 .et-ls-sel:hover span{background:#387b9c}.et-ls-sel:focus-visible{background:#f2c14e}
 .et-ls-row.on .et-ls-sel{background:#fff}
 @media (max-width:1100px){.et-ls-main{grid-template-columns:minmax(120px,17%) minmax(0,1fr);gap:12px;padding:12px 16px}.et-ls-row{gap:12px}.et-ls-box{gap:16px;padding:0 12px 0 18px}.et-ls{--cw:min(calc((var(--rh) - 30px) * .717),10vw)}.et-ls .et-cs-btn{padding:7px 22px}.et-ls .et-cs-fig{font-size:min(50vh,13vw)}.et-ls-sel span{padding:.38em .8em}}
@@ -24615,9 +24687,20 @@ html body .et-storesecs .et-grid{flex-wrap:nowrap;max-width:none;align-items:fle
 html body .et-storesec:not(:first-child) .et-grid{flex-direction:column}
 html body .et-storesecs .cf.v3card,html body .et-storesecs .v3cell{width:150px}
 }
-@media (min-width:900px) and (min-height:521px) and (max-height:880px){
-html body .et-scene-inner{min-height:330px}
+/* every desktop fight has the same height (the tallest one, the Chimera, just fits 370), so the run's one zoom suits them all */
+@media (min-width:900px) and (min-height:521px){
+html body .et-root{padding-bottom:16px;min-height:calc((100vh - 1px) / var(--etz,1))}
+html body .et-root.et-battle{padding-bottom:8px}
+html body .et-scene-inner{min-height:0;height:420px;zoom:var(--etstage,1)}
 }
+@media (min-width:900px) and (min-height:521px) and (max-height:880px){
+html body .et-scene-inner{height:370px}
+html body .et-battle .et-log{height:64px}
+}
+/* head script: a screen that is too tall shrinks below the top bar; the bar itself keeps its size */
+#root[data-fit] .et-root > .et-topbar{zoom:var(--etbar,1)}
+#root[data-fit="page"] .et-root > *:not(.et-topbar):not(style):not(.et-lf):not([style*="position: fixed"]){zoom:var(--etfit,1)}
+.et-evbg{aspect-ratio:16/9}
 /* COMPACT LANDSCAPE (phones held sideways, Oct 4 2026): one-row top bar, the log floats over
    the empty sky, fighters scaled down, fixed-width cards; a fit-to-height zoom (head script) does the rest */
 @media (orientation:landscape) and (max-height:520px){
@@ -24635,9 +24718,9 @@ html body .et-battle > .et-topbar{position:relative;z-index:7;margin-bottom:-27p
 html body .et-battle .et-turnline{top:31px;left:182px;right:auto;text-align:left}
 html body .et-battle .et-battlehud .et-log{top:51px;left:178px;transform:none;width:220px;height:46px}
 html body .et-battle .et-battlehud,html body .et-battle .et-scene{max-width:none}
-html body .et-scene-inner{min-height:0;margin-top:0;padding-top:34px;padding-bottom:4px;padding-right:146px;zoom:.71}
+html body .et-scene-inner{min-height:0;margin-top:0;padding-top:34px;padding-bottom:4px;padding-right:146px;zoom:calc(.71 * var(--etstage,1))}
 html body .et-endturn{width:62px;height:62px;right:16px;top:136px}
-html body .et-scene .et-chords.v3slots{grid-template-columns:repeat(7,1fr);gap:4px;margin:2px 4px 3px}
+html body .et-scene .et-chords.v3slots{grid-template-columns:repeat(7,1fr);gap:4px;margin:2px auto 3px;width:calc(100% - 8px);max-width:calc(220vh + 40px)}
 html body .et-scene .et-chords.v3slots .et-slot{grid-column:auto}
 html body .et-root h2.et-title{font-size:18px;margin:0 0 4px}
 html body .et-root > .et-note{margin:2px auto 4px}
@@ -25121,20 +25204,24 @@ html body .et-encmeet .et-esprite.et-eanim{font-size:140px}
 .et-fog-wave{position:absolute;left:0;bottom:4px;width:46%;opacity:0;-webkit-mask-image:linear-gradient(to top,transparent,#000 22%);mask-image:linear-gradient(to top,transparent,#000 22%);background:radial-gradient(60% 100% at 50% 100%,rgba(150,60,220,.75),rgba(52,16,86,.75) 42%,rgba(14,4,26,0) 74%);animation:fogWave 1.05s ease-in-out both}
 @keyframes fogWave{0%{opacity:0;transform:translateX(0) scaleY(.5)}25%{opacity:1}70%{opacity:1;transform:translateX(105%) scaleY(1.1)}100%{opacity:0;transform:translateX(130%) scaleY(.7)}}
 .et-darkbadge{background:#1c0f2b !important;border-color:#8a4fc4 !important;color:#e2c8ff !important}
-/* battle banners + the shuriken storm: over the whole screen, never in the way of the mouse */
-.et-bban{position:fixed;inset:0;z-index:120;pointer-events:none;display:flex;align-items:center;justify-content:center;overflow:hidden;--bc:#8fe0a6;--bg1:rgba(9,32,20,.95)}
-.et-bban.dark{--bc:#c793ff;--bg1:rgba(24,9,40,.95)}
-.et-bban-veil{position:absolute;inset:0;background:radial-gradient(circle at 50% 50%,rgba(6,26,14,.15),rgba(6,26,14,.62));animation:bbanVeil var(--ms) ease both}
-.et-bban.dark .et-bban-veil{background:radial-gradient(circle at 50% 50%,rgba(16,4,30,.15),rgba(10,2,20,.62))}
-@keyframes bbanVeil{0%,100%{opacity:0}10%,82%{opacity:1}}
-.et-bban-band{position:relative;width:100%;padding:clamp(10px,2.6vh,24px) 16px;text-align:center;background:linear-gradient(90deg,rgba(0,0,0,0),var(--bg1) 18%,var(--bg1) 82%,rgba(0,0,0,0));animation:bbanBand var(--bt,2350ms) ease both}
-.et-bban.dark .et-bban-band{--bt:var(--ms)}
-.et-bban-band::before,.et-bban-band::after{content:"";position:absolute;left:8%;right:8%;height:2px;background:linear-gradient(90deg,transparent,var(--bc) 25%,#fff3cf 50%,var(--bc) 75%,transparent)}
-.et-bban-band::before{top:0}.et-bban-band::after{bottom:0}
-@keyframes bbanBand{0%{opacity:0;transform:scaleY(.05)}10%{opacity:1;transform:scaleY(1)}90%{opacity:1;transform:scaleY(1)}100%{opacity:0;transform:scaleY(.05)}}
-.et-bban-t{font-family:'Cormorant SC',Georgia,serif;font-weight:700;font-size:clamp(24px,4.4vw,54px);line-height:1.1;letter-spacing:.04em;color:#fff6dc;text-shadow:0 0 18px var(--bc),0 2px 3px #000}
-.et-bban-x{font-family:'Alegreya',Georgia,serif;font-weight:700;font-size:clamp(14px,2vw,25px);line-height:1.3;margin-top:6px;color:var(--bc);text-shadow:0 1px 3px #000}
-.et-bban-n{font-family:'Alegreya',Georgia,serif;font-size:clamp(11px,1.2vw,15px);margin-top:4px;color:#d9cfb6;text-shadow:0 1px 2px #000}
+/* battlefield text: part of the background, between the scenery and the fighters, never in the way of the mouse */
+.et-btext{position:absolute;z-index:-1;left:20%;top:6px;width:60%;zoom:calc(1 / var(--etstage,1));container-type:inline-size;pointer-events:none;text-align:center;--bc:#b9f5c9;--bg:#06301a}
+.et-btext.dark{--bc:#e3c8ff;--bg:#230a3d}
+.et-btext-in{transform-origin:50% 60%}
+.et-btext.shuriken .et-btext-in{animation:btextIn 350ms cubic-bezier(.2,.8,.3,1) both,btextOut 600ms ease-in var(--out) forwards}
+.et-btext.dark .et-btext-in{animation:btextIn 350ms cubic-bezier(.2,.8,.3,1) both}
+.et-btext.dark.gone .et-btext-in{animation:btextOut 600ms ease-in forwards}
+@keyframes btextIn{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:none}}
+@keyframes btextOut{from{opacity:1;transform:none}to{opacity:0;transform:scale(.45)}}
+.et-btext-t,.et-btext-x,.et-btext-n{text-shadow:0 0 2px var(--bg),0 0 3px var(--bg),0 1px 4px var(--bg),0 0 10px var(--bg),0 0 18px var(--bg);text-wrap:balance}
+/* letters follow the width of the open space (cqw), so the title keeps to one line beside a big boss */
+.et-btext-t{font-family:'Cormorant SC',Georgia,serif;font-weight:700;font-size:clamp(17px,6.6cqw,44px);line-height:1.05;letter-spacing:.02em;color:#fff6dc}
+.et-btext-x{font-family:'Alegreya',Georgia,serif;font-weight:700;font-size:clamp(13px,3.2cqw,21px);line-height:1.2;margin-top:3px;color:var(--bc)}
+.et-btext-n{font-family:'Alegreya',Georgia,serif;font-weight:500;font-size:clamp(11px,2.2cqw,14px);line-height:1.2;margin-top:2px;color:#fff1d0}
+/* phones: the text stands where the floating log is, so the log steps aside until the text has gone */
+@media (orientation:landscape) and (max-height:520px){html body .et-battle:has(.et-btext) .et-battlehud .et-log{visibility:hidden}.et-btext{top:42px;zoom:calc(1 / (.71 * var(--etstage,1)))}.et-btext-t{font-size:clamp(16px,6.6cqw,21px)}.et-btext-x{font-size:13px}.et-btext-n{font-size:11px}}
+/* the ninja stars fly over the whole screen, in front of the text */
+.et-starlayer{position:fixed;inset:0;z-index:120;pointer-events:none;overflow:hidden}
 .et-stars{position:absolute;inset:0}
 .et-star{position:absolute;opacity:0;will-change:transform}
 .et-star i{position:absolute;inset:0;background:center/contain no-repeat;filter:drop-shadow(0 0 5px rgba(190,255,215,.75))}
@@ -25630,32 +25717,44 @@ function enemyStrikeMs(en) {
     const A = ENEMY_ANIM[en.name];
     return (en.__atkK && ENEMY_STRIKE_MS[en.name + "|" + en.__atkK]) || ENEMY_STRIKE_MS[en.name] || (A && A.a.attack ? Math.round(A.a.attack[1] * A.a.attack[2] * 0.45) : 250);
 }
-// BATTLE BANNERS (Nov 30 2026, user): a two-line banner in the middle of the screen. "shuriken" = the Stealth Form
-// volley (banner, then ninja stars fly across the screen), "dark" = Darkness Ascends (the new fog layer rolls in under it).
-// Display only. Each entry has an absolute start time, so banners play one after another and a reloaded save never
-// replays an old one. Input waits until the last one has played. Returns when this one starts.
-const BANNER_MS = { shuriken: 3500, dark: 2900 };
-const SHURIKEN_THROW_MS = 2350, SHURIKEN_HIT_MS = 2750; // ms into the banner: the first stars leave / they cross the enemies
+// BATTLEFIELD TEXT (Nov 30 2026, user): text standing in the background of the battlefield, behind the fighters, never over
+// them. Display only; every start is an absolute time.
+//   "shuriken" (b.banners, one after another): the text comes in (TEXT_IN), waits 2 s, the ninja stars fly below and in
+//      front of it, then it recedes. Input waits only until the stars have landed and the health bars have dropped.
+//   "dark" (b.darkText): Darkness Ascends. It never holds input: it stays in the background until the player plays a chord,
+//      picks an enemy or ends the turn (dropDarkText), or a newer level replaces it.
+// Neither comes back after a reload (TEXT_SID). Returns when this one starts (fog layers and the volley's hits use it).
+const TEXT_IN = 350, TEXT_HOLD = 2000, TEXT_OUT = 600;
+const SHURIKEN_THROW_MS = TEXT_IN + TEXT_HOLD, SHURIKEN_HIT_MS = SHURIKEN_THROW_MS + 400; // ms into it: the first stars leave / they cross the enemies
+const SHURIKEN_OUT_MS = SHURIKEN_THROW_MS + 1150; // the last star is gone: the text recedes
+const BANNER_MS = { shuriken: SHURIKEN_OUT_MS + TEXT_OUT };
+const TEXT_SID = Math.random().toString(36).slice(2);
 const BANNER_LEAD = 450; // a hero card's own hits land first
 const BANNER_MAX_WAIT = 9000; // a longer backlog (a fast bot, a huge chain) skips the show
 const DARK_WAVE_HIT = 350; // ms into the fog wave: its hits and debuffs land
 function showBanner(b, k, data) {
     const now = Date.now(), soon = now + (b.__hitDelay || 0) + BANNER_LEAD;
-    const at = Math.max(soon, b.__bannerUntil || 0), end = at + BANNER_MS[k];
-    const list = (b.banners || []).filter((x) => x.at + x.ms > now);
-    const last = list[list.length - 1];
-    if (k === "dark" && last && last.k === "dark" && last.at > now) { // another level before the first banner opened: one banner, newest level
-        Object.assign(last, data);
-        return last.at;
+    const at = Math.max(soon, b.__bannerUntil || 0);
+    b.bannerSeq = (b.bannerSeq || 0) + 1;
+    if (k === "dark") { // no __busyUntil / __bannerUntil / dispMark: play goes on
+        const old = b.darkText, wait = old && !old.gone && old.sid === TEXT_SID && old.at > now; // another level before it opened: same start
+        b.darkText = Object.assign({ id: b.bannerSeq, k, at: wait ? old.at : at, sid: TEXT_SID }, data);
+        return b.darkText.at;
     }
     if (at - now > BANNER_MAX_WAIT)
         return soon;
-    b.bannerSeq = (b.bannerSeq || 0) + 1;
-    b.banners = list.concat([Object.assign({ id: b.bannerSeq, k, at, ms: BANNER_MS[k] }, data)]);
+    const end = at + BANNER_MS[k];
+    b.banners = (b.banners || []).filter((x) => x.at + x.ms > now).concat([Object.assign({ id: b.bannerSeq, k, at, ms: BANNER_MS[k], sid: TEXT_SID }, data)]);
     b.__bannerUntil = end;
-    b.__busyUntil = Math.max(b.__busyUntil || 0, end);
+    b.__busyUntil = Math.max(b.__busyUntil || 0, at + SHURIKEN_HIT_MS + 350);
     dispMark(b, end - now);
     return at;
+}
+// the player chose something new: the Darkness text steps back (text that hasn't appeared yet belongs to that choice)
+function dropDarkText(b) {
+    const x = b && b.darkText, now = Date.now();
+    if (x && !x.gone && x.at <= now)
+        x.gone = now;
 }
 // an enemy's health / Shield as shown: the volley's damage appears when the stars land
 function shownHp(en) {
@@ -26940,36 +27039,70 @@ function FogWave({ at, h }) {
     const [delay] = useState(() => at - Date.now());
     return React.createElement("div", { className: "et-fog-wave", style: { height: h.toFixed(1) + "px", animationDelay: delay + "ms" } });
 }
-// the banner layer over the whole battle screen (see showBanner). It wakes itself at each banner's start and end.
-function BattleBanner({ b }) {
+// the battlefield text (see showBanner): in front of the scenery and the back fog (it must come after DarkFog), behind the
+// fighters; only the ninja stars
+// fly over the whole screen. It wakes itself whenever something starts, recedes or ends.
+function BattleText({ b }) {
     const [, tick] = useState(0), now = Date.now();
-    const list = (b && b.banners) || [], cur = list.find((x) => now >= x.at && now < x.at + x.ms);
+    const mine = (x) => x && x.sid === TEXT_SID;
+    const list = ((b && b.banners) || []).filter(mine), vol = list.find((x) => now >= x.at && now < x.at + x.ms);
+    const D = b && mine(b.darkText) ? b.darkText : null;
+    const dark = D && now >= D.at && !(D.gone && now >= D.gone + TEXT_OUT) ? D : null;
     useEffect(() => {
-        const t0 = Date.now();
-        let next = Infinity;
-        for (const x of list)
-            for (const t of [x.at, x.at + x.ms])
-                if (t > t0)
-                    next = Math.min(next, t);
+        const t0 = Date.now(), times = [];
+        list.forEach((x) => times.push(x.at, x.at + x.ms));
+        if (D)
+            times.push(D.at, D.gone ? D.gone + TEXT_OUT : 0);
+        const next = Math.min(...times.filter((x) => x > t0), Infinity);
         if (next === Infinity)
             return;
         const t = setTimeout(() => tick((n) => n + 1), next - t0 + 10);
         return () => clearTimeout(t);
     });
-    if (!cur)
-        return null;
-    return React.createElement("div", { key: cur.id, className: "et-bban " + cur.k, style: { "--ms": cur.ms + "ms" }, role: "status" },
-        React.createElement("div", { className: "et-bban-veil" }),
-        React.createElement("div", { className: "et-bban-band" },
-            React.createElement("div", { className: "et-bban-t" }, cur.title),
-            React.createElement("div", { className: "et-bban-x" }, cur.text),
-            cur.note ? React.createElement("div", { className: "et-bban-n" }, cur.note) : null),
-        cur.k === "shuriken" ? React.createElement(ShurikenStorm, { at: cur.at }) : null);
+    // when a text opens it takes the open space: between the hero and the first enemy that reaches up to its lines. All in
+    // screen px (the wrapper itself is never scaled; only .et-btext-in animates), turned into its own px by k
+    const box = useRef(null), shown = vol || dark, id = shown ? shown.k + shown.id : "";
+    React.useLayoutEffect(() => {
+        const el = box.current, sc = el && el.closest(".et-scene");
+        if (!sc)
+            return;
+        el.style.left = "0px";
+        el.style.width = "100px";
+        const r0 = el.getBoundingClientRect(), k = r0.width / 100 || 1, S = sc.getBoundingClientRect();
+        const rects = (q) => Array.from(sc.querySelectorAll(q)).map((e) => e.getBoundingClientRect()).filter((r) => r.width && r.height);
+        const foes = rects(".et-foe .et-intent-top > *, .et-foe .et-eanim-box, .et-foe .et-eimg img, .et-foe .et-esprite, .et-blimpgrp canvas, .et-blimpgrp .et-blimp");
+        const hero = rects(".et-hero .et-heroanim .et-eanim-box"), most = Math.min(760 * k, S.width * 0.8);
+        const put = (L, R) => {
+            const w = Math.min(most, R - L), mid = Math.max(L + w / 2, Math.min(R - w / 2, S.left + S.width / 2));
+            el.style.width = (w / k).toFixed(1) + "px";
+            el.style.left = ((mid - w / 2 - r0.left) / k).toFixed(1) + "px";
+        };
+        put(S.left, S.right);
+        for (let i = 0; i < 3; i++) {
+            const low = el.getBoundingClientRect().bottom + 2;
+            const R = Math.min(S.right - 12, ...foes.filter((r) => r.top < low && r.left > S.left + S.width * 0.25).map((r) => r.left - 12));
+            const L = Math.max(S.left + 12, ...hero.filter((r) => r.top < low).map((r) => r.right + 12));
+            if (R - L < 170)
+                break;
+            put(L, R);
+        }
+    }, [id]);
+    const draw = (x, cls, style) => React.createElement("div", { key: x.k + x.id, ref: box, className: "et-btext " + cls, style: style, role: "status" },
+        React.createElement("div", { className: "et-btext-in" },
+            React.createElement("div", { className: "et-btext-t" }, x.title),
+            React.createElement("div", { className: "et-btext-x" }, x.text),
+            x.note ? React.createElement("div", { className: "et-btext-n" }, x.note) : null));
+    // one text at a time: a volley has the stage while it plays
+    return React.createElement(React.Fragment, null,
+        vol ? draw(vol, "shuriken", { "--out": SHURIKEN_OUT_MS + "ms" })
+            : dark ? draw(dark, "dark" + (dark.gone ? " gone" : "")) : null,
+        vol ? ReactDOM.createPortal(React.createElement("div", { key: "s" + vol.id, className: "et-starlayer" }, React.createElement(ShurikenStorm, { at: vol.at })), document.body) : null);
 }
 const SHURIKEN_SVG = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="-50 -50 100 100"><defs><linearGradient id="a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4f8fb"/><stop offset=".5" stop-color="#9fb0bd"/><stop offset="1" stop-color="#4d5c68"/></linearGradient></defs>'
     + [0, 90, 180, 270].map((r) => '<g transform="rotate(' + r + ')"><path d="M0 -49 L13 -13 L0 -7 L-9 -17 Z" fill="url(#a)" stroke="#1b242b" stroke-width="2.4" stroke-linejoin="round"/><path d="M0 -49 L0 -7 L-9 -17 Z" fill="#26323b" opacity=".5"/></g>').join("")
     + '<circle r="14" fill="#73828e" stroke="#1b242b" stroke-width="2.4"/><circle r="6" fill="#141b20"/></svg>');
-// ninja stars thrown from the Rogue across the whole screen: three quick fans, then a few big ones close to the camera
+// ninja stars thrown from the Rogue across the whole screen: three quick fans, then a few big ones close to the camera.
+// They all fly BELOW the text (and in front of it), so it stays readable above them
 function ShurikenStorm({ at }) {
     const ref = useRef(null);
     useEffect(() => {
@@ -26982,7 +27115,11 @@ function ShurikenStorm({ at }) {
         const r = box && box.getBoundingClientRect();
         const hx = r ? (r.left + r.width * 0.7 - L.left) / z : W * 0.2, hy = r ? (r.top + r.height * 0.45 - L.top) / z : H * 0.45, hh = r ? r.height / z : 140;
         const age = Date.now() - at, rnd = (lo, hi) => lo + Math.random() * (hi - lo), els = [];
+        const txt = scene && scene.querySelector(".et-btext.shuriken"), low = txt ? (txt.getBoundingClientRect().bottom - L.top) / z + 8 : 0;
+        const under = (y, size) => Math.max(y, low + size * 0.5); // a star's centre, kept clear of the text
         const star = (x0, y0, x1, y1, size, t, ms, near) => {
+            y0 = under(y0, size);
+            y1 = under(y1, size);
             const wrap = document.createElement("div"), img = document.createElement("i"), tail = document.createElement("b");
             const ang = Math.atan2(y1 - y0, x1 - x0) * 180 / Math.PI;
             wrap.className = "et-star" + (near ? " near" : "");
@@ -27003,7 +27140,7 @@ function ShurikenStorm({ at }) {
                 star(hx, hy + rnd(-6, 6), W + 200, hy + f * hh * 1.5 + rnd(-18, 18), rnd(0.2, 0.3) * hh, SHURIKEN_THROW_MS + w * 190 + Math.abs(f) * 60 + rnd(0, 40), 620);
             }
         for (let i = 0; i < 6; i++)
-            star(-140, H * rnd(0.1, 0.95), W + 320, H * rnd(0.1, 0.95), rnd(0.55, 0.85) * hh, SHURIKEN_THROW_MS + 60 + i * 95, 560, true);
+            star(-140, low + (H - low) * rnd(0.1, 0.95), W + 320, low + (H - low) * rnd(0.1, 0.95), rnd(0.55, 0.85) * hh, SHURIKEN_THROW_MS + 60 + i * 95, 560, true);
         return () => els.forEach((e) => e.remove());
     }, []);
     return React.createElement("div", { ref, className: "et-stars", "aria-hidden": "true" });
@@ -27653,7 +27790,7 @@ const TRAILER_POSTER = "trailer/eldertone_trailer_poster.jpg?v=64";
 // gold / bio, the named Fury (heroFuryText — the real rules), and the starting deck.
 const CS_HEROES = ["rogue", "necromancer", "iceknight", "random"];
 // Two steps, like the Unity build: "Select Your Hero" -> Continue -> "Choose A Playstyle" (one row per
-// starting kit). A row's Select button highlights that row; pressing it again starts the run.
+// starting kit). A row's Select button highlights that row and then reads Start; pressing it again starts the run.
 function CharSelect({ hero, onPick, maxHp, furyMax, deck, onKit, onBack, onProceed }) {
     const [step, setStep] = useState(0);
     const hid = hero;
@@ -27729,8 +27866,8 @@ function CharSelect({ hero, onPick, maxHp, furyMax, deck, onKit, onBack, onProce
                             React.createElement("div", { className: "et-ls-info" },
                                 React.createElement("h3", null, k.name, i === rowOn ? React.createElement("small", null, " (Current)") : null),
                                 React.createElement("p", null, k.txt))),
-                        React.createElement("button", { className: "et-ls-sel", "data-kit": i, "aria-pressed": i === rowOn, "aria-label": "Select " + k.name, title: i === rowOn ? "Start with " + k.name : "Choose " + k.name, onClick: () => choose(i) },
-                            React.createElement("span", null, rune("ABCDE"[i]), "Select")))))));
+                        React.createElement("button", { className: "et-ls-sel", "data-kit": i, "aria-pressed": i === rowOn, "aria-label": (i === rowOn ? "Start with " : "Select ") + k.name, title: i === rowOn ? "Start with " + k.name : "Choose " + k.name, onClick: () => choose(i) },
+                            React.createElement("span", null, rune("ABCDE"[i]), i === rowOn ? "Start" : "Select")))))));
     return React.createElement("div", { className: "et-cs" },
         React.createElement("div", { className: "et-cs-head" }, "Select Your Hero"),
         React.createElement("div", { className: "et-cs-main" },
@@ -31442,7 +31579,7 @@ function EldertoneInner() {
         const b2 = g.battle;
         // the last blows may still be on their way on screen (a swing, the enemies' turn): let them land first
         const now = Date.now();
-        const wait = b2 ? Math.max(0, (b2.__busyUntil || 0) - now, ...b2.enemies.map((e) => (e.dead && e.puffAt ? e.puffAt - now : 0))) : 0;
+        const wait = b2 ? Math.max(0, (b2.__busyUntil || 0) - now, b2.over === "win" ? (b2.__bannerUntil || 0) - now - 1050 : 0, ...b2.enemies.map((e) => (e.dead && e.puffAt ? e.puffAt - now : 0))) : 0;
         if (b2 && b2.over === "win" && g.screen === "battle") {
             if (!b2.__endScheduled) {
                 b2.__endScheduled = true;
@@ -31462,6 +31599,12 @@ function EldertoneInner() {
     // test hook: page-JS access to the LIVE game (read/mutate, then interact to re-render)
     if (typeof window !== "undefined")
         window.__eldertoneLive = gref;
+    // steady screen size: the head script fits each new screen before it is painted
+    React.useLayoutEffect(() => {
+        const g = gref.current;
+        if (window.__etFit)
+            window.__etFit(g ? [g.screen, g.biomeIdx, g.node].join("|") : "", g && g.screen === "battle" ? g.battle : null);
+    });
     // display timing (Nov 13 2026): redraw when a dying enemy's killing blow lands on screen / the enemies' turn ends
     useEffect(() => {
         const g = gref.current, b = g && g.battle;
@@ -32406,7 +32549,7 @@ function EldertoneInner() {
                 if (idx >= 0) {
                     const en = b.enemies.find((e2, i2) => !e2.dead && foeLetter(b, e2, i2) === SLOT_LETTERS[idx]);
                     if (en && !en.dead)
-                        mut((g2) => { logDecision(g2, "target", { enemy: en.name, via: "key" }); g2.battle.target = en.id; logAfter(g2); });
+                        mut((g2) => { logDecision(g2, "target", { enemy: en.name, via: "key" }); g2.battle.target = en.id; dropDarkText(g2.battle); logAfter(g2); });
                 }
             }
             if (ev.key >= "1" && ev.key <= "7") {
@@ -32911,7 +33054,6 @@ function EldertoneInner() {
         const b = g.battle;
         const tgt = targetEnemy(b);
         return (React.createElement("div", { className: "et-root et-battle" },
-            React.createElement(BattleBanner, { b }),
             React.createElement("style", null, CSS),
             React.createElement(TopBar, null),
             React.createElement(DeckOverlay, null),
@@ -33049,6 +33191,7 @@ function EldertoneInner() {
                 React.createElement("div", { className: "et-scene-inner" },
                     React.createElement(HeroFigure, { g: g, b: b }),
                     React.createElement(DarkFog, { b }),
+                    React.createElement(BattleText, { b }),
                     React.createElement(AttackFxLayer, { b }),
                     React.createElement("div", { className: "et-foes", style: { "--fs": (b.__fsMax = Math.max(b.__fsMax || 0, b.enemies.filter((e) => !e.dead || (CHIMERA_PART[e.name] && b.enemies.some((x) => !x.dead && CHIMERA_PART[x.name]))).reduce((t, e) => { const bgF = blimpGroup(b); if (bgF && (e === bgF.bl || bgF.elves.includes(e))) return t + (e === bgF.bl ? 330 : 0); const vmF = vineGroup(b); if (vmF && e !== vmF && e.armSlot && e.summonerId === vmF.id) return t; const z = foeSize(e); return t + Math.max(FOE_MIN_W, z.h ? z.h * z.a : FOE_MIN_W) + FOE_GAP + (e === vmF ? z.h * 1.12 : 0); }, 0) + ((() => { const zF = zombieGroup(b); return zF ? (3 - b.enemies.filter((x) => !x.dead && x.zSlot && x.zOf === zF.id).length) * (FOE_MIN_W + FOE_GAP) : 0; })()) || 1)) } }, (() => { const vmG = vineGroup(b); const zG = zombieGroup(b); const renderFoe = (en, ei, armMode) => {
                         const L = foeLetter(b, en, ei);
@@ -33104,7 +33247,7 @@ function EldertoneInner() {
                         const fz = foeSize(en);
                         const vineWrap = (el) => (!armMode && vmG && en === vmG) ? React.createElement("div", { key: "vg" + en.id, className: "et-vinegrp", style: { "--ehn": fz.h } }, el,
                             alive(b).filter((a) => a.armSlot && a.summonerId === en.id).map((a) => renderFoe(a, b.enemies.indexOf(a), true))) : el;
-                        const el = (React.createElement("div", { key: en.id, "data-eid": en.id, className: "et-foe" + (en.arriveAt && Date.now() - en.arriveAt < 1500 ? " et-arrive" : "") + (armMode ? " et-vinearm" : fz.h ? " sized" : "") + (CHIMERA_PART[en.name] ? " chim" : "") + (tgt && tgt.id === en.id ? " tgt" : "") + (dying && en.puff ? " et-dying" + (en.zOf != null || en.special === "zombie_parts" ? " stay" : "") : "") + tutGlow(g, "foe"), style: Object.assign(armMode ? { left: "calc(var(--h) * " + (1.32 + VINE_HAND[en.armSlot]).toFixed(2) + " - 26px)" } : fz.h ? { "--ehn": fz.h, "--ea": fz.a } : {}, dying && en.puff ? { "--kd": (en.puffD || 0) + "ms", "--ks": ((fz.h || 90) / 90).toFixed(2) } : null), onClick: () => mut((g) => { logDecision(g, "target", { enemy: en.name, via: "click" }); g.battle.target = en.id; logAfter(g); }) },
+                        const el = (React.createElement("div", { key: en.id, "data-eid": en.id, className: "et-foe" + (en.arriveAt && Date.now() - en.arriveAt < 1500 ? " et-arrive" : "") + (armMode ? " et-vinearm" : fz.h ? " sized" : "") + (CHIMERA_PART[en.name] ? " chim" : "") + (tgt && tgt.id === en.id ? " tgt" : "") + (dying && en.puff ? " et-dying" + (en.zOf != null || en.special === "zombie_parts" ? " stay" : "") : "") + tutGlow(g, "foe"), style: Object.assign(armMode ? { left: "calc(var(--h) * " + (1.32 + VINE_HAND[en.armSlot]).toFixed(2) + " - 26px)" } : fz.h ? { "--ehn": fz.h, "--ea": fz.a } : {}, dying && en.puff ? { "--kd": (en.puffD || 0) + "ms", "--ks": ((fz.h || 90) / 90).toFixed(2) } : null), onClick: () => mut((g) => { logDecision(g, "target", { enemy: en.name, via: "click" }); g.battle.target = en.id; dropDarkText(g.battle); logAfter(g); }) },
                             React.createElement(FxHost, { b, tgt: en.id }),
                             !en.dead && (en.st.stun || 0) > 0 && React.createElement(StunBirds, null),
                             React.createElement("div", { className: "et-intent-top" }, en.intent && !en.dead ? React.createElement("span", { className: "pill" },
@@ -33157,7 +33300,7 @@ function EldertoneInner() {
                             { const spd = ENEMY_SPECIAL_DESC[en.name]; if (spd) es.unshift(["\u2726 " + spd[0], spd[1]]); }
                             return React.createElement("div", { key: en.id, "data-eid": en.id, className: "et-foe et-blimpcol" + (tgt && tgt.id === en.id ? " tgt" : "") + tutGlow(g, "foe"),
                                 style: { left: "var(--cl" + i + ")", width: "var(--cw" + i + ")", height: "var(--ch" + i + ")", "--bd": "var(--bd" + i + ")" },
-                                onClick: () => mut((g) => { logDecision(g, "target", { enemy: en.name, via: "click" }); g.battle.target = en.id; logAfter(g); }) },
+                                onClick: () => mut((g) => { logDecision(g, "target", { enemy: en.name, via: "click" }); g.battle.target = en.id; dropDarkText(g.battle); logAfter(g); }) },
                                 React.createElement(FxHost, { b, tgt: en.id }),
                                 elf ? React.createElement("span", { className: "et-eanim-sheet et-blimpproxy", style: { left: "var(--xl" + i + ")", bottom: "var(--xb" + i + ")", width: "var(--xw" + i + ")", height: "var(--xh" + i + ")" } }) : null,
                                 !en.dead && (en.st.stun || 0) > 0 && elf ? React.createElement(StunBirds, { sel: ".et-blimpproxy" }) : null,
