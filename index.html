@@ -22208,23 +22208,28 @@ function spellbindAll(b, g) {
     return true;
 }
 // a Spellbound enemy's target for this action (null = the hero), picked once per action
-function bewitchTarget(b, en) {
+// fresh = a later hit of a multi-hit attack: it picks its own target (user, Dec 2 2026: a Spellbound enemy attacking several
+// times can hit several different targets); the move's first pick is still shared by its shield / curse / buff parts
+function bewitchTarget(b, en, fresh) {
     if (!en.__bw)
         return null;
-    if (en.__bwT === undefined) {
-        en.__bwT = pick([null].concat(alive(b)));
-        log(b, en.name + " is Spellbound and turns on " + (en.__bwT === null ? "you" : en.__bwT === en ? "itself" : en.__bwT.name) + "!");
+    if (en.__bwT === undefined || fresh) {
+        const t = pick([null].concat(alive(b)));
+        if (en.__bwT === undefined)
+            en.__bwT = t;
+        log(b, en.name + (fresh ? " strikes again and turns on " : " is Spellbound and turns on ") + (t === null ? "you" : t === en ? "itself" : t.name) + "!");
+        return t;
     }
     return en.__bwT && en.__bwT.dead ? null : en.__bwT;
 }
 // a bewitched attack: on the hero as usual, or on an enemy (itself or an ally)
 function bwAttack(b, g, en, v, lifesteal, tier) {
-    const t = bewitchTarget(b, en);
+    const t = en.__bw ? bewitchTarget(b, en, (en.__bwAtk = (en.__bwAtk || 0) + 1) > 1) : null;
     if (!t)
         return tier ? tierAttack(b, g, en, v, lifesteal, tier) : enemyAttackHero(b, g, en, v, lifesteal);
     let n = v + (en.st.strength || 0);
     n = Math.round(n * (1 - 0.1 * Math.min(10, en.st.weaken || 0)));
-    const s0 = b.__actStart || 0, hd = s0 + enemyStrikeMs(en);
+    const s0 = b.__actStart || 0, hd = s0 + enemyStrikeMs(en) + (en.__bwHitN = (en.__bwHitN || 0) + 1) * MELEE_GAP - MELEE_GAP; // hits on enemies land one after another
     if (!(en.__bwSwung)) {
         en.__bwSwung = true;
         en.animAtk = (en.animAtk || 0) + 1;
@@ -23440,6 +23445,8 @@ function enemyPhase(b, g) {
         en.__bw = !!en.confused; // Spellbound: this action picks a random target, then the spell is spent
         en.confused = false;
         en.__bwT = undefined;
+        en.__bwAtk = 0;
+        en.__bwHitN = 0;
         en.__bwSwung = false;
         if (en.__bw)
             en.haloUntil = Date.now() + (b.__actStart || 0) + enemyStrikeMs(en) + 500; // display: its halo fades once the action shows
