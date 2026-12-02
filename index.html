@@ -19366,6 +19366,10 @@ function heroDmgRedPct(b) {
     return red;
 }
 function intentLabel(b, en) {
+    const L = intentLabelBase(b, en);
+    return L && en.confused && !((en.st.stun || 0) > 0) ? L + " \u2753" : L;
+}
+function intentLabelBase(b, en) {
     if (!en.intent)
         return "";
     if ((en.st.stun || 0) > 0)
@@ -19422,6 +19426,12 @@ function intentLabel(b, en) {
 }
 // plain-language hover explanation of a telegraphed intent (numbers mirror intentLabel)
 function intentTipLines(b, en) {
+    const L = intentTipLinesBase(b, en);
+    if (en.confused && en.intent && !((en.st.stun || 0) > 0))
+        L.unshift("\u2753 Bewitched: this move goes to a random target \u2014 you, itself or one of its allies.");
+    return L;
+}
+function intentTipLinesBase(b, en) {
     if (!en.intent)
         return [];
     const lines = [];
@@ -20525,8 +20535,6 @@ function runOps(b, g, ops, ctx) {
                 times = Math.max(1, times + ctx.timesMod);
             if (R("Fan of Knives"))
                 aoe = true;
-            if (b.sorcerer)
-                aoe = true; // Sorcerer Form: attacks strike ALL enemies
             // Family Fun: damage from minion chords (e.g. Ent's replay strike)
             // joins the minions' AOE stampede this turn
             if (!aoe && h.flags.minions_aoe_turn && ctx.chord && ctx.chord.stages && JSON.stringify(ctx.chord.stages).includes('"summon"'))
@@ -20583,7 +20591,7 @@ function runOps(b, g, ops, ctx) {
             ctx.didDamage = true;
         }
         else if (k === "damage_pct_hp") {
-            for (const e of (b.sorcerer ? alive(b) : (tgt ? [tgt] : []))) {
+            for (const e of (tgt ? [tgt] : [])) {
                 const v = Math.floor(e.hp * op[1] / 100);
                 damageEnemy(b, g, e, v, { flat: true });
                 ctx.didDamage = true;
@@ -20692,11 +20700,11 @@ function runOps(b, g, ops, ctx) {
             log(b, atk ? "Your barrier hardens against " + atk + " attacker" + (atk > 1 ? "s" : "") + "." : "No one is attacking \u2014 the barrier fizzles.");
         }
         else if (k === "damage_per_chilled") {
-            for (const e of (b.sorcerer ? alive(b) : (tgt ? [tgt] : [])))
+            for (const e of (tgt ? [tgt] : []))
                 damageEnemy(b, g, e, (e.st.chilled || 0) * op[1], { src: "the cold" });
         }
         else if (k === "damage_stun_pct") {
-            const hitL = (op[3] || b.sorcerer) ? alive(b) : (tgt ? [tgt] : []);
+            const hitL = op[3] ? alive(b) : (tgt ? [tgt] : []);
             for (const e of hitL) {
                 damageEnemy(b, g, e, op[1] * ctx.attackMult, {});
                 if (!e.dead && Math.random() < op[2] / 100) {
@@ -20734,18 +20742,10 @@ function runOps(b, g, ops, ctx) {
             }
         }
         else if (k === "enter_sorcerer") {
-            if (!b.sorcerer) {
-                b.sorcerer = true;
-                log(b, "SORCERER FORM! Frost erupts \u2014 your attacks strike ALL enemies until end of turn.");
-                const pr2 = b.__applyRatio;
-                b.__applyRatio = 1;
-                alive(b).forEach((e) => applyStatusEnemy(b, g, e, "chilled", 5));
-                applyStatusEnemy(b, g, null, "burn", 10);
-                b.__applyRatio = pr2;
-            }
+            enterSorcerer(b, g);
         }
         else if (k === "damage_shield_gain") {
-            for (const e of (b.sorcerer ? alive(b) : (tgt ? [tgt] : []))) {
+            for (const e of (tgt ? [tgt] : [])) {
                 const dealt2 = damageEnemy(b, g, e, op[1] * ctx.attackMult, {});
                 if (dealt2 > 0)
                     gainShield(b, g, dealt2);
@@ -20753,7 +20753,7 @@ function runOps(b, g, ops, ctx) {
         }
         else if (k === "damage_eq_shield") {
             if (h.shield > 0)
-                for (const e of (b.sorcerer ? alive(b) : (tgt ? [tgt] : [])))
+                for (const e of (tgt ? [tgt] : []))
                     damageEnemy(b, g, e, h.shield * ctx.attackMult, {});
         }
         else if (k === "destroy_shield") {
@@ -20780,7 +20780,7 @@ function runOps(b, g, ops, ctx) {
         }
         else if (k === "damage_per_minion") {
             if (b.minions.length)
-                for (const e of (b.sorcerer ? alive(b) : (tgt ? [tgt] : [])))
+                for (const e of (tgt ? [tgt] : []))
                     damageEnemy(b, g, e, op[1] * b.minions.length * ctx.attackMult, {});
         }
         else if (k === "proc_minions") {
@@ -21103,10 +21103,7 @@ function runOps(b, g, ops, ctx) {
                 const a2 = alive(b);
                 if (!a2.length)
                     break;
-                if (b.sorcerer)
-                    a2.forEach((e) => damageEnemy(b, g, e, op[1], { strScale: 1 }));
-                else
-                    damageEnemy(b, g, pick(a2), op[1], { strScale: 1 });
+                damageEnemy(b, g, pick(a2), op[1], { strScale: 1 });
             }
         }
         else if (k === "alliance_mark") { /* passive: fully charges when a minion chord is played */ }
@@ -22075,19 +22072,84 @@ function checkSorcerer(b, g) {
     resSeen(b, "spellbound");
     if (!b.sorcerer && h.st.spellbound >= (g.spellboundMax || 10)) {
         h.st.spellbound -= (g.spellboundMax || 10);
-        b.sorcerer = true;
-        log(b, "SORCERER FORM! Frost erupts — your attacks strike ALL enemies until end of turn.");
-        const pr = b.__applyRatio;
-        b.__applyRatio = 1;
-        alive(b).forEach((e) => applyStatusEnemy(b, g, e, "chilled", 5));
-        applyStatusEnemy(b, g, null, "burn", 10);
-        b.__applyRatio = pr;
-        const sh = TOTEM_FX.sorcShield[totemLv(g, "Sorcerer")] || 0;
-        if (sh) {
-            gainShield(b, g, sh);
-            log(b, "The Sorcerer totem wraps you in frost (+" + sh + " Shield).");
-        }
+        enterSorcerer(b, g);
     }
+}
+// SORCERER FORM v2 (Dec 1 2026, user: "make all enemies choose their next target randomly"; replaces the Chilled + Firewall
+// entry and the AOE attacks): a bewitching wind sweeps the field and every living enemy is BEWITCHED (en.confused) until
+// its next action. That action picks ONE random target among the hero and every living enemy, itself included
+// (bewitchTarget): attacks may hit itself or an ally, its debuffs may land on its own side, its shields and buffs may go to
+// the hero. Moves without a target (summons, buff-all, charge strips...) are unchanged. The form itself still lasts until
+// your next turn starts (cards that ask "if in Sorcerer Form" read b.sorcerer). Display: wind gusts (SpellWind), then a
+// halo of orbiting magic over each bewitched head (SpellHalo) and the battlefield text, like Darkness.
+const SPELL_HALO_MS = 1100; // ms into the wind: the halos settle on the heads
+function enterSorcerer(b, g) {
+    if (b.sorcerer)
+        return false;
+    b.sorcerer = true;
+    const foes = alive(b);
+    log(b, "SORCERER FORM! A bewitching wind sweeps the battlefield: every enemy picks its next target at random.");
+    const at = showBanner(b, "spell", { title: "Sorcerer Form",
+        text: "Every enemy picks its next target at random. It may attack itself or an ally, curse its own side, or shield and strengthen you." });
+    b.spellFx = { seq: ((b.spellFx && b.spellFx.seq) || 0) + 1, at, sid: TEXT_SID };
+    foes.forEach((e) => { e.confused = true; e.haloAt = at + SPELL_HALO_MS; e.haloUntil = 0; });
+    const sh = TOTEM_FX.sorcShield[totemLv(g, "Sorcerer")] || 0;
+    if (sh) {
+        gainShield(b, g, sh);
+        log(b, "The Sorcerer totem wraps you in frost (+" + sh + " Shield).");
+    }
+    return true;
+}
+// a bewitched enemy's target for this action (null = the hero), picked once per action
+function bewitchTarget(b, en) {
+    if (!en.__bw)
+        return null;
+    if (en.__bwT === undefined) {
+        en.__bwT = pick([null].concat(alive(b)));
+        log(b, en.name + " is bewitched and turns on " + (en.__bwT === null ? "you" : en.__bwT === en ? "itself" : en.__bwT.name) + "!");
+    }
+    return en.__bwT && en.__bwT.dead ? null : en.__bwT;
+}
+// a bewitched attack: on the hero as usual, or on an enemy (itself or an ally)
+function bwAttack(b, g, en, v, lifesteal, tier) {
+    const t = bewitchTarget(b, en);
+    if (!t)
+        return tier ? tierAttack(b, g, en, v, lifesteal, tier) : enemyAttackHero(b, g, en, v, lifesteal);
+    let n = v + (en.st.strength || 0);
+    n = Math.round(n * (1 - 0.1 * Math.min(10, en.st.weaken || 0)));
+    const s0 = b.__actStart || 0, hd = s0 + enemyStrikeMs(en);
+    if (!(en.__bwSwung)) {
+        en.__bwSwung = true;
+        en.animAtk = (en.animAtk || 0) + 1;
+        en.animAtkDelay = s0;
+        en.animAtkK = lifesteal ? "bite" : null;
+    }
+    dispMark(b, hd + 500);
+    if ((en.st.blind || 0) > 0 && Math.random() < 0.1 * Math.min(10, en.st.blind)) {
+        log(b, en.name + " swings blindly and misses " + (t === en ? "itself" : t.name) + ".");
+        return 0;
+    }
+    n = Math.round(n * (1 + 0.1 * ((t.st.exposed || 0) + (t.st.acid || 0))));
+    if (t.special === "ten_hits")
+        n = Math.min(n, 1);
+    const soak = Math.min(t.shield || 0, n);
+    t.shield -= soak;
+    const hpD = Math.min(t.hp, n - soak);
+    t.hp -= n - soak;
+    fxPush(b, "slash", t.id, hd);
+    t.animHit = (t.animHit || 0) + 1;
+    t.animHitDelay = hd;
+    log(b, en.name + " hits " + (t === en ? "itself" : t.name) + " for " + n + (soak ? " (" + soak + " on its Shield)" : "") + "!");
+    if (lifesteal && hpD > 0 && !en.dead && t !== en)
+        en.hp = Math.min(en.maxHp, en.hp + hpD);
+    t._slainBy = (t === en ? "its own bewitched attack" : en.name + " (bewitched)");
+    zombieBreakOff(b, t);
+    if (t.hp <= 0) {
+        t.__dieD = hd;
+        t.__dieT = Date.now();
+        killEnemy(b, g, t);
+    }
+    return n;
 }
 // DARKNESS (Nov 30 2026, user; replaces Dark Lord Form): every 10 Darkness the Necromancer gathers summons the
 // Darkness or raises it one level, for the rest of the battle. It is its own entity, not a minion: it acts once at the
@@ -22734,6 +22796,7 @@ function heroTurnStart(b, g) {
     if (b.sorcerer) {
         log(b, "The Sorcerer form thaws away.");
         b.sorcerer = false;
+        b.enemies.forEach((e) => { e.confused = false; });
     }
     // X-Upgrade Darkness mastery: the old rites stir on the SECOND turn (the gain routes checkDarkness).
     if (g.perm.spellStart && b.turn === 2 && !b.over) {
@@ -23203,13 +23266,13 @@ function enemyAttackHeroBody(b, g, en, dmg, lifesteal) {
     if (en.special === "attacks_apply_exposed")
         b.hero.st.exposed += 1;
 }
-function enemyGainShield(b, g, en, n) {
+function enemyGainShield(b, g, en, n, giver) {
     if (n > 0)
         en._shieldedThisTurn = true;
     const total = n + (en.st.armored || 0);
     en.shield += total;
     if (total > 0) {
-        log(b, en.name + " shields itself (+" + total + ", " + en.shield + " total).");
+        log(b, giver ? giver.name + "'s bewitched shield goes to " + en.name + " (+" + total + ", " + en.shield + " total)." : en.name + " shields itself (+" + total + ", " + en.shield + " total).");
         fxPush(b, "shield", en.id, undefined, total); // the shield symbol pops over it, as in Unity (Nov 13 2026)
     }
     return total;
@@ -23217,8 +23280,8 @@ function enemyGainShield(b, g, en, n) {
 // Shield an enemy hands an ALLY during the enemy phase: if that ally has not
 // taken its turn yet, remember the gift so its own turn-start reset keeps it
 // (Oct 17 2026 — a Hydra Canopy Head's shield on a later head used to vanish)
-function enemyAllyShield(b, g, giver, t, n) {
-    const got = enemyGainShield(b, g, t, n) || 0;
+function enemyAllyShield(b, g, giver, t, n, bw) {
+    const got = enemyGainShield(b, g, t, n, bw ? giver : null) || 0;
     if (t !== giver && t._actedTurn !== b.turn)
         t._allyShield = (t._allyShield || 0) + got;
 }
@@ -23262,6 +23325,12 @@ function enemyPhase(b, g) {
         b.__hitDelay = b.__actStart;
         b.__actor = en;
         en.__shot = 0;
+        en.__bw = !!en.confused; // bewitched (Sorcerer Form): this action picks a random target, then the spell is spent
+        en.confused = false;
+        en.__bwT = undefined;
+        en.__bwSwung = false;
+        if (en.__bw)
+            en.haloUntil = Date.now() + (b.__actStart || 0) + enemyStrikeMs(en) + 500; // display: its halo fades once the action shows
         if (en.name === "Butterfly" && ((b.playsThisTurn || 0) >= 4 || (en.intent && en.intent.kind === "flee"))) {
             en.dead = true;
             en.puff = !(ENEMY_ANIM.Butterfly && ENEMY_ANIM.Butterfly.a.leave);
@@ -23306,7 +23375,7 @@ function enemyPhase(b, g) {
         // Weaken/Blind are cleared at the END of the enemy phase, not here — a
         // pre-attack clear made them cosmetic: the intent showed reduced damage
         // but the full hit landed (Aug 2026 bug fix)
-        en.st.exposed = 0; // Exposed fully wears off after each turn
+        en.st.exposed = (en.__curse && en.__curse.exposed) || 0; // Exposed fully wears off after each turn (a bewitched curse this phase stays)
         if (en.st.stun > 0) {
             en.st.stun -= 1;
             log(b, en.name + " is stunned.");
@@ -23337,7 +23406,7 @@ function enemyPhase(b, g) {
                 const dmg = gmSlamDmg(en);
                 log(b, en.name + " channels its pain into a crushing slam!");
                 if (dmg > 0)
-                    enemyAttackHero(b, g, en, dmg, false);
+                    bwAttack(b, g, en, dmg, false);
                 rollIntent(en, b);
                 continue;
             }
@@ -23399,7 +23468,7 @@ function enemyPhase(b, g) {
             if (!elves.length) {
                 if (en.flags.boom) {
                     const v = en.flags.boomDmg != null ? en.flags.boomDmg : rollTier("D", en.biome, 4);
-                    tierAttack(b, g, en, v, false, 4);
+                    bwAttack(b, g, en, v, false, 4);
                     killEnemy(b, g, en);
                     continue;
                 }
@@ -23414,7 +23483,7 @@ function enemyPhase(b, g) {
             en.charging.t -= 1;
             if (en.charging.t <= 0) {
                 const v = en.charging.v != null ? en.charging.v : rollTier("D", en.biome, en.charging.tier);
-                tierAttack(b, g, en, v, false, en.charging.tier);
+                bwAttack(b, g, en, v, false, en.charging.tier);
                 if (en.special === "sled") {
                     const gob = b.enemies.filter((e) => e.name === "Sled Goblin" && !e.dead).pop();
                     if (gob)
@@ -23464,12 +23533,44 @@ function enemyPhase(b, g) {
             if (b.over)
                 break;
             const k = p[0];
+            const bwT = en.__bw && ["S", "deb", "buff", "buff_ally", "heal_ally"].includes(k) ? bewitchTarget(b, en) : undefined;
             if (k === "D")
-                tierAttack(b, g, en, p[1], false, p[2]);
+                bwAttack(b, g, en, p[1], false, p[2]);
             else if (k === "LD")
-                tierAttack(b, g, en, p[1], true, p[2]);
+                bwAttack(b, g, en, p[1], true, p[2]);
+            else if (bwT === null && k === "S") { // bewitched: its shield wraps around you
+                gainShield(b, g, p[1]);
+                log(b, en.name + "'s bewitched shield wraps around you (+" + p[1] + ").");
+            }
+            else if (bwT && bwT !== en && k === "S")
+                enemyAllyShield(b, g, en, bwT, p[1], true);
             else if (k === "S")
                 enemyGainShield(b, g, en, p[1]);
+            else if (bwT === null && k === "deb" && p[1] === "burn") { // its Firewall rises around you instead
+                b.hero.st.burn = (b.hero.st.burn || 0) + p[2];
+                fxPush(b, "burn", "hero");
+                log(b, en.name + "'s bewitched Firewall rises around you (+" + p[2] + ").");
+            }
+            else if (bwT && k === "deb" && (p[1] === "burn" ? bwT !== en : true)) { // its curse lands on its own side
+                bwT.st[p[1]] = (bwT.st[p[1]] || 0) + p[2];
+                if (["weaken", "blind", "exposed"].includes(p[1])) // these would wear off before they bite: they last until its next turn is over
+                    (bwT.__curse = bwT.__curse || {})[p[1]] = (bwT.__curse[p[1]] || 0) + p[2];
+                fxPush(b, p[1], bwT.id);
+                log(b, en.name + " curses " + (bwT === en ? "itself" : bwT.name) + ": " + p[2] + " " + ((ST_META[p[1]] && ST_META[p[1]][0]) || p[1]) + ".");
+            }
+            else if (bwT === null && (k === "buff" || k === "buff_ally")) {
+                b.hero.st[p[1]] = (b.hero.st[p[1]] || 0) + p[2];
+                fxPush(b, "buff", "hero");
+                log(b, en.name + "'s bewitched power flows into you: +" + p[2] + " " + ((ST_META[p[1]] && ST_META[p[1]][0]) || p[1]) + ".");
+            }
+            else if (bwT && (k === "buff" || k === "buff_ally"))
+                bwT.st[p[1]] = (bwT.st[p[1]] || 0) + p[2];
+            else if (bwT === null && k === "heal_ally") {
+                heroHeal(g, p[1], b);
+                log(b, en.name + "'s bewitched healing mends you (+" + p[1] + ").");
+            }
+            else if (bwT && k === "heal_ally")
+                bwT.hp = Math.min(bwT.maxHp, bwT.hp + p[1]);
             else if (k === "CD") {
                 en.charging = { tier: p[1], t: p[2], v: rollTier("D", en.biome, p[1]) };
                 log(b, en.name + " is charging up…");
@@ -23698,8 +23799,9 @@ function enemyPhase(b, g) {
         en._burnCheckPending = false;
         en._shieldedThisTurn = false;
         // "lasts 1 turn": Weaken/Blind wear off after the attack they reduced
-        en.st.weaken = 0;
-        en.st.blind = 0;
+        en.st.weaken = (en.__curse && en.__curse.weaken) || 0; // a bewitched ally's curse from this phase bites next turn
+        en.st.blind = (en.__curse && en.__curse.blind) || 0;
+        en.__curse = null;
         // Chilled never thaws: it re-applies 1 Weakened per 10 stacks each round
         if (!en.dead && (en.st.chilled || 0) >= 10)
             en.st.weaken += Math.floor(en.st.chilled / 10);
@@ -25257,6 +25359,17 @@ html body .et-encmeet .et-esprite.et-eanim{font-size:140px}
 /* battlefield text: part of the background, between the scenery and the fighters, never in the way of the mouse */
 .et-btext{position:absolute;z-index:-1;left:20%;top:6px;width:60%;zoom:calc(1 / var(--etstage,1));container-type:inline-size;pointer-events:none;text-align:center;--bc:#b9f5c9;--bg:#06301a}
 .et-btext.dark{--bc:#e3c8ff;--bg:#230a3d}
+.et-btext.spell{--bc:#c8f0ff;--bg:#0a2440}
+.et-spellwind{position:absolute;inset:0;z-index:5;pointer-events:none;overflow:hidden}
+.et-gust{position:absolute;opacity:0;animation:spellGust var(--dur) cubic-bezier(.35,.1,.35,1) var(--del) both;filter:drop-shadow(0 0 6px rgba(150,220,255,.9))}
+.et-gust path{stroke-dasharray:var(--len);stroke-dashoffset:var(--len);animation:gustDraw var(--dur) ease-out var(--del) both}
+@keyframes spellGust{0%{left:var(--l0);opacity:0;transform:translateY(0) rotate(-6deg) scale(.7)}18%{opacity:.95}80%{opacity:.85}100%{left:var(--l1);opacity:0;transform:translateY(var(--dy)) rotate(8deg) scale(1.15)}}
+@keyframes gustDraw{0%{stroke-dashoffset:var(--len)}55%{stroke-dashoffset:0}100%{stroke-dashoffset:calc(var(--len) * -1)}}
+.et-spellhalo{position:absolute;z-index:6;pointer-events:none;opacity:0;animation:haloIn 600ms ease-out var(--in) forwards;filter:drop-shadow(0 0 5px rgba(140,215,255,.95))}
+.et-spellhalo.out{opacity:1;animation:haloOut 500ms ease-in var(--out) forwards}
+.et-spellhalo svg{display:block;width:100%;height:100%;overflow:visible}
+@keyframes haloIn{0%{opacity:0;transform:scale(1.6) translateY(-10px)}100%{opacity:1;transform:none}}
+@keyframes haloOut{0%{opacity:1}100%{opacity:0;transform:scale(.6)}}
 .et-btext-in{transform-origin:50% 60%}
 .et-btext .et-btext-in{animation:btextIn 350ms cubic-bezier(.2,.8,.3,1) both}
 .et-btext.gone .et-btext-in{animation:btextOut 600ms ease-in forwards}
@@ -25772,6 +25885,7 @@ function enemyStrikeMs(en) {
 //      MOTION (SHURIKEN_SLOW x: the throw, the stars, the slashes, the flinches) below and in front of it. Input waits
 //      until the last wave has landed (SHURIKEN_END_MS).
 //   "dark" (b.darkText): Darkness Rises. It never holds input.
+//   "spell" (b.darkText too, the newest wins): Sorcerer Form, the enemies are bewitched. It never holds input.
 // Both stay in the background until the player plays a chord, picks an enemy or ends the turn (dropText), or a newer text
 // replaces them; a volley's text can't be dismissed before its attack is over.
 // Neither comes back after a reload (TEXT_SID). Returns when this one starts (fog layers and the volley's hits use it).
@@ -25791,7 +25905,7 @@ function showBanner(b, k, data) {
     const now = Date.now(), soon = now + (b.__hitDelay || 0) + BANNER_LEAD;
     const at = Math.max(soon, b.__bannerUntil || 0);
     b.bannerSeq = (b.bannerSeq || 0) + 1;
-    if (k === "dark") { // no __busyUntil / __bannerUntil / dispMark: play goes on
+    if (k === "dark" || k === "spell") { // no __busyUntil / __bannerUntil / dispMark: play goes on
         const old = b.darkText, wait = old && !old.gone && old.sid === TEXT_SID && old.at > now; // another level before it opened: same start
         b.darkText = Object.assign({ id: b.bannerSeq, k, at: wait ? old.at : at, sid: TEXT_SID }, data);
         return b.darkText.at;
@@ -27093,6 +27207,62 @@ function FogWave({ at, h }) {
     const [delay] = useState(() => at - Date.now());
     return React.createElement("div", { className: "et-fog-wave", style: { height: h.toFixed(1) + "px", animationDelay: delay + "ms" } });
 }
+// SORCERER FORM on the battlefield (Dec 1 2026, user): swirls of magic wind blow from the hero across the enemies, then the
+// magic settles into a halo orbiting each bewitched head (SpellHalo, drawn while en.confused / until its action shows).
+const SPELL_GUSTS = [[6, 20, 210, 0], [2, 46, 170, 120], [10, 64, 240, 220], [4, 32, 150, 330], [12, 54, 200, 420], [0, 10, 140, 520], [8, 74, 180, 600]];
+const SPELL_WIND_MS = 1300;
+function SpellWind({ b }) {
+    const F = b && b.spellFx;
+    const [delay] = useState(() => (F ? F.at - Date.now() : 0));
+    if (!F || F.sid !== TEXT_SID || Date.now() > F.at + SPELL_WIND_MS + 700)
+        return null;
+    const curl = "M4 40 C 30 40, 52 30, 70 30 C 92 30, 100 46, 86 52 C 74 57, 66 44, 76 38 C 82 35, 88 40, 84 45";
+    const tail = "M10 50 C 36 52, 58 44, 78 46";
+    return React.createElement("div", { className: "et-spellwind", key: "w" + F.seq, "aria-hidden": "true" },
+        SPELL_GUSTS.map(([l0, top, w, del], i) => React.createElement("div", { key: i, className: "et-gust", style: {
+                top: top + "%", width: w + "px", height: (w * 0.55) + "px", "--l0": l0 + "%", "--l1": (68 + (i * 7) % 24) + "%",
+                "--dy": ((i % 2 ? -1 : 1) * (8 + i * 3)) + "px", "--dur": SPELL_WIND_MS + "ms", "--del": (delay + del) + "ms", "--len": 260 } },
+            React.createElement("svg", { viewBox: "0 0 110 62", width: "100%", height: "100%", style: { overflow: "visible" } },
+                React.createElement("defs", null, React.createElement("linearGradient", { id: "sw" + i, x1: "0", y1: "0", x2: "1", y2: "0" },
+                    React.createElement("stop", { offset: "0", stopColor: "#7fd4e8", stopOpacity: "0" }),
+                    React.createElement("stop", { offset: ".5", stopColor: "#bfefff" }),
+                    React.createElement("stop", { offset: "1", stopColor: "#d9b8ff" }))),
+                React.createElement("path", { d: curl, fill: "none", stroke: "url(#sw" + i + ")", strokeWidth: 5, strokeLinecap: "round" }),
+                React.createElement("path", { d: tail, fill: "none", stroke: "url(#sw" + i + ")", strokeWidth: 3, strokeLinecap: "round", opacity: 0.8 })))));
+}
+function SpellHalo({ en }) {
+    const ref = useRef(null), now = Date.now();
+    React.useLayoutEffect(() => {
+        const el = ref.current;
+        if (!el)
+            return;
+        const place = () => {
+            const host = el.offsetParent, own = el.parentElement;
+            const t = own && [".et-eanim-box", ".et-eimg", ".et-esprite"].map((q) => own.querySelector(q)).find((x) => x && x.getBoundingClientRect().height);
+            if (!host || !t)
+                return;
+            const H = host.getBoundingClientRect(), z = H.width / (host.offsetWidth || 1) || 1, R = t.getBoundingClientRect();
+            if (!R.height)
+                return;
+            const w = Math.max(56, Math.min(130, (Math.min(R.width, R.height) / z) * 0.85)), h = w * 0.38;
+            el.style.width = w + "px";
+            el.style.height = h + "px";
+            el.style.left = ((R.left + R.width / 2 - H.left) / z - w / 2) + "px";
+            el.style.top = ((R.top + R.height * 0.12 - H.top) / z - h * 0.5) + "px"; // around the head, under the target letter
+        };
+        place();
+        const iv = setInterval(place, 400);
+        return () => clearInterval(iv);
+    });
+    const out = !en.confused, ring = "M5 19 A45 14 0 1 1 95 19 A45 14 0 1 1 5 19";
+    return React.createElement("span", { ref, className: "et-spellhalo" + (out ? " out" : ""), "aria-hidden": "true",
+            style: { "--in": Math.max(0, (en.haloAt || 0) - now) + "ms", "--out": Math.max(0, (en.haloUntil || 0) - now - 500) + "ms" } },
+        React.createElement("svg", { viewBox: "0 0 100 38" },
+            React.createElement("ellipse", { cx: 50, cy: 19, rx: 45, ry: 14, fill: "none", stroke: "#9fe3ff", strokeWidth: 1.6, strokeOpacity: 0.55, strokeDasharray: "6 5" },
+                React.createElement("animate", { attributeName: "stroke-dashoffset", from: "0", to: "-22", dur: "1.2s", repeatCount: "indefinite" })),
+            [0, 1, 2, 3].map((i) => React.createElement("circle", { key: i, r: i % 2 ? 2.6 : 3.6, fill: i % 2 ? "#e0c4ff" : "#e9fbff" },
+                React.createElement("animateMotion", { dur: "1.8s", repeatCount: "indefinite", begin: (-i * 0.45) + "s", path: ring })))));
+}
 // the battlefield text (see showBanner): in front of the scenery and the back fog (it must come after DarkFog), behind the
 // fighters; only the ninja stars
 // fly over the whole screen. It wakes itself whenever something starts, recedes or ends.
@@ -28312,6 +28482,14 @@ const BOT = {
     },
     canGrow(c, si) { const n = BOT.nStages(c); return n > 1 && c.charge < c.max && si < n - 1; },
     intent(e, b) {
+        const o = BOT.intentBase(e, b);
+        if (e && e.confused && b) {
+            const n = alive(b).length + 1;
+            o.attack = Math.round(o.attack / n);
+        }
+        return o;
+    },
+    intentBase(e, b) {
         const out = { attack: 0, charging: false, shield: 0 };
         const it = e.intent;
         if (!it || (e.st && e.st.stun > 0))
@@ -33269,6 +33447,7 @@ function EldertoneInner() {
                     React.createElement(HeroFigure, { g: g, b: b }),
                     React.createElement(DarkFog, { b }),
                     React.createElement(BattleText, { b }),
+                    React.createElement(SpellWind, { b, key: "sw" + ((b.spellFx && b.spellFx.seq) || 0) }),
                     React.createElement(AttackFxLayer, { b }),
                     React.createElement("div", { className: "et-foes", style: { "--fs": (b.__fsMax = Math.max(b.__fsMax || 0, b.enemies.filter((e) => !e.dead || (CHIMERA_PART[e.name] && b.enemies.some((x) => !x.dead && CHIMERA_PART[x.name]))).reduce((t, e) => { const bgF = blimpGroup(b); if (bgF && (e === bgF.bl || bgF.elves.includes(e))) return t + (e === bgF.bl ? 330 : 0); const vmF = vineGroup(b); if (vmF && e !== vmF && e.armSlot && e.summonerId === vmF.id) return t; const z = foeSize(e); return t + Math.max(FOE_MIN_W, z.h ? z.h * z.a : FOE_MIN_W) + FOE_GAP + (e === vmF ? z.h * 1.12 : 0); }, 0) + ((() => { const zF = zombieGroup(b); return zF ? (3 - b.enemies.filter((x) => !x.dead && x.zSlot && x.zOf === zF.id).length) * (FOE_MIN_W + FOE_GAP) : 0; })()) || 1)) } }, (() => { const vmG = vineGroup(b); const zG = zombieGroup(b); const renderFoe = (en, ei, armMode) => {
                         const L = foeLetter(b, en, ei);
@@ -33327,6 +33506,7 @@ function EldertoneInner() {
                         const el = (React.createElement("div", { key: en.id, "data-eid": en.id, className: "et-foe" + (en.arriveAt && Date.now() - en.arriveAt < 1500 ? " et-arrive" : "") + (armMode ? " et-vinearm" : fz.h ? " sized" : "") + (CHIMERA_PART[en.name] ? " chim" : "") + (tgt && tgt.id === en.id ? " tgt" : "") + (dying && en.puff ? " et-dying" + (en.zOf != null || en.special === "zombie_parts" ? " stay" : "") : "") + tutGlow(g, "foe"), style: Object.assign(armMode ? { left: "calc(var(--h) * " + (1.32 + VINE_HAND[en.armSlot]).toFixed(2) + " - 26px)" } : fz.h ? { "--ehn": fz.h, "--ea": fz.a } : {}, dying && en.puff ? { "--kd": (en.puffD || 0) + "ms", "--ks": ((fz.h || 90) / 90).toFixed(2) } : null), onClick: () => mut((g) => { logDecision(g, "target", { enemy: en.name, via: "click" }); g.battle.target = en.id; dropText(g.battle); logAfter(g); }) },
                             React.createElement(FxHost, { b, tgt: en.id }),
                             !en.dead && (en.st.stun || 0) > 0 && React.createElement(StunBirds, null),
+                            !en.dead && (en.confused || (en.haloUntil || 0) > Date.now()) && React.createElement(SpellHalo, { en }),
                             React.createElement("div", { className: "et-intent-top" }, en.intent && !en.dead ? React.createElement("span", { className: "pill" },
                                 iconizeLabel(intentLabel(b, en)),
                                 (() => { const ls = intentTipLines(b, en); return ls.length ? React.createElement("div", { className: "et-inttip" }, ls.map((t, k2) => React.createElement("div", { key: k2 }, t))) : null; })()) : null),
@@ -34356,7 +34536,7 @@ const STATUS_INFO = {
     block: ["Block", "Completely negates the next instance of damage taken."],
     debuff_block: ["Debuff Block", "Prevents the next debuff applied to you."],
     chilled: ["Chilled", "Never thaws. At the start of each of its turns, a chilled enemy gains 1 Weakened per 10 stacks of Chilled."],
-    spellbound: ["Spellbound", "Builds toward Sorcerer Form: at 10, the Ice Knight transforms until the end of her turn — 5 AOE Chilled + 10 Firewall on entry, and her attacks strike ALL enemies."],
+    spellbound: ["Spellbound", "Builds toward Sorcerer Form: at 10, a bewitching wind sweeps the battlefield and every enemy picks its next target at random (itself, an ally or you)."],
 };
 const KEYWORD_TO_STATUS = [
     [/\bstrength\b/i, "strength"], [/\bweaken(ed)?\b/i, "weaken"], [/\bblind(ed)?\b/i, "blind"],
