@@ -19934,6 +19934,35 @@ function uiBusy(b) { return !!b && (b.__busyUntil || 0) > Date.now(); }
 // AOE timing (Nov 20 2026, user): every enemy of an AOE takes its hit at the same moment. Only effects of the same lane
 // (hits / everything else) landing on the SAME target at the same moment are spaced FX_STACK_MS apart (a multi-hit card).
 const FX_SAME_MS = 60, FX_STACK_MS = 160, KILL_FX_MS = 1350;
+// HEALTH BARS WAIT FOR THE HIT (Dec 1 2026, user: "make it so the health bar changes after the attack/damage animations").
+// The rules change health at once, but the hit shows later (a swing, a projectile, an enemy's turn). holdBar records the bar's
+// value before and after a change that lands d ms from now; shownBar draws the value of the last change that has landed
+// (or the value before the first one still on its way). Display only: sims never read it.
+function holdBar(obj, pre, post, d) {
+    if (!obj || !(d > 30))
+        return;
+    const now = Date.now();
+    const q = (obj.barQ || []).filter((x) => x.at > now - 100);
+    q.push({ at: now + d, pre: { hp: pre.hp, shield: pre.shield }, post: { hp: post.hp, shield: post.shield } });
+    q.sort((x, y) => x.at - y.at);
+    obj.barQ = q.slice(-24);
+}
+function shownBar(obj, cur) {
+    const q = obj && obj.barQ, now = Date.now();
+    if (!q || !q.length || q[q.length - 1].at <= now)
+        return cur;
+    let v = null;
+    for (const x of q) {
+        if (x.at <= now)
+            v = x.post;
+        else {
+            if (!v)
+                v = x.pre;
+            break;
+        }
+    }
+    return v || cur;
+}
 function fxPush(b, kind, tgt, delay, n, st) {
     const d0 = delay != null ? delay : ((b && b.__hitDelay) || 0);
     if (!b || !b.fxQueue)
@@ -19967,6 +19996,8 @@ function gainShield(b, g, n) {
         h._shieldedThisTurn = true;
     if (n > 0)
         n += h.st.armored + (h.st._tempArm || 0);
+    if (g)
+        holdBar(h, { hp: g.hp, shield: h.shield }, { hp: g.hp, shield: Math.max(0, h.shield + n) }, b.__hitDelay || 0);
     h.shield = Math.max(0, h.shield + n);
     if (n > 0) {
         b.curPlayShield = true;
@@ -19995,6 +20026,8 @@ function gainShield(b, g, n) {
 }
 function heroHeal(g, n, b) {
     const before = g.hp;
+    if (b && b.hero)
+        holdBar(b.hero, { hp: before, shield: b.hero.shield }, { hp: Math.min(g.maxHp, g.hp + n), shield: b.hero.shield }, b.__hitDelay || 0);
     g.hp = Math.min(g.maxHp, g.hp + n);
     const healed = g.hp - before;
     if (b && healed > 0)
@@ -20055,8 +20088,10 @@ function heroTakeDamage(b, g, n, src) {
         log(b, "Converted " + s + " damage to Firewall (wall now " + h.st.burn + ").");
     }
     const abs = Math.min(h.shield, n);
+    const shPre = h.shield;
     h.shield -= abs;
     n -= abs;
+    holdBar(h, { hp: g.hp, shield: shPre }, { hp: g.hp - Math.max(0, n), shield: h.shield }, b.__hitDelay || 0); // the hero's bar drops as the blow lands
     if (abs > 0 && h.flags && h.flags.gnr > 0) {
         const s2 = Math.floor(abs * h.flags.gnr / 100);
         if (s2 > 0) {
@@ -20259,6 +20294,7 @@ function damageEnemy(b, g, en, raw, opts = {}) {
     trollRage(b, en, hpDmg, opts);
     // display: the hero's own swing — the slash, flinch and death wait for the frame the weapon lands (user, Nov 13)
     const hd = fxPush(b, "slash", en.id, (b.__hitDelay || 0) + (!opts.minion && !opts.volley && !b.__enemyPhase ? (HERO_STRIKE_MS[(g && g.heroId) || "rogue"] || 0) : 0));
+    holdBar(en, { hp: en.hp + hpDmg, shield: en.shield + abs }, en, hd); // its bar drops as the slash lands
     en.animHit = (en.animHit || 0) + 1; // display-only: EnemyAnim plays the hurt frames
     en.animHitDelay = hd;
     en.animHitSlow = opts.volley ? SHURIKEN_SLOW : 1;
@@ -22204,6 +22240,7 @@ function bwAttack(b, g, en, v, lifesteal, tier) {
     if (t.special === "ten_hits")
         n = Math.min(n, 1);
     const soak = Math.min(t.shield || 0, n);
+    holdBar(t, t, { hp: t.hp - (n - soak), shield: t.shield - soak }, hd);
     t.shield -= soak;
     const hpD = Math.min(t.hp, n - soak);
     t.hp -= n - soak;
@@ -23250,7 +23287,8 @@ function enemyAttackHeroBody(b, g, en, dmg, lifesteal) {
         en.shield -= soak;
         log(b, en.name + " crashes into your Firewall and takes " + d + (soak ? " (" + soak + " on its Shield)" : "") + "! (wall " + b.hero.st.burn + ")");
         en._slainBy = "your Firewall";
-        fxPush(b, "slash_fire", en.id);
+        const fd = fxPush(b, "slash_fire", en.id);
+        holdBar(en, { hp: en.hp, shield: en.shield + soak }, { hp: en.hp - (d - soak), shield: en.shield }, fd);
         en.hp -= d - soak;
         zombieBreakOff(b, en);
         if (en.hp <= 0) {
@@ -23317,13 +23355,16 @@ function enemyAttackHeroBody(b, g, en, dmg, lifesteal) {
         const packOf = (e2) => en.name === "Dire Wolf" ? e2.name === "Dire Wolf" : e2.name.indexOf("Hydra ") === 0; // Hydra Root Head heals every head (Enemies Final)
         if (en.name === "Dire Wolf" || en.name.indexOf("Hydra ") === 0) // the whole pack heals — and glows — together (user, Nov 13)
             b.enemies.forEach((e2) => { if (!e2.dead && packOf(e2)) {
+                holdBar(e2, e2, { hp: Math.min(e2.maxHp, e2.hp + dealt), shield: e2.shield }, b.__hitDelay || 0);
                 e2.hp = Math.min(e2.maxHp, e2.hp + dealt);
                 fxPush(b, "lifesteal", e2.id);
             } });
         else
             fxPush(b, "lifesteal", en.id);
-        if (en.name !== "Dire Wolf" && en.name.indexOf("Hydra ") !== 0 && !en.dead)
+        if (en.name !== "Dire Wolf" && en.name.indexOf("Hydra ") !== 0 && !en.dead) {
+            holdBar(en, en, { hp: Math.min(en.maxHp, en.hp + dealt), shield: en.shield }, b.__hitDelay || 0);
             en.hp = Math.min(en.maxHp, en.hp + dealt); // heals the damage DEALT (shield/Block absorbed part heals nothing)
+        }
     }
     if (b.hero.st.spikes > 0 && !en.dead)
         damageEnemy(b, g, en, b.hero.st.spikes, { flat: true, src: "Spikes" });
@@ -23340,6 +23381,7 @@ function enemyGainShield(b, g, en, n, giver) {
     if (n > 0)
         en._shieldedThisTurn = true;
     const total = n + (en.st.armored || 0);
+    holdBar(en, en, { hp: en.hp, shield: en.shield + total }, b.__hitDelay || 0);
     en.shield += total;
     if (total > 0) {
         log(b, giver ? giver.name + "'s bewitched shield goes to " + en.name + " (+" + total + ", " + en.shield + " total)." : en.name + " shields itself (+" + total + ", " + en.shield + " total).");
@@ -23858,8 +23900,10 @@ function enemyPhase(b, g) {
         log(b, en.name + " suffers " + en.st.poison + " Poison" + (pAbs ? " (" + pAbs + " blocked by shield)" : "") + ".");
         en._slainBy = "Poison";
         const pLoss = en.special === "ten_hits" ? Math.min(1, Math.max(0, en.st.poison - pAbs)) : (en.st.poison - pAbs);
+        const pd = Math.max(b.__hitDelay || 0, b.__phaseEnd || 0);
         if (pLoss > 0)
-            fxPush(b, "slash_poison", en.id);
+            fxPush(b, "slash_poison", en.id, pd);
+        holdBar(en, { hp: en.hp, shield: en.shield + pAbs }, { hp: en.hp - pLoss, shield: en.shield }, pd);
         en.hp -= pLoss;
         zombieBreakOff(b, en);
         {
@@ -26010,7 +26054,7 @@ function dropText(b) {
 // an enemy's health / Shield as shown: the volley's damage appears when the stars land
 function shownHp(en) {
     const now = Date.now(), hold = (en.hpHold || []).find((x) => x.until > now);
-    return hold || en;
+    return hold || shownBar(en, en);
 }
 function dispMark(b, t) { if (b && b.__enemyPhase) b.__phaseEnd = Math.max(b.__phaseEnd || 0, t); }
 // HERO ANIMATIONS (Oct 15 2026, user art from Drive ELDERTONE ASSETS > ANIM > ROGUE/NECROMANCER/_ICEKNIGHT_SPRITES):
@@ -27785,6 +27829,7 @@ function ResourceBars({ g, b }) {
     })) : null;
 }
 function HeroFigure({ g, b }) {
+    const heroBar = shownBar(b.hero, { hp: g.hp, shield: b.hero.shield }); // waits for the blow to land on screen
     // per-hero sprite palette: the Necromancer wears a black cloak and carries a wand
     const hid = (g && g.heroId) || "rogue";
     const nec = hid === "necromancer";
@@ -27933,12 +27978,12 @@ function HeroFigure({ g, b }) {
                     " \u2014 ",
                     minionTipLines(m.m, g, b).join(" "))))))),
         React.createElement("div", { className: "et-hprow" },
-            React.createElement(HpIcon, { shield: b.hero.shield }),
+            React.createElement(HpIcon, { shield: heroBar.shield }),
             React.createElement("div", { className: "et-hpcol" },
-                React.createElement("div", { className: "et-herohp" + (b.hero.shield > 0 ? " shielded" : "") },
-                    React.createElement("i", { style: { width: `${Math.max(0, (g.hp / g.maxHp) * 100)}%` } }),
+                React.createElement("div", { className: "et-herohp" + (heroBar.shield > 0 ? " shielded" : "") },
+                    React.createElement("i", { style: { width: `${Math.max(0, (heroBar.hp / g.maxHp) * 100)}%` } }),
                     React.createElement("span", null,
-                        g.hp,
+                        heroBar.hp,
                         "/",
                         g.maxHp)),
                 React.createElement(ResourceBars, { g, b })),
@@ -31964,9 +32009,15 @@ function EldertoneInner() {
             for (const hh of e.hpHold || []) // the shuriken stars land: the health bars drop
                 if (hh.until > now)
                     next = Math.min(next, hh.until);
+            for (const hq of e.barQ || []) // a held health bar's hit lands
+                if (hq.at > now)
+                    next = Math.min(next, hq.at);
             if (e.leaveEnd > now) // the Butterfly's orb fades out, its replacement steps in
                 next = Math.min(next, e.leaveEnd);
         }
+        for (const hq of (b.hero && b.hero.barQ) || [])
+            if (hq.at > now)
+                next = Math.min(next, hq.at);
         if ((b.__busyUntil || 0) > now)
             next = Math.min(next, b.__busyUntil);
         if (next === Infinity)
@@ -33207,6 +33258,7 @@ function EldertoneInner() {
     }
     const g = game;
     const biome = BIOMES[g.biomeIdx];
+    const topHp = g.screen === "battle" && g.battle && g.battle.hero ? shownBar(g.battle.hero, { hp: g.hp, shield: 0 }).hp : g.hp;
     const TopBar = () => (React.createElement("div", { className: "et-topbar" },
         React.createElement("span", { className: "et-stat et-title" }, React.createElement("img", { className: "et-wordmark", src: TITLE_WORDMARK, alt: "Eldertone" })),
         React.createElement("span", { className: "et-stat" },
@@ -33217,8 +33269,8 @@ function EldertoneInner() {
         React.createElement("span", { className: "et-stat", style: { display: "flex", alignItems: "center", gap: 6 } },
             "HP ",
             React.createElement("span", { className: "et-hpbar" },
-                React.createElement("i", { style: { transform: `scaleX(${Math.max(0, g.hp / g.maxHp)})` } })),
-            React.createElement("b", null, g.hp),
+                React.createElement("i", { style: { transform: `scaleX(${Math.max(0, topHp / g.maxHp)})` } })),
+            React.createElement("b", null, topHp),
             "/",
             g.maxHp),
         React.createElement("span", { className: "et-stat", style: { display: "flex", alignItems: "center", gap: 6 } },
