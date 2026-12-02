@@ -18875,7 +18875,7 @@ const isPlainAtkMove = (mv) => mv.some((p) => p[0] === "D" || p[0] === "lifestea
 function direWolfPack(b) {
     if (!b || !Array.isArray(b.enemies) || b.over)
         return;
-    const pack = b.enemies.filter((e) => !e.dead && e.name === "Dire Wolf" && !e.charging && e.intent && e.intent.kind === "move" && e.lastMoveKey);
+    const pack = b.enemies.filter((e) => !e.dead && e.name === "Dire Wolf" && !e.charging && e.intent && e.intent.kind === "move" && e.lastMoveKey && e.__heldTurn !== b.turn); // a stunned wolf keeps its move
     if (!pack.length)
         return;
     const moves = ENEMIES["Dire Wolf"].moves;
@@ -19482,7 +19482,7 @@ function intentTipLinesBase(b, en) {
         return [];
     const lines = [];
     if ((en.st.stun || 0) > 0) {
-        lines.push("\u{1F4AB} Stunned — it will skip its next action.");
+        lines.push("\u{1F4AB} Stunned — it loses its next turn, then still does the move it had planned.");
         return lines;
     }
     if (en.intent.kind === "flee") {
@@ -23496,9 +23496,11 @@ function enemyPhase(b, g) {
         // but the full hit landed (Aug 2026 bug fix)
         en.st.exposed = (en.__curse && en.__curse.exposed) || 0; // Exposed fully wears off after each turn (a bewitched curse this phase stays)
         if (en.st.stun > 0) {
+            // user (Dec 2 2026): a stunned enemy keeps the move it had planned and does it on its next turn (a Growing Mass stunned
+            // while winding up its slam still slams); a charge resumes where it was
             en.st.stun -= 1;
-            log(b, en.name + " is stunned.");
-            rollIntent(en, b);
+            en.__heldTurn = b.turn;
+            log(b, en.name + " is stunned" + (en.intent && en.intent.label && en.intent.label !== "\u2014" ? " \u2014 it will try again next turn." : "."));
             continue;
         }
         // specials pre-move
@@ -23529,7 +23531,7 @@ function enemyPhase(b, g) {
                 rollIntent(en, b);
                 continue;
             }
-            if (gmGrowsOnTurn(b.turn)) {
+            if (gmGrowsOnTurn(b.turn) || (en.intent && en.intent.grow)) { // (a growth it was stunned out of happens on its next turn)
                 en.maxHp += 10;
                 en.hp += 10;
                 en.flags.slamNext = true;
