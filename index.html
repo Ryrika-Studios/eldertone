@@ -18785,8 +18785,8 @@ const NORMAL_ENC = {
         1: [[50, ["Ice Hedgehog"]], [50, ["Snow Golem"]]],
         2: [[34, ["Ice Troll Axeman", "Ice Troll Chieftain"]], [33, ["Fire Imp", "Snow Golem"]], [33, ["Glow Worm", "Ice Hedgehog"]]],
         4: [[34, ["Ice Troll Axeman", "Ice Troll Chieftain"]], [33, ["Fire Imp", "Snow Golem"]], [33, ["Glow Worm", "Ice Hedgehog"]]],
-        6: [[50, ["Sled Catapult", "Sled Goblin", "Sled Goblin"]], [50, ["Snow Golem", "Ice Troll Axeman"]]],
-        7: [[50, ["Sled Catapult", "Sled Goblin", "Sled Goblin"]], [50, ["Snow Golem", "Ice Troll Axeman"]]],
+        6: [[50, ["Sled Catapult"]], [50, ["Snow Golem", "Ice Troll Axeman"]]],
+        7: [[50, ["Sled Catapult"]], [50, ["Snow Golem", "Ice Troll Axeman"]]],
         9: [[50, ["Icy Shell"]], [50, ["Dire Wolf", "Dire Wolf", "Dire Wolf"]]],
     },
     C: {
@@ -18935,6 +18935,20 @@ function rollIntent(en, b) {
     }
     if (en.special === "hydra_rage" && !en.flags.tkRage) { // Hydra Nature Head (Enemies Final): its first action is the Troll King's rage buff
         en.intent = { kind: "charge", label: "💪 buffing…" };
+        return;
+    }
+    if (en.special === "sled") { // Sled Catapult (user, Dec 3 2026): its goblins are its ammunition - a fixed turn order
+        const sp = (en.flags && en.flags.sledStep) || 0;
+        if (sp === 1 || sp === 3)
+            en.intent = { kind: "charge", label: "\u{1FAA3} loading the " + SLED_GOB[(sp + 1) / 2] + " goblin\u2026" };
+        else if (sp === 5)
+            en.intent = { kind: "charge", label: "\u{1F4A3} arming\u2026" };
+        else if (sp >= 6)
+            en.intent = { kind: "charge", label: "\u{1F4A5} self-destructing" };
+        else {
+            const tier = [2, 3, 4][sp / 2], v = rollTier("D", en.biome, tier);
+            en.intent = { kind: "move", label: "\u2694" + v, parts: [["D", v, tier]] };
+        }
         return;
     }
     if (en.flags && en.flags.restNext) { // Hydra Canopy Head: rests the turn after its big charged strike
@@ -19435,7 +19449,7 @@ function intentLabelBase(b, en) {
         const base = gmSlamDmg(en);
         return (en.intent.label || "\u{1F4A2} slamming\u2026") + " ⚔" + eff(base);
     }
-    if (en.special === "blimp" && en.flags && en.flags.boom && en.flags.boomDmg != null)
+    if ((en.special === "blimp" || en.special === "sled") && en.flags && en.flags.boom && en.flags.boomDmg != null)
         return (en.intent.label || "💥 bursting") + " ⚔" + eff(en.flags.boomDmg);
     if (!en.intent.parts)
         return en.intent.label;
@@ -19512,7 +19526,7 @@ function intentTipLinesBase(b, en) {
         lines.push("\u{1F331} Next turn it grows instead of attacking: +10 max health (and heals 10). The turn after, it slams you for 40% of its missing health.");
     if (en.special === "growing_mass" && en.flags && en.flags.slamNext)
         lines.push("Slam: attacks for 40% of its missing health (⚔" + eff(gmSlamDmg(en)) + ").");
-    if (en.special === "blimp" && en.flags && en.flags.boom && en.flags.boomDmg != null)
+    if ((en.special === "blimp" || en.special === "sled") && en.flags && en.flags.boom && en.flags.boomDmg != null)
         lines.push("\u{1F4A5} Its crew is gone \u2014 on its next turn it self-destructs, hitting you for " + eff(en.flags.boomDmg) + (b.hero.shield > 0 ? " (your Shield absorbs first)" : "") + ".");
     for (const p of (en.intent.parts || [])) {
         if (p[0] === "D")
@@ -20467,6 +20481,11 @@ function killEnemy(b, g, en) {
     en.puffAt = Date.now() + en.puffD;
     en.__dieD = null;
     if (en.name === "Boulder") { en.puff = false; en.burst = true; } // display: it explodes instead (Deliver set)
+    if (en.special === "sled") { // display: its Explosion plays where it stood (already started if it blew itself up)
+        en.puff = false; en.burst = true;
+        if (!(en.flags && en.flags.boom && en.sledBoomStart)) en.sledBoomStart = en.puffAt;
+        dispMark(b, en.puffD + SLED_BOOM_MS);
+    }
     if (CHIMERA_PART[en.name]) en.puff = false; // display: the head hangs stunned on the body (chimeraStrip)
     if (en.armSlot) {
         vmPush(b, en, { k: "wither", slot: en.armSlot });
@@ -23227,7 +23246,7 @@ function enemyAttackHero(b, g, en, dmg, lifesteal) {
     const shot = inAct ? (en.__shot = (en.__shot || 0) + 1) - 1 : 0;
     const s0 = inAct ? (b.__actStart || 0) : prevDelay;
     if (shot === 0) {
-        en.__atkK = en.special === "blimp" && en.flags && en.flags.boom ? "boom" : null; // its self-destruct: the hit lands on the explosion
+        en.__atkK = (en.special === "blimp" || en.special === "sled") && en.flags && en.flags.boom ? "boom" : null; // its self-destruct: the hit lands on the explosion
         if (ENEMY_ANIM[en.name] && ENEMY_ANIM[en.name].a.attackfly) {
             // user (Nov 18 2026): fire breath ONLY from the air (its big hit right after Dragon Flight); every ground attack is a bite
             en.__atkK = dragonBigHit(en) && en.__airStrike ? "attackfly" : "bite";
@@ -23241,7 +23260,7 @@ function enemyAttackHero(b, g, en, dmg, lifesteal) {
     const vol = F && F.kind === "missile";
     const hitAt = F ? (vol ? F.at + shot * VOLLEY_GAP + F.fly : atkFxHitAt(F) + shot * MELEE_GAP) : enemyStrikeMs(en) + shot * (BAKED_PROJECTILE.has(en.name) ? VOLLEY_GAP : MELEE_GAP);
     if (F)
-        b.atkFx = (b.atkFx || []).concat([{ id: b.fxSeq = (b.fxSeq || 0) + 1, en: en.id, name: en.name, k: fxK, ts: Date.now(), d: s0, shot }]).slice(-12);
+        b.atkFx = (b.atkFx || []).concat([{ id: b.fxSeq = (b.fxSeq || 0) + 1, en: en.id, name: en.name, k: fxK, ts: Date.now(), d: s0, shot, v: en.__fxV }]).slice(-12);
     if (shot === 0) {
         en.animAtkDelay = s0;
         en.animAtkHold = null;
@@ -23252,7 +23271,7 @@ function enemyAttackHero(b, g, en, dmg, lifesteal) {
     dispMark(b, s0 + hitAt + 400);
     const prevNoSlash = b.__noSlash, prevShot = b.__shotK;
     // user (Nov 13): the missile burst / claw marks / lifesteal magic REPLACE the damage slash (the hero only flinches)
-    b.__noSlash = !!(F && (F.kind === "missile" || F.kind === "marks" || F.kind === "drain" || F.kind === "bite"));
+    b.__noSlash = !!(F && (F.kind === "missile" || F.kind === "marks" || F.kind === "drain" || F.kind === "bite" || F.kind === "sled"));
     b.__shotK = shot;
     try {
         return enemyAttackHeroBody(b, g, en, dmg, lifesteal);
@@ -23613,20 +23632,42 @@ function enemyPhase(b, g) {
                 bwAttack(b, g, en, v, false, en.charging.tier);
                 if (en.special === "hydra_canopy")
                     en.flags.restNext = true; // its next turn is a rest
-                if (en.special === "sled") {
-                    const gob = b.enemies.filter((e) => e.name === "Sled Goblin" && !e.dead).pop();
-                    if (gob)
-                        killEnemy(b, g, gob);
-                }
                 en.charging = null;
             }
             rollIntent(en, b);
             continue;
         }
-        if (en.special === "sled" && !b.enemies.some((e) => e.name === "Sled Goblin" && !e.dead)) {
-            log(b, "The Sled Catapult collapses without its crew!");
-            killEnemy(b, g, en);
-            continue;
+        if (en.special === "sled") {
+            // Sled Catapult (user, Dec 3 2026, built in Unity first): ONE enemy; its three goblins ride it and are its ammunition,
+            // not targets. Fling the Knife goblin (D2), load the Axe goblin, fling it (D3), load the Club goblin, fling it (D4), arm,
+            // self-destruct (D4) - which ends the battle. A stunned sled keeps its planned move (the stun hold above).
+            const sp = en.flags.sledStep || 0;
+            en.flags.sledStep = sp + 1;
+            if (sp === 1 || sp === 3) {
+                en.sledEv = { seq: ((en.sledEv && en.sledEv.seq) || 0) + 1, k: "load", d: b.__actStart || 0 }; // display: its arm comes down, the goblin jumps in
+                log(b, en.name + " loads the " + SLED_GOB[(sp + 1) / 2] + " goblin into its bowl.");
+                dispMark(b, (b.__actStart || 0) + SLED_LOAD_MS);
+                rollIntent(en, b);
+                continue;
+            }
+            if (sp === 5) {
+                en.flags.boom = true;
+                en.flags.boomDmg = rollTier("D", en.biome, 4); // telegraphed on the pill
+                log(b, en.name + " has no goblins left \u2014 it will blow itself up next turn!");
+                rollIntent(en, b);
+                continue;
+            }
+            if (sp >= 6) {
+                const v = en.flags.boomDmg != null ? en.flags.boomDmg : rollTier("D", en.biome, 4);
+                en.sledBoomStart = Date.now() + (b.__actStart || 0); // display: its explosion (the hit lands on it)
+                log(b, en.name + " blows itself up!");
+                bwAttack(b, g, en, v, false, 4);
+                killEnemy(b, g, en);
+                dispMark(b, (b.__actStart || 0) + SLED_BOOM_MS);
+                continue;
+            }
+            en.__fxV = SLED_GOB[sp / 2]; // display: which goblin flies (AttackFxItem "sled")
+            log(b, en.name + " flings the " + SLED_GOB[sp / 2] + " goblin at you!");
         }
         if (en.special === "mage_shields_knight") {
             const kn = b.enemies.find((e) => e.name === "Sunguard Knight" && !e.dead);
@@ -25236,6 +25277,7 @@ html body .et-encfoe .et-esprite.et-eanim{font-size:104px}
 .et-heroanim{position:absolute;left:50%;bottom:30px;transform:translateX(-50%);font-size:140px;line-height:0;pointer-events:none;filter:drop-shadow(0 3px 5px rgba(0,0,0,.35))}
 .et-eanim-box{display:inline-block;position:relative;vertical-align:bottom}
 .et-eanim-sheet{position:absolute;display:block;background-repeat:no-repeat;pointer-events:none}
+.et-sled-l{position:absolute;display:none;background-repeat:no-repeat;pointer-events:none}
 .et-vineslot{height:var(--h,98px);width:52px}
 .et-vinegrp{position:relative;flex:0 0 auto;--u:min(1px, calc(100cqw / var(--fs)));--h:calc(var(--ehn) * var(--u));padding:0 calc(var(--h) * .3) 0 calc(var(--h) * .82)}
 .et-foe.et-vinearm{position:absolute;bottom:0;width:52px;z-index:3}
@@ -25688,7 +25730,7 @@ const ENEMY_SPECIAL_DESC = {
     Dragon: ["Take Flight", "Every third turn it takes flight with 6 more Firewall, then breathes fire on its next turn and lands."],
     "Snow Golem": ["Chilling Blows", "Every hit it lands leaves you Weakened."],
     "Ice Hedgehog": ["Burrowed In", "Spends its first turn curling up (4 Entrenched), then shields itself every turn."],
-    "Sled Catapult": ["Crewed Weapon", "Devastating volleys — but only while a Sled Goblin crews it."],
+    "Sled Catapult": ["Goblin Catapult", "Flings its three goblins at you one at a time — Knife, Axe, then Club, loading each into its bowl in between — then blows itself up. Destroy the sled and you win."],
     "Ice Wraith": ["Ethereal", "Every hit against it deals only 1 damage. Whittle it down."],
     Yeti: ["Cardthief", "Every fourth turn it freezes one of your chords into a different chord of the same letter, returning the last one it took."],
     "Icy Shell": ["Fury Drinker", "Every third turn it drinks your Fury. Once it has hoarded 10, it unleashes it and gains 5 Strength."],
@@ -25980,7 +26022,7 @@ Object.assign(ATTACK_FX, { "Sunguard Mage": {
     attack: { kind: "missile", at: 530, fly: 450, img: "sprites/fx-sg-ball.webp?v=1", w: 88, h: 88, head: [44, 44], res: 2, from: [29.3, 13.0], frames: 6, fms: 70 },
     ward: { kind: "ward", at: 530, fly: 520, img: "sprites/fx-sg-bubble.webp?v=2", from: [29.3, 13.0] } } });
 const SG_BUBBLE = { w: 1.32, h: 1.18, bottom: -0.04 }; // the ward bubble around the Knight, in his drawn heights (--h)
-function atkFxHitAt(F) { return F.kind === "missile" ? F.at + F.fly : F.at + 50; }
+function atkFxHitAt(F) { return F.kind === "missile" ? F.at + F.fly : F.kind === "sled" ? F.hitAt : F.at + 50; }
 ATTACK_FX["Icy Shell"].attack.holdF = 15;
 // Dragon bite (user, Nov 18 2026): the Dire Wolf's red bite flash lands on the hero instead of the damage slash (no drain ribbon:
 // the Dragon has no lifesteal); "at" = its bite strike (430 ms) - 50, so the hero flinches as the jaws close
@@ -25989,7 +26031,10 @@ ATTACK_FX.Dragon = { bite: { kind: "bite", at: 380, flash: ATTACK_FX["Dire Wolf"
 // strike (396 ms) - 50; a double hit lands two sets MELEE_GAP apart
 ATTACK_FX.Siren = { song: { kind: "song", mouth: [90, 41], notes: [140, 300, 460], fly: 560, noteH: 34, // her melody (heroTurnStart)
     sheet: { src: "sprites/fx-siren-song.webp?v=1", cw: 166, ch: 166, cols: 8, note0: 5, gustFrom: [133, 24], gustAxis: 130, gustLen: 112 } } };
-ATTACK_FX.Gryphon = { attack: { kind: "marks", at: 346, sheet: ATTACK_FX["Dire Wolf"].attack.sheet } }; // the wand holds its launch pose while a volley's later missiles form
+ATTACK_FX.Gryphon = { attack: { kind: "marks", at: 346, sheet: ATTACK_FX["Dire Wolf"].attack.sheet } };
+// Sled Catapult (Dec 4 2026): the flung goblin rides the bowl, flies ONE arc to the hero and its own attack clip lands on the
+// hero 1.95 s after the throw starts (Unity SledCrew); its self-destruct hits 0.6 s into its explosion
+ATTACK_FX["Sled Catapult"] = { attack: { kind: "sled", hitAt: 1950 }, boom: { kind: "none", at: 550 } }; // the wand holds its launch pose while a volley's later missiles form
 // ── DISPLAY TIMING (Nov 13 2026, user: "the hero needs to start the attack animation before the hit animations show";
 // "enemies should attack one at a time, not all at once"; "when the icy shell attacks 3x, fire 3 missiles in quick
 // succession from one wand animation — the 2nd slightly higher, starting just after the 1st is fully formed, the 3rd
@@ -26838,7 +26883,7 @@ function VineAnim({ en, b, cls }) {
 // ONE shared factor when their widths would overflow it (see foeRowSizing), so proportions hold.
 const HERO_DRAW_H = 140;
 const ENEMY_SIZE = {"Magpie": 0.45, "Bruiser": 1.05, "Assassin": 1.0, "Snail": 0.4, "Lizard Rider": 1.1, "Troll": 1.15, "Troll Hoard": 1.15, "Red Gnome": 0.6, "Yellow Gnome": 0.6, "Gray Gnome": 0.6, "Gnome Village": 0.85, "Snake": 0.5, "Troll King": 1.3, "Vineman": 1.25, "Vine Arm": 0.7, "Mushroom": 0.55, "Grub": 0.4, "Grub Group": 0.55, "Skeleton Warrior": 1.0, "Skeleton Archer": 1.0, "Golem": 1.2, "Zombie": 1.0, "Growing Mass": 0.85, "Lich King": 1.33, "Dwarf Queen": 0.85, "Boulder": 0.6, "Fire Imp": 0.6, "Fireworks Vendor": 1.0, "Glow Worm": 0.45, "Red Wand Fairy": 0.55, "Blue Wand Fairy": 0.55, "Yellow Wand Fairy": 0.55, "Phoenix": 1.1, "Phoenix Egg": 0.45, "Salamander": 0.65, "Dragon": 1.4, "Chimera Lion": 1.5, "Chimera Goat": 1.5, "Chimera Snake": 1.5, "Zombie Arm": 0.35, "Zombie Leg": 0.55, "Zombie Head": 0.42, "Snow Golem": 1.2, "Ice Hedgehog": 0.5, "Ice Troll Chieftain": 1.25, "Ice Troll Axeman": 1.15, "Sled Catapult": 0.9, "Sled Goblin": 0.7, "Ice Wraith": 1.05, "Yeti": 1.3, "Icy Shell": 1.0, "Dire Wolf": 0.85, "Blimp": 0.85, "Elf": 0.9, "Butterfly": 0.45, "Gryphon": 1.15, "Griffin Egg": 0.35, "Baby Gryphon": 0.55, "Centaur": 1.2, "Siren": 1.0, "Sunguard Knight": 1.05, "Sunguard Mage": 1.0};
-const ENEMY_ASPECT = {"Dire Wolf": 1.1, "Icy Shell": 1.01, "Magpie": 1.23, "Bruiser": 0.71, "Assassin": 0.47, "Snail": 1.87, "Troll": 1.06, "Troll Hoard": 0.73, "Red Gnome": 1.15, "Yellow Gnome": 1.12, "Gray Gnome": 1.3, "Snake": 1.25, "Troll King": 1.29, "Vineman": 1.0, "Mushroom": 0.76, "Grub": 1.46, "Grub Group": 1.04, "Skeleton Warrior": 0.81, "Skeleton Archer": 0.97, "Golem": 1.37, "Zombie": 0.93, "Growing Mass": 1.39, "Lich King": 0.94, "Dwarf Queen": 1.75, "Fire Imp": 0.74, "Fireworks Vendor": 1.11, "Glow Worm": 1.88, "Red Wand Fairy": 1.28, "Blue Wand Fairy": 1.33, "Yellow Wand Fairy": 1.35, "Phoenix": 1.68, "Salamander": 1.39, "Dragon": 1.62, "Snow Golem": 1.83, "Ice Hedgehog": 1.13, "Ice Troll Chieftain": 1.22, "Ice Troll Axeman": 1.21, "Sled Catapult": 1.59, "Ice Wraith": 1.01, "Yeti": 0.86, "Butterfly": 0.66, "Centaur": 1.1, "Siren": 0.48, "Gnome Village": 2.11, "Sled Goblin": 0.99, "Lizard Rider": 1.12, "Blimp": 0.73, "Elf": 0.58, "Zombie Arm": 3.24, "Zombie Leg": 1.05, "Zombie Head": 0.95};
+const ENEMY_ASPECT = {"Dire Wolf": 1.1, "Icy Shell": 1.01, "Magpie": 1.23, "Bruiser": 0.71, "Assassin": 0.47, "Snail": 1.87, "Troll": 1.06, "Troll Hoard": 0.73, "Red Gnome": 1.15, "Yellow Gnome": 1.12, "Gray Gnome": 1.3, "Snake": 1.25, "Troll King": 1.29, "Vineman": 1.0, "Mushroom": 0.76, "Grub": 1.46, "Grub Group": 1.04, "Skeleton Warrior": 0.81, "Skeleton Archer": 0.97, "Golem": 1.37, "Zombie": 0.93, "Growing Mass": 1.39, "Lich King": 0.94, "Dwarf Queen": 1.75, "Fire Imp": 0.74, "Fireworks Vendor": 1.11, "Glow Worm": 1.88, "Red Wand Fairy": 1.28, "Blue Wand Fairy": 1.33, "Yellow Wand Fairy": 1.35, "Phoenix": 1.68, "Salamander": 1.39, "Dragon": 1.62, "Snow Golem": 1.83, "Ice Hedgehog": 1.13, "Ice Troll Chieftain": 1.22, "Ice Troll Axeman": 1.21, "Sled Catapult": 2.86, "Ice Wraith": 1.01, "Yeti": 0.86, "Butterfly": 0.66, "Centaur": 1.1, "Siren": 0.48, "Gnome Village": 2.11, "Sled Goblin": 0.99, "Lizard Rider": 1.12, "Blimp": 0.73, "Elf": 0.58, "Zombie Arm": 3.24, "Zombie Leg": 1.05, "Zombie Head": 0.95};
 Object.assign(ENEMY_ASPECT, {"Hydra Canopy Head": 0.94, "Hydra Fire Head": 0.86, "Hydra Ice Head": 0.86, "Hydra Nature Head": 0.94, "Hydra Root Head": 0.88}); // the Hydra heads' art
 Object.assign(ENEMY_ASPECT, {"Gryphon": 1.17, "Baby Gryphon": 1.1, "Griffin Egg": 1.1, "Butterfly": 0.66, "Siren": 0.49, "Dragon": 1.69});
 Object.assign(ENEMY_ASPECT, {"Phoenix": 1.16, "Phoenix Egg": 1.16, "Boulder": 1.41, "Dwarf Queen": 1.17});
@@ -26953,6 +26998,125 @@ function chimeraWhole() { // pre-battle card: the full beast, standing still
     return React.createElement("div", { className: "et-esprite et-eanim et-chimwhole" },
         React.createElement(ChimeraAnim, { still: true, sig: { lion: { atk: 0, hit: 0, dead: false }, goat: { atk: 0, hit: 0, dead: false }, snake: { atk: 0, hit: 0, dead: false } } }));
 }
+// SLED CATAPULT (Dec 4 2026, user: "add the sled goblin to github" = the Unity Sled Catapult, Dec 3). The Fiverr art is ONE 1920x1080
+// stage: the sled, its three goblins (on the deck, in the bowl, jumping in, riding the bowl as it fires) and the bowl's front wall all
+// keep their places on it, so the layers stack with no alignment (each sheet keeps the stage rectangle it was cut from, crop). Drawn in
+// the artist's order: sled (arm down = a loaded bowl / arm up = empty), goblins, front wall; the flung goblin's flight + dive are
+// AttackFxItem kind "sled"; its Explosion when it blows itself up or is destroyed. Sheets: trailer_build/deliver_dec4/web_sled.py.
+const SLED_ANIM = {"ms": 50, "s": 0.34, "body": [225, 654, 1519, 328], "low": {"src": "sprites/sled-low.webp?v=1", "crop": [173, 635, 1585, 379], "cw": 539, "ch": 129, "cols": 29, "rows": 2, "a": {"idle": [0, 24, 100], "hurt": [24, 20, 50]}}, "up": {"src": "sprites/sled-up.webp?v=1", "crop": [173, 168, 1585, 852], "cw": 539, "ch": 290, "cols": 29, "rows": 4, "a": {"idle": [0, 24, 100], "hurt": [24, 20, 50], "attack": [44, 30, 50], "load": [74, 30, 50]}}, "front": {"src": "sprites/sled-front.webp?v=1", "crop": [537, 173, 599, 694], "cw": 204, "ch": 236, "cols": 74, "rows": 1, "a": {"idle": [0, 24, 100], "hurt": [24, 20, 50], "attack": [44, 30, 50]}}, "boom": {"src": "sprites/sled-boom.webp?v=1", "crop": [0, 0, 1920, 1080], "cw": 653, "ch": 367, "cols": 24, "rows": 4, "a": {"boom": [0, 44, 50], "boomup": [44, 44, 50]}}, "gob": {"knife": {"src": "sprites/sled-knife.webp?v=1", "crop": [837, 413, 279, 402], "cw": 95, "ch": 137, "cols": 54, "rows": 1, "a": {"idle": [0, 24, 100], "flinch": [24, 20, 50], "launch": [44, 10, 50]}}, "axe": {"src": "sprites/sled-axe.webp?v=1", "crop": [752, 361, 786, 601], "cw": 267, "ch": 204, "cols": 59, "rows": 3, "a": {"idle": [0, 24, 100], "flinch": [24, 20, 50], "idlebasket": [44, 24, 100], "flinchbasket": [68, 20, 50], "jump": [88, 26, 50], "launch": [114, 10, 50]}}, "club": {"src": "sprites/sled-club.webp?v=1", "crop": [731, 270, 1143, 608], "cw": 389, "ch": 207, "cols": 41, "rows": 4, "a": {"idle": [0, 24, 100], "flinch": [24, 20, 50], "idlebasket": [44, 24, 100], "flinchbasket": [68, 20, 50], "jump": [88, 26, 50], "launch": [114, 10, 50]}}}, "fly": {"src": "sprites/sled-fly.webp?v=1", "cw": 119, "ch": 138, "cols": 6, "rows": 3, "g": {"knife": {"row": 0, "centre": [[774.5, 359.0], [501.5, 303.5], [385.0, 298.5], [293.5, 268.0], [208.5, 228.0], [136.5, 206.5]]}, "axe": {"row": 1, "centre": [[756.0, 379.0], [457.5, 354.5], [408.5, 309.0], [332.0, 272.5], [238.5, 244.0], [154.5, 163.0]]}, "club": {"row": 2, "centre": [[726.5, 332.5], [448.5, 307.0], [387.0, 288.5], [302.0, 284.0], [207.0, 271.0], [141.5, 197.5]]}}}, "dive": {"src": "sprites/sled-dive.webp?v=1", "cw": 269, "ch": 311, "cols": 30, "rows": 3, "ms": 50, "g": {"knife": {"row": 0, "n": 30, "hit": 15, "anchor": [25.2, 116.3], "centre0": [167.1, 47.9]}, "axe": {"row": 1, "n": 30, "hit": 14, "anchor": [57.1, 141.1], "centre0": [185.6, 61.9]}, "club": {"row": 2, "n": 30, "hit": 14, "anchor": [48.2, 131.8], "centre0": [214.5, 65.3]}}}};
+const SLED_GOB = ["knife", "axe", "club"]; // the order they are fired in
+const SLED_GEO = { cw: 1920 }; // AttackFxItem measures the stage through the invisible stage-sized span
+const SLED_BOX = [225, 450, 1519, 532]; // the layout box (stage px): the sled and the goblins on its deck
+const SLED_LOAD_MS = 30 * 50 + 26 * 50; // its arm comes down (Loading), then the next goblin jumps into the bowl
+const SLED_BOOM_MS = 44 * 50;
+function sledSettled(step) { // goblins + arm after `step` sled actions
+    const g = ["bowl", "deck", "deck"];
+    let up = false;
+    if (step >= 1) { g[0] = "gone"; up = true; }
+    if (step >= 2) { g[1] = "bowl"; up = false; }
+    if (step >= 3) { g[1] = "gone"; up = true; }
+    if (step >= 4) { g[2] = "bowl"; up = false; }
+    if (step >= 5) { g[2] = "gone"; up = true; }
+    return { g, up };
+}
+function SledAnim({ en, still, dead, cls }) {
+    const A = SLED_ANIM, [bx, by, bw, bh] = SLED_BOX;
+    const fit = en.id != null;
+    const k = fit ? 1 / bh : Math.min(1 / bh, 1.5625 / bw); // em per stage px
+    const em = (n) => (n * k).toFixed(4) + "em";
+    const refs = useRef([]);
+    const st = useRef(null);
+    if (!st.current) {
+        const z = sledSettled((en.flags && en.flags.sledStep) || 0);
+        st.current = { g: z.g, up: z.up, clip: "idle", t0: 0, launch: -1, jump: -1, jt0: 0, boomAt: dead ? (en.sledBoomStart || Date.now()) : null, boomUp: z.up,
+            atk: en.animAtk || 0, hit: en.animHit || 0, ev: en.sledEv ? en.sledEv.seq : 0 };
+    }
+    useEffect(() => {
+        const s = st.current;
+        let timer = null, gone = false;
+        const set = (i, S, key, f) => { // layer i shows frame f of clip key of sheet S (null = hidden)
+            const el = refs.current[i];
+            if (!el) return;
+            if (!S || !S.a[key]) { el.style.display = "none"; return; }
+            if (el.__src !== S.src) {
+                el.__src = S.src;
+                const [x, y, w, h] = S.crop;
+                Object.assign(el.style, { backgroundImage: "url(" + S.src + ")", backgroundSize: S.cols * 100 + "% " + S.rows * 100 + "%", left: em(x - bx), top: em(y - by), width: em(w), height: em(h) });
+            }
+            const a = S.a[key], n = a[0] + Math.max(0, Math.min(f, a[1] - 1));
+            el.style.display = "block";
+            el.style.backgroundPosition = (S.cols > 1 ? (n % S.cols) / (S.cols - 1) * 100 : 0) + "% " + (S.rows > 1 ? Math.floor(n / S.cols) / (S.rows - 1) * 100 : 0) + "%";
+        };
+        const draw = () => {
+            const now = Date.now(), idleF = still ? 0 : Math.floor(now / 100) % 24; // every idle loop: 24 frames, 100 ms
+            let clip = s.clip, f = Math.floor((now - s.t0) / A.ms), boomF = s.boomAt != null && now >= s.boomAt ? Math.floor((now - s.boomAt) / A.ms) : -1;
+            if (clip === "hurt" && f >= 20) clip = s.clip = "idle";
+            if (clip === "attack" && f >= 30) { clip = s.clip = "idle"; s.up = true; if (s.launch >= 0) s.g[s.launch] = "gone"; s.launch = -1; }
+            if (clip === "load" && f >= 30) { clip = s.clip = "idle"; s.up = false; if (s.jump >= 0) { s.g[s.jump] = "jump"; s.jt0 = now; } }
+            const jf = Math.floor((now - s.jt0) / A.ms);
+            if (s.jump >= 0 && s.g[s.jump] === "jump" && jf >= 26) { s.g[s.jump] = "bowl"; s.jump = -1; }
+            if (boomF >= 44) { for (let i = 0; i < 5; i++) set(i, null); return false; } // the smoke has cleared
+            const hurt = clip === "hurt" && boomF < 0;
+            // 1. the sled + 5. its front wall
+            if (boomF >= 0) { set(0, A.boom, s.boomUp ? "boomup" : "boom", boomF); set(4, null); }
+            else {
+                const S = clip === "attack" || clip === "load" || s.up ? A.up : A.low;
+                set(0, S, clip === "attack" ? "attack" : clip === "load" ? "load" : hurt ? "hurt" : "idle", clip === "idle" ? idleF : f);
+                set(4, !s.up && clip !== "load" ? A.front : null, clip === "attack" ? "attack" : hurt ? "hurt" : "idle", clip === "idle" ? idleF : f);
+            }
+            // 2-4. the goblins (gone in the smoke from explosion frame 10)
+            SLED_GOB.forEach((gk, i) => {
+                const G = A.gob[gk], state = s.g[i], basket = gk !== "knife" && state === "bowl";
+                if (boomF >= 10 || state === "gone") return set(1 + i, null);
+                if (state === "jump") return set(1 + i, G, "jump", jf);
+                if (clip === "attack" && s.launch === i) return set(1 + i, f < 10 ? G : null, "launch", f); // from frame 10 it flies (AttackFxItem)
+                set(1 + i, G, (hurt ? "flinch" : "idle") + (basket ? "basket" : ""), hurt ? f : idleF);
+            });
+            return true;
+        };
+        const tick = () => { if (gone) return; if (draw()) timer = setTimeout(tick, A.ms); };
+        if (still) draw(); else tick();
+        return () => { gone = true; clearTimeout(timer); };
+    }, []);
+    // its throw / self-destruct, a flinch, a load (each at the moment its turn / the hit comes up on screen)
+    useEffect(() => {
+        const s = st.current, atk = en.animAtk || 0, hit = en.animHit || 0;
+        if (atk !== s.atk) {
+            s.atk = atk;
+            const go = () => {
+                if (en.flags && en.flags.boom) { if (s.boomAt == null) { s.boomAt = en.sledBoomStart || Date.now(); s.boomUp = s.up; } return; }
+                s.launch = s.g.indexOf("bowl"); s.clip = "attack"; s.t0 = Date.now();
+            };
+            if (en.animAtkDelay > 0) setTimeout(go, en.animAtkDelay); else go();
+        }
+        else if (hit !== s.hit) {
+            s.hit = hit;
+            const fl = () => { if (s.clip === "idle" && s.boomAt == null) { s.clip = "hurt"; s.t0 = Date.now(); } };
+            if (en.animHitDelay > 0) setTimeout(fl, en.animHitDelay); else fl();
+        }
+    }, [en.animAtk, en.animHit]);
+    useEffect(() => {
+        const s = st.current, ev = en.sledEv;
+        if (!ev || ev.seq === s.ev) return;
+        s.ev = ev.seq;
+        const go = () => {
+            const j = s.g.indexOf("deck");
+            if (j < 0) return;
+            s.jump = j;
+            if (s.up) { s.clip = "load"; s.t0 = Date.now(); } // the arm comes down first, then it jumps
+            else { s.g[j] = "jump"; s.jt0 = Date.now(); }
+        };
+        if (ev.d > 0) setTimeout(go, ev.d); else go();
+    }, [en.sledEv && en.sledEv.seq]);
+    useEffect(() => {
+        const s = st.current;
+        if ((dead || en.dead) && s.boomAt == null) { s.boomAt = en.sledBoomStart || Date.now(); s.boomUp = s.up; }
+    }, [dead, en.dead]);
+    return React.createElement("div", { className: "et-esprite et-eanim et-sled" + (cls || "") },
+        React.createElement("span", { className: "et-eanim-box", style: { width: em(bw), height: em(bh) } },
+            React.createElement("span", { className: "et-eanim-sheet", style: { visibility: "hidden", left: em(-bx), top: em(-by), width: em(1920), height: em(1080) } }),
+            [0, 1, 2, 3, 4].map((i) => React.createElement("span", { key: i, ref: (el) => { refs.current[i] = el; }, className: "et-sled-l", role: i === 0 ? "img" : undefined, "aria-label": i === 0 ? "Sled Catapult" : undefined }))));
+}
 function FoeSpriteView(en, b) {
     let v = FoeSpriteViewBase(en, b);
     // an enemy freed from a Dwarf Queen boulder: the boulder's explosion plays over it (Deliver set, Nov 13 2026)
@@ -26978,6 +27142,8 @@ function FoeSpriteView(en, b) {
     return v;
 }
 function FoeSpriteViewBase(en, b) {
+                                if (en && en.name === "Sled Catapult")
+                                    return React.createElement(SledAnim, { en, still: en.id == null, cls: en.kind === "boss" ? " esp-boss" : en.kind === "elite" ? " esp-elite" : "" });
                                 if (en.name === "Chimera")
                                     return chimeraWhole();
                                 const kindCls = en.kind === "boss" ? " esp-boss" : en.kind === "elite" ? " esp-elite" : "";
@@ -27515,7 +27681,7 @@ function AttackFxLayer({ b }) {
 function AttackFxItem({ fx }) {
     const ref = useRef(null);
     useEffect(() => {
-        const layer = ref.current && ref.current.parentElement, F = ATTACK_FX[fx.name] && ATTACK_FX[fx.name][fx.k], A = ENEMY_ANIM[fx.name];
+        const layer = ref.current && ref.current.parentElement, F = ATTACK_FX[fx.name] && ATTACK_FX[fx.name][fx.k], A = ENEMY_ANIM[fx.name] || (fx.name === "Sled Catapult" ? SLED_GEO : null);
         const age = Date.now() - (fx.ts || 0) - (fx.d || 0); // fx.d: this enemy's turn starts later on screen
         const shot = fx.shot || 0;
         if (!layer || !F || !A || age > 3000)
@@ -27598,6 +27764,44 @@ function AttackFxItem({ fx }) {
             });
         if (F.kind === "marks")
             later(F.at + shot * MELEE_GAP, () => { const G = geo(); if (G) sheetAt(F.sheet, G.k, G.hero[0], G.hero[1]); });
+        if (F.kind === "sled") { // the Sled Catapult's goblin (Dec 4 2026, as Unity's SledCrew): ONE arc from the bowl, then its dive on the hero
+            const gk = fx.v || "knife", FL = SLED_ANIM.fly, D = SLED_ANIM.dive, fg = FL.g[gk], dg = D.g[gk];
+            const t0 = 10 * SLED_ANIM.ms, t1 = F.hitAt - dg.hit * D.ms; // it rides the bowl through Launch frame 9
+            later(t0, () => {
+                const G = geo();
+                if (!G) return;
+                const ks = G.k / SLED_ANIM.s, a = G.at(fg.centre[0]); // screen px per sheet px; where the art leaves it
+                const b = [G.hero[0] + (dg.centre0[0] - dg.anchor[0]) * ks, G.hero[1] + (dg.centre0[1] - dg.anchor[1]) * ks]; // where its dive begins
+                // a parabola with a steady sideways speed; its top a third of the throw's width above the higher end, kept on screen
+                const top = Math.max(FL.ch * ks * 0.5, Math.min(a[1], b[1]) - 0.33 * Math.abs(b[0] - a[0]));
+                const cx = (a[0] + b[0]) / 2, cy = 2 * top - (a[1] + b[1]) / 2;
+                const el = add(document.createElement("div"));
+                el.className = "et-atkfx-sheet";
+                Object.assign(el.style, { width: FL.cw * ks + "px", height: FL.ch * ks + "px", backgroundImage: "url(" + FL.src + ")", backgroundSize: FL.cols * 100 + "% " + FL.rows * 100 + "%", zIndex: 2 });
+                const start = Date.now(), dur = Math.max(80, t1 - t0);
+                const step = () => {
+                    const u = Math.min(1, (Date.now() - start) / dur), v = 1 - u, k = Math.min(5, Math.floor(u * 6));
+                    const x = v * v * a[0] + 2 * v * u * cx + u * u * b[0], y = v * v * a[1] + 2 * v * u * cy + u * u * b[1];
+                    el.style.left = x - FL.cw * ks / 2 + "px"; el.style.top = y - FL.ch * ks / 2 + "px";
+                    el.style.backgroundPosition = (k / (FL.cols - 1)) * 100 + "% " + (fg.row / (FL.rows - 1)) * 100 + "%";
+                    if (u < 1) { timers.push(setTimeout(step, 25)); return; }
+                    el.remove();
+                    const dv = add(document.createElement("div")); // its own attack, hit point on the hero
+                    dv.className = "et-atkfx-sheet";
+                    Object.assign(dv.style, { width: D.cw * ks + "px", height: D.ch * ks + "px", left: G.hero[0] - dg.anchor[0] * ks + "px", top: G.hero[1] - dg.anchor[1] * ks + "px",
+                        backgroundImage: "url(" + D.src + ")", backgroundSize: D.cols * 100 + "% " + D.rows * 100 + "%", zIndex: 2 });
+                    let f = 0;
+                    const dstep = () => {
+                        if (f >= dg.n) { dv.remove(); return; }
+                        dv.style.backgroundPosition = (f / (D.cols - 1)) * 100 + "% " + (dg.row / (D.rows - 1)) * 100 + "%";
+                        f += 1;
+                        timers.push(setTimeout(dstep, D.ms));
+                    };
+                    dstep();
+                };
+                step();
+            });
+        }
         if (F.kind === "song") {
             // the Siren's melody (Nov 18 2026, user: "the siren special animation hitting the hero"): red music notes leave her
             // mouth one after another and fly to the hero, and her red breath gust breaks over the hero as the first one lands
@@ -28644,7 +28848,7 @@ const BOT = {
         }
         if (e.special === "growing_mass" && e.flags && e.flags.slamNext)
             out.attack += gmSlamDmg(e);
-        if (e.special === "blimp" && e.flags && e.flags.boom && e.flags.boomDmg != null)
+        if ((e.special === "blimp" || e.special === "sled") && e.flags && e.flags.boom && e.flags.boomDmg != null)
             out.attack += e.flags.boomDmg;
         if (out.attack > 0) {
             // expected damage: enemy strength & weaken, blind miss chance, hero exposed
@@ -31979,7 +32183,7 @@ function EldertoneInner() {
         const b2 = g.battle;
         // the last blows may still be on their way on screen (a swing, the enemies' turn): let them land first
         const now = Date.now();
-        const wait = b2 ? Math.max(0, (b2.__busyUntil || 0) - now, b2.over === "win" ? (b2.__bannerUntil || 0) - now - 1050 : 0, ...b2.enemies.map((e) => (e.dead && e.puffAt ? e.puffAt - now : 0))) : 0;
+        const wait = b2 ? Math.max(0, (b2.__busyUntil || 0) - now, b2.over === "win" ? (b2.__bannerUntil || 0) - now - 1050 : 0, ...b2.enemies.map((e) => (e.dead && e.puffAt ? e.puffAt - now : 0)), ...b2.enemies.map((e) => (e.dead && e.sledBoomStart ? e.sledBoomStart + SLED_BOOM_MS - 1050 - now : 0))) : 0; // the Sled Catapult's explosion plays out
         if (b2 && b2.over === "win" && g.screen === "battle") {
             if (!b2.__endScheduled) {
                 b2.__endScheduled = true;
@@ -33625,6 +33829,15 @@ function EldertoneInner() {
                                 React.createElement("div", { className: "et-foename", style: { visibility: "hidden" } }, "\u00a0"),
                                 React.createElement("div", { className: "et-ehp", style: { visibility: "hidden" } }),
                                 React.createElement("div", { style: { minHeight: 18, marginTop: 4 } }));
+                        }
+                        if (en.dead && en.burst && en.special === "sled" && !(en.puffAt > Date.now())) { // the Sled Catapult blows up where it stood
+                            if (Date.now() > (en.sledBoomStart || 0) + SLED_BOOM_MS + 200)
+                                return null;
+                            const fzs = foeSize(en);
+                            return React.createElement("div", { key: en.id, className: "et-foe sized et-dead burst", style: { "--ehn": fzs.h, "--ea": fzs.a, "--bh": "var(--h)", maxWidth: "calc(var(--h) * " + fzs.a + " + 16px)" } },
+                                React.createElement("div", { className: "et-intent-top" }),
+                                React.createElement("div", { className: "et-eslot", style: { visibility: "hidden" } }, "\u2022"),
+                                React.createElement(SledAnim, { en, dead: true, cls: "" }));
                         }
                         if (en.dead && en.burst && !(en.puffAt > Date.now())) { // a Boulder shot to pieces explodes where it stood
                             const fzd = foeSize(en);
