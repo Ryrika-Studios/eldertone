@@ -19977,6 +19977,18 @@ function shownBar(obj, cur) {
     }
     return v || cur;
 }
+// SCREEN SHAKE (user, Dec 6 2026) = Unity's BattleVFXManager: every hit that costs health (hero or enemy) kicks a Cinemachine
+// "Explosion" impulse. Strength = (min(1, dmg / 20) ^ 0.6) x 0.75, x up to 1.75 as the victim's health runs out (1 at full).
+// Display only; ScreenShake plays it on the battlefield (background + fighters, not the cards) when the hit lands on screen.
+const SHAKE_FULL_DMG = 20, SHAKE_MAX = 0.75, SHAKE_LOW_HP = 1.75, SHAKE_CURVE = 0.6;
+function pushShake(b, dmg, ratio, delay) {
+    if (!b || !b.fxQueue || !(dmg > 0))
+        return;
+    const r = Math.max(0, Math.min(1, ratio || 0));
+    const a = Math.pow(Math.min(1, dmg / SHAKE_FULL_DMG), SHAKE_CURVE) * SHAKE_MAX * (SHAKE_LOW_HP + (1 - SHAKE_LOW_HP) * r);
+    b.shakeSeq = (b.shakeSeq || 0) + 1;
+    b.shakes = (b.shakes || []).concat([{ id: b.shakeSeq, at: Date.now() + (delay || 0), a }]).slice(-8);
+}
 function fxPush(b, kind, tgt, delay, n, st) {
     const d0 = delay != null ? delay : ((b && b.__hitDelay) || 0);
     if (!b || !b.fxQueue)
@@ -20121,6 +20133,7 @@ function heroTakeDamage(b, g, n, src) {
             fxPush(b, src === "Poison" ? "slash_poison" : /Firewall$/.test(src || "") ? "slash_fire" : "slash", "hero");
         b.hero.animHit = (b.hero.animHit || 0) + 1; // display-only: the hero's hurt animation
         b.hero.animHitDelay = b.__hitDelay || 0; // ... held until an attack FX lands
+        pushShake(b, n, g.hp / (g.maxHp || 1), b.__hitDelay || 0);
         if (b.recurring && b.recurring.some((r) => r.untilHit)) {
             b.recurring = b.recurring.filter((r) => !r.untilHit);
             log(b, "The juggling act ends.");
@@ -20220,6 +20233,55 @@ function rageRoar(b, en) {
     en.flags.rageAt = at;
     en.rageRoar = { seq: ((en.rageRoar && en.rageRoar.seq) || 0) + 1, at };
     dispMark(b, (b.__actStart || 0) + RAGE_ROAR_MS);
+}
+// Unity's impulse: velocity (-0.2, 0.2) world units x strength, camera height 7.13 units, Explosion shape over ~0.2 s, random
+// direction. Here 1 Unity screen = the battle scene's height. The background scales up a touch while shaking so no edge shows.
+const SHAKE_MS = 260;
+function playShake(a) {
+    const scene = document.querySelector(".et-scene");
+    if (!scene)
+        return;
+    const now = performance.now();
+    if (scene.__shakeUntil > now && (scene.__shakeA || 0) >= a)
+        return; // a bigger shake is already playing (AOE hits land together)
+    scene.__shakeUntil = now + SHAKE_MS;
+    scene.__shakeA = a;
+    const px = 0.283 * a / 7.128 * scene.offsetHeight, ang = Math.PI * 0.75 + (Math.random() - 0.5) * 1.2;
+    const dx = Math.cos(ang) * px, dy = -Math.sin(ang) * px, N = 12, frames = (z, bg) => {
+        const out = [];
+        for (let i = 0; i <= N; i++) {
+            const t = i / N, k = i === 0 || i === N ? 0 : Math.exp(-4 * t) * Math.sin(2 * Math.PI * 2.5 * t) / 0.8;
+            const f = { translate: (dx * k / z).toFixed(2) + "px " + (dy * k / z).toFixed(2) + "px" };
+            if (bg)
+                f.scale = i === 0 || i === N ? "1" : String(1 + Math.min(0.1, 2.4 * px / Math.max(200, scene.offsetHeight)));
+            out.push(f);
+        }
+        return out;
+    };
+    const opt = { duration: SHAKE_MS, easing: "linear" };
+    scene.querySelectorAll(".et-scenebg-img, .et-scenebg").forEach((el) => el.animate(frames(1, true), opt));
+    const inner = scene.querySelector(".et-scene-inner");
+    if (inner)
+        inner.animate(frames(parseFloat(getComputedStyle(inner).zoom) || 1, false), opt);
+}
+function ScreenShake({ b }) {
+    const st = useRef(null);
+    if (!st.current)
+        st.current = { seen: b.shakeSeq || 0, timers: [] }; // a reloaded battle doesn't replay old shakes
+    useEffect(() => {
+        const s = st.current;
+        for (const sh of (b.shakes || [])) {
+            if (sh.id <= s.seen)
+                continue;
+            s.seen = sh.id;
+            const wait = sh.at - Date.now();
+            if (wait < -150)
+                continue;
+            s.timers.push(setTimeout(() => playShake(sh.a), Math.max(0, wait)));
+        }
+    });
+    useEffect(() => () => st.current.timers.forEach(clearTimeout), []);
+    return null;
 }
 function RageGlow({ en, children }) {
     const at = (en.flags && en.flags.rageAt) || 0, roar = en.rageRoar;
@@ -20329,6 +20391,8 @@ function damageEnemy(b, g, en, raw, opts = {}) {
     const raged = trollRage(b, en, hpDmg, opts);
     // display: the hero's own swing — the slash, flinch and death wait for the frame the weapon lands (user, Nov 13)
     const hd = fxPush(b, "slash", en.id, (b.__hitDelay || 0) + (!opts.minion && !opts.volley && !b.__enemyPhase ? (HERO_STRIKE_MS[(g && g.heroId) || "rogue"] || 0) : 0));
+    if (hpDmg > 0)
+        pushShake(b, hpDmg, en.hp / (en.maxHp || 1), hd);
     if (raged) // display: "+1 Strength" rises over the enraged Troll King as the blow lands (user, Dec 6 2026)
         fxPush(b, "gain", en.id, hd, 1, "strength");
     holdBar(en, { hp: en.hp + hpDmg, shield: en.shield + abs }, en, hd); // its bar drops as the slash lands
@@ -33863,6 +33927,7 @@ function EldertoneInner() {
                         React.createElement("path", { d: "M1220 640 Q1210 555 1140 565 Q1120 515 1055 538 Q1005 528 1000 582 Q960 592 975 640 Z", fill: "#2b5230", stroke: "#183820", strokeWidth: "5", strokeLinejoin: "round" }))),
                 React.createElement("div", { className: "et-hill", style: { left: "4%", width: "38%" } }),
                 React.createElement("div", { className: "et-hill", style: { left: "55%", width: "48%", top: "15%" } }),
+                React.createElement(ScreenShake, { b }),
                 React.createElement("div", { className: "et-scene-inner" },
                     React.createElement(HeroFigure, { g: g, b: b }),
                     React.createElement(BattleText, { b }),
