@@ -23339,6 +23339,9 @@ function enemyAttackHero(b, g, en, dmg, lifesteal) {
             en.__atkK = dragonBigHit(en) && en.__airStrike ? "attackfly" : "bite";
             en.__airStrike = false;
         }
+        // Phoenix (Dec 7 2026): the move that also raises its own wall (D2 + Firewall) is its fire breath, the plain D4 its wing strike
+        if (ENEMY_ANIM[en.name] && ENEMY_ANIM[en.name].a.fire && en.intent && Array.isArray(en.intent.parts) && en.intent.parts.some((p) => p[0] === "deb" && p[1] === "burn"))
+            en.__atkK = "fire";
     }
     // the attack's FX: a Dire Wolf lifesteal = its Lifesteal Bite; a sheet's own variant (the Dragon's bite) uses its own entry
     const X = ATTACK_FX[en.name];
@@ -26081,10 +26084,13 @@ Object.assign(ENEMY_ANIM, {"Icy Shell":{"src":"sprites/icy-shell.webp?v=2","cw":
 // DELIVER SET (Nov 13 2026, user: "the Deliver folder: chimera, phoenix, phoenix egg, boulder and dwarf king"): Fiverr sheets
 // built by trailer_build/deliver_nov13/build.py. Phoenix + Phoenix Egg share ONE sheet and ONE body box, so the rename
 // (defeat -> egg, hatch -> phoenix) keeps the same EnemyAnim and plays "burn" / "hatch" as its morph (enemyAnimEv).
+// PHOENIX v2 (Dec 7 2026, user files.zip, Spine 30 fps; trailer_build/deliver_dec7/web_phoenix.py): "attack" = wing strike (D4),
+// "fire" = fire breath, flame baked in (its D2 + Firewall move, en.__atkK), "hatch" = egg -> flames -> phoenix; the egg's "burn"
+// is the SAME frames played backwards (a 4th element 1 in an a-entry = reverse, read by EnemyAnim's draw).
 // Boulder (Nov 19 "Final" art): "explode" = its own death (cracks, flashes at f9, bursts), "burst" = the same held 6 frames
 // so its flash lands on the Queen's pickaxe impact (Big Attack f15), drawn over the enemy that emerges (en.emerge).
 // Dwarf Queen: "bigattack" when she cracks a boulder. Builder: trailer_build/deliver_nov19/web.py
-Object.assign(ENEMY_ANIM, {"Phoenix":{"src":"sprites/phoenix.webp?v=1","cw":221,"ch":223,"cols":67,"rows":2,"body":[21,53,174,150],"a":{"idle":[0,11,50],"attack":[11,12,50],"hurt":[23,7,50],"hatch":[30,16,50]}},"Phoenix Egg":{"src":"sprites/phoenix.webp?v=1","cw":221,"ch":223,"cols":67,"rows":2,"body":[21,53,174,150],"a":{"idle":[46,11,50],"hurt":[57,7,50],"burn":[64,16,50]}},"Boulder":{"src":"sprites/boulder.webp?v=2","cw":253,"ch":235,"cols":31,"rows":4,"body":[68,94,155,110],"a":{"idle":[0,48,50],"hurt":[48,22,50],"burst":[70,50,50],"explode":[76,44,50],"gone":[120,1,600000]},"next":{"explode":"gone","burst":"gone"}},"Dwarf Queen":{"src":"sprites/dwarf-queen.webp?v=2","cw":212,"ch":209,"cols":37,"rows":4,"body":[26,40,175,150],"a":{"idle":[0,48,50],"attack":[48,30,50],"bigattack":[78,44,50],"hurt":[122,22,50]}}});
+Object.assign(ENEMY_ANIM, {"Phoenix":{"src":"sprites/phoenix.webp?v=2","cw":323,"ch":226,"cols":48,"rows":8,"body":[162,61,155,150],"a":{"idle":[0,80,33],"attack":[80,40,33],"hurt":[120,20,33],"fire":[140,90,33],"hatch":[290,83,33]}},"Phoenix Egg":{"src":"sprites/phoenix.webp?v=2","cw":323,"ch":226,"cols":48,"rows":8,"body":[162,61,155,150],"a":{"idle":[230,40,33],"hurt":[270,20,33],"burn":[290,83,33,1]}},"Boulder":{"src":"sprites/boulder.webp?v=2","cw":253,"ch":235,"cols":31,"rows":4,"body":[68,94,155,110],"a":{"idle":[0,48,50],"hurt":[48,22,50],"burst":[70,50,50],"explode":[76,44,50],"gone":[120,1,600000]},"next":{"explode":"gone","burst":"gone"}},"Dwarf Queen":{"src":"sprites/dwarf-queen.webp?v=2","cw":212,"ch":209,"cols":37,"rows":4,"body":[26,40,175,150],"a":{"idle":[0,48,50],"attack":[48,30,50],"bigattack":[78,44,50],"hurt":[122,22,50]}}});
 // NOV 17 2026 FIVERR SET (user: ~/Downloads "Gryphon, Baby Gryphon, gryphon egg, butterfly, siren, dragon", Spine 30 fps;
 // builder trailer_build/deliver_nov17/build.py). The Baby Gryphon and the Griffin Egg share one sheet + body box (the egg's "egg
 // crack" is the baby's "hatch"). Extras: Gryphon "gold" (glows gold when an egg is hit, user), Butterfly "leave" (shrinks into an
@@ -26145,7 +26151,7 @@ ATTACK_FX["Sled Catapult"] = { attack: { kind: "sled", hitAt: 1950 }, boom: { ki
 //   volleys     -> the k-th projectile of one enemy's turn launches VOLLEY_GAP ms after the previous one, VOLLEY_DY sheet px
 //                  higher/lower, while the attack animation holds its launch frame; melee multi-hits land 200 ms apart.
 const HERO_STRIKE_MS = { rogue: 220, necromancer: 700, iceknight: 630 };
-const ENEMY_STRIKE_MS = {"Sunguard Knight": 900, "Lich King": 1100, "Gryphon": 396, "Baby Gryphon": 429, "Butterfly": 330, "Siren": 858, "Dragon": 1320, "Dragon|bite": 430, "Dragon|attackfly": 1254, "Dragon|attack": 1320,"Skeleton Warrior":429,"Skeleton Archer":627,"Ice Hedgehog":660,"Red Wand Fairy":462,"Blue Wand Fairy":462,"Yellow Wand Fairy":462,"Snake":560,"Troll":490,"Snow Golem":700,"Yeti":1120,"Fireworks Vendor":600,"Assassin":231,"Bruiser":396,"Gnome Village":528,"Gray Gnome":330,"Red Gnome":330,"Yellow Gnome":561,"Lizard Rider":825,"Snail":429,"Troll Hoard":462,"Troll King":396,"Vineman":429,"Golem":900,"Growing Mass":850,"Ice Troll Axeman":800,"Mushroom":1600,"Fire Imp":390,"Ice Troll Chieftain":850,"Ice Wraith":450,"Salamander":700,"Magpie":700,"Icy Shell":800,"Dire Wolf":700,"Phoenix":250,"Dwarf Queen":700,"Chimera Lion":450,"Chimera Goat":1250,"Chimera Snake":500,"Blimp|boom":1300};
+const ENEMY_STRIKE_MS = {"Sunguard Knight": 900, "Lich King": 1100, "Gryphon": 396, "Baby Gryphon": 429, "Butterfly": 330, "Siren": 858, "Dragon": 1320, "Dragon|bite": 430, "Dragon|attackfly": 1254, "Dragon|attack": 1320,"Skeleton Warrior":429,"Skeleton Archer":627,"Ice Hedgehog":660,"Red Wand Fairy":462,"Blue Wand Fairy":462,"Yellow Wand Fairy":462,"Snake":560,"Troll":490,"Snow Golem":700,"Yeti":1120,"Fireworks Vendor":600,"Assassin":231,"Bruiser":396,"Gnome Village":528,"Gray Gnome":330,"Red Gnome":330,"Yellow Gnome":561,"Lizard Rider":825,"Snail":429,"Troll Hoard":462,"Troll King":396,"Vineman":429,"Golem":900,"Growing Mass":850,"Ice Troll Axeman":800,"Mushroom":1600,"Fire Imp":390,"Ice Troll Chieftain":850,"Ice Wraith":450,"Salamander":700,"Magpie":700,"Icy Shell":800,"Dire Wolf":700,"Phoenix":760,"Phoenix|fire":830,"Dwarf Queen":700,"Chimera Lion":450,"Chimera Goat":1250,"Chimera Snake":500,"Blimp|boom":1300};
 // RSTAR909 ENEMIES (Dec 5 2026, user: "update the github for any missing enemies"): the Centaur, the Grub + Grub Group, the Zombie
 // (stage 1 + idle2..4 / attack2..4 / hurt2..4 once its arm, leg, head are gone) and the Zombie Arm / Leg / Head, from the same frames
 // as the Unity kits (trailer_build/deliver_dec5/web_rstar909.py). The Grubs' web is cut out of their attack and flies to the hero
@@ -26477,7 +26483,7 @@ function EnemyAnim({ name, atk, hit, cls, data, fitH, still, idle, ev, atkK, hit
         let timer = null, gone = false;
         const pct = (i, n) => (n > 1 ? (i / (n - 1)) * 100 : 0) + "%";
         const draw = () => {
-            const i = A.a[s.anim][0] + s.f;
+            const E = A.a[s.anim], i = E[0] + (E[3] ? E[1] - 1 - s.f : s.f); // E[3]: play backwards (the Phoenix's burn = its hatch reversed)
             if (ref.current)
                 ref.current.style.backgroundPosition = pct(i % A.cols, A.cols) + " " + pct(Math.floor(i / A.cols), A.rows);
         };
@@ -26990,7 +26996,7 @@ const ENEMY_SIZE = {"Magpie": 0.45, "Bruiser": 1.05, "Assassin": 1.0, "Snail": 0
 const ENEMY_ASPECT = {"Dire Wolf": 1.1, "Icy Shell": 1.01, "Magpie": 1.23, "Bruiser": 0.71, "Assassin": 0.47, "Snail": 1.87, "Troll": 1.06, "Troll Hoard": 0.73, "Red Gnome": 1.15, "Yellow Gnome": 1.12, "Gray Gnome": 1.3, "Snake": 1.25, "Troll King": 1.29, "Vineman": 1.0, "Mushroom": 0.76, "Grub": 1.46, "Grub Group": 1.04, "Skeleton Warrior": 0.81, "Skeleton Archer": 0.97, "Golem": 1.37, "Zombie": 0.93, "Growing Mass": 1.39, "Lich King": 0.94, "Dwarf Queen": 1.75, "Fire Imp": 0.74, "Fireworks Vendor": 1.11, "Glow Worm": 1.88, "Red Wand Fairy": 1.28, "Blue Wand Fairy": 1.33, "Yellow Wand Fairy": 1.35, "Phoenix": 1.68, "Salamander": 1.39, "Dragon": 1.62, "Snow Golem": 1.83, "Ice Hedgehog": 1.13, "Ice Troll Chieftain": 1.22, "Ice Troll Axeman": 1.21, "Sled Catapult": 2.86, "Ice Wraith": 1.01, "Yeti": 0.86, "Butterfly": 0.66, "Centaur": 1.1, "Siren": 0.48, "Gnome Village": 2.11, "Sled Goblin": 0.99, "Lizard Rider": 1.12, "Blimp": 0.73, "Elf": 0.58, "Zombie Arm": 3.24, "Zombie Leg": 1.05, "Zombie Head": 0.95};
 Object.assign(ENEMY_ASPECT, {"Hydra Canopy Head": 0.94, "Hydra Fire Head": 0.86, "Hydra Ice Head": 0.86, "Hydra Nature Head": 0.94, "Hydra Root Head": 0.88}); // the Hydra heads' art
 Object.assign(ENEMY_ASPECT, {"Gryphon": 1.17, "Baby Gryphon": 1.1, "Griffin Egg": 1.1, "Butterfly": 0.66, "Siren": 0.49, "Dragon": 1.69});
-Object.assign(ENEMY_ASPECT, {"Phoenix": 1.16, "Phoenix Egg": 1.16, "Boulder": 1.41, "Dwarf Queen": 1.17});
+Object.assign(ENEMY_ASPECT, {"Phoenix": 1.03, "Phoenix Egg": 1.03, "Boulder": 1.41, "Dwarf Queen": 1.17});
 Object.assign(ENEMY_ASPECT, {"Glow Worm": 1.87});
 // SIZES = UNITY (Nov 14 2026, user: "the enemies do not seem the right size in relation to the hero"): every enemy that has a
 // Unity kit takes the size the user approved there (unity_battle_mode/enemy_kits kits/*/<Key>.enemykit.json sizeRel = body
