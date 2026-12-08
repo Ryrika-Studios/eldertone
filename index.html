@@ -29481,7 +29481,10 @@ const BOT = {
     // build the shuriken advantage"). Every enemy a volley kills = +2 volley damage for the rest of the run.
     SHUR_W: 1, // 0 = off (old play)
     SHUR_SETUP_W: 8, // value of one more volley kill (a chip that sets one up, or a volley that lands one)
-    SHUR_HOLD_ATK: 8, // hold a card kill for the next-turn volley only if that enemy hits for at most this much
+    SHUR_HOLD_ATK: 3, // hold a card kill for the next-turn volley only if that enemy hits for at most this much
+    // MEASURED (Ninja kit 2,000-2,500 runs/arm, free Rogue 1,500-2,000): shuriken growth per run 0.33 -> 1.26 (free) and
+    // 0.5 -> 1.6 (Ninja kit); Ninja totem held 14% -> 38%. Win rate flat: free 13.1 -> 13.8%, Ninja kit 10.2 -> 9.6% (hold 8)
+    // / 9.8% (hold 3, best mean reach 20.3). Volleys rarely kill (~0.13 kills per volley), so the growth stays small.
     NINJA_EARLY_W: 2.5, // Ninja totem offer bonus at the run's start, falling to -this at the end (half for upgrades)
     // is a volley coming? cardNow: a ready chord's Discipline gain fires it this turn; nextStart: the Ninja totem's
     // turn-start Discipline (plus Elusiveness-style per-attack gains) fires it before our next turn
