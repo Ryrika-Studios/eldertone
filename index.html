@@ -19951,10 +19951,46 @@ function isSummonerUnit(b, e) {
         return true;
     return b.enemies.some((x) => !x.dead && x.summonerId === e.id);
 }
+// SPOTS HOLD (Dec 8 2026, user: "make it so enemies do not shift spaces when another enemy is defeated"). The enemy row is
+// right-aligned, so taking a defeated enemy out slid everyone to its LEFT over. Now a defeated enemy keeps an empty space of its own
+// size while anything still stands to its left (foeHolds, drawn by the battle render), and a newly arriving enemy (a summon, a hydra
+// head) takes over a defeated enemy's place (takeSpot) instead of being added at the end and pushing the row over. The newcomer takes
+// the corpse's index (so no other letter changes); the corpse moves to the end of b.enemies (spotTaken: it is never drawn there), and
+// until its smoke has cleared the newcomer's place shows the corpse (fillOf / arriveAt).
+function spotFree(e) {
+    return !!e && e.dead && !e.leave && !e.spotTaken && e.zOf == null && !e.armSlot && (e.puff || (e.burst && e.name === "Boulder"));
+}
+function foeHolds(b, en) {
+    if (!spotFree(en))
+        return false;
+    const i = b.enemies.indexOf(en);
+    return i > 0 && b.enemies.slice(0, i).some((e) => !e.dead && !(e.armSlot && e.summonerId != null));
+}
+function takeSpot(b, e2) {
+    let k = e2.armSlot || e2.zOf != null ? -1 : b.enemies.findIndex((e) => foeHolds(b, e));
+    if (k < 0 && !e2.armSlot && e2.zOf == null)
+        k = b.enemies.findIndex(spotFree);
+    if (k < 0) { // no free place: it joins at the end of the row, still ahead of the taken corpses (so letters don't skip)
+        let t = b.enemies.length;
+        while (t > 0 && b.enemies[t - 1].spotTaken)
+            t--;
+        b.enemies.splice(t, 0, e2);
+        return;
+    }
+    const c = b.enemies[k];
+    c.spotTaken = true;
+    const clear = (c.puffAt || 0) + KILL_FX_MS;
+    if (clear > Date.now()) { // display: the corpse's smoke plays out in this place first
+        e2.arriveAt = clear;
+        e2.fillOf = c.id;
+    }
+    b.enemies[k] = e2;
+    b.enemies.push(c);
+}
 function arrangeBattlefield(b) {
     const front = [], back = [];
-    for (const e of b.enemies)
-        (isSummonerUnit(b, e) ? back : front).push(e);
+    for (const e of b.enemies) // once at the back, a unit stays there (its summons dying must not pull it forward: Dec 8 spots hold)
+        ((e.atBack = e.atBack || isSummonerUnit(b, e)) ? back : front).push(e);
     b.enemies = front.concat(back);
     // the Vineman's drawn arms hold fixed places around him: A-hand arm, C-hand arm, Vineman, B-hand arm
     const vm = b.enemies.find((e) => e.name === "Vineman" && !e.dead);
@@ -19968,6 +20004,9 @@ function arrangeBattlefield(b) {
         const rk = (e) => e === zb ? 3 : e.zOf === zb.id && e.zSlot ? ZOMBIE_RANK[e.zSlot] : -1;
         b.enemies = b.enemies.map((e, i) => [e, i]).sort((x, y) => (rk(x[0]) - rk(y[0])) || (x[1] - y[1])).map((x) => x[0]);
     }
+    // corpses whose place a newcomer took (takeSpot) stay at the very end, so no living enemy's letter changes
+    if (b.enemies.some((e) => e.spotTaken))
+        b.enemies = b.enemies.filter((e) => !e.spotTaken).concat(b.enemies.filter((e) => e.spotTaken));
 }
 // ZOMBIE SLOTS (Nov 15 2026, user: "have the zombie always be in slot D and his body parts summon in front of him"): he stands in
 // slot D from the start; his Arm / Leg / Head break off into C / B / A, right in front of him, and empty places are held for the
@@ -20680,13 +20719,13 @@ function killEnemy(b, g, en) {
     // hydra staging
     if (b.hydraStage === 1 && en.name === "Hydra Nature Head") {
         b.hydraStage = 2;
-        ["Hydra Root Head", "Hydra Fire Head"].forEach((n2) => { const e2 = makeEnemy(n2); e2._justSpawned = !!b.__enemyPhase; rollIntent(e2, b); b.enemies.push(e2); });
+        ["Hydra Root Head", "Hydra Fire Head"].forEach((n2) => { const e2 = makeEnemy(n2); e2._justSpawned = !!b.__enemyPhase; rollIntent(e2, b); takeSpot(b, e2); });
         log(b, "Two more heads rise!");
     }
     else if (b.hydraStage === 2 && (en.name === "Hydra Root Head" || en.name === "Hydra Fire Head")) {
         // Enemies Final: as soon as ONE of the Root/Fire heads falls, the Ice and Canopy heads join
         b.hydraStage = 3;
-        ["Hydra Ice Head", "Hydra Canopy Head"].forEach((n2) => { const e2 = makeEnemy(n2); e2._justSpawned = !!b.__enemyPhase; rollIntent(e2, b); b.enemies.push(e2); });
+        ["Hydra Ice Head", "Hydra Canopy Head"].forEach((n2) => { const e2 = makeEnemy(n2); e2._justSpawned = !!b.__enemyPhase; rollIntent(e2, b); takeSpot(b, e2); });
         log(b, "The final heads emerge!");
     }
     // zombie parts spawn handled on thresholds in enemyPhase
@@ -24036,7 +24075,7 @@ function enemyPhase(b, g) {
                     e2.summonerId = en.id;
                     rollIntent(e2, b);
                     e2._justSpawned = true;
-                    b.enemies.push(e2);
+                    takeSpot(b, e2);
                     refreshGnomeLink(b); // a 3rd gnome links them all at once
                     en.animEv = { seq: ((en.animEv && en.animEv.seq) || 0) + 1, k: "open", d: b.__hitDelay || 0 }; // the village door swings open
                     log(b, en.name + " summons " + gn + "!");
@@ -24059,7 +24098,7 @@ function enemyPhase(b, g) {
                         if (e2.armSlot)
                             vmPush(b, e2, { k: "grow", slot: e2.armSlot }, en);
                     }
-                    b.enemies.push(e2);
+                    takeSpot(b, e2);
                     log(b, en.name + " summons " + p[1] + "!");
                 }
             }
@@ -25752,7 +25791,7 @@ html body .et-encmeet .et-esprite.et-eanim{font-size:140px}
 @keyframes foeGone{to{max-width:0;opacity:0}}
 .et-foe.et-dying{pointer-events:none;cursor:default;overflow:visible;animation:foeGone .45s ease calc(var(--kd,0ms) + .85s) forwards}
 html body .et-foe.sized.et-dying{max-width:max(calc(104 * var(--u)),calc(var(--h) * var(--ea)))}
-.et-foe.et-dying.stay{animation:none}
+.et-foe.et-dying.stay,.et-foe.et-dead.stay{animation:none}
 .et-foe.et-dying > :not(.et-fx):not(.et-espwrap):not(.et-shieldpop),.et-foe.et-dying .et-espwrap > :not(.et-killsmoke){animation:foeBodyFade .24s ease-out var(--kd,0ms) forwards}
 @keyframes foeBodyFade{to{opacity:0}}
 .et-killsmoke{position:absolute;left:50%;top:50%;width:0;height:0;z-index:7;pointer-events:none;transform:scale(var(--ks,1))}
@@ -29438,6 +29477,42 @@ const BOT = {
     },
     // Dec 8 2026 (user: "teach the bot the missing effects"): in-battle values for the card ops
     // statusVal used to price at the 0.6 floor. null = not one of these ops.
+    // SHURIKEN DOCTRINE (Dec 8 2026, user: "the Ninja totem is best early; use the shurikens to last-hit enemies and
+    // build the shuriken advantage"). Every enemy a volley kills = +2 volley damage for the rest of the run.
+    SHUR_W: 1, // 0 = off (old play)
+    SHUR_SETUP_W: 8, // value of one more volley kill (a chip that sets one up, or a volley that lands one)
+    SHUR_HOLD_ATK: 8, // hold a card kill for the next-turn volley only if that enemy hits for at most this much
+    NINJA_EARLY_W: 2.5, // Ninja totem offer bonus at the run's start, falling to -this at the end (half for upgrades)
+    // is a volley coming? cardNow: a ready chord's Discipline gain fires it this turn; nextStart: the Ninja totem's
+    // turn-start Discipline (plus Elusiveness-style per-attack gains) fires it before our next turn
+    volleyPlan(b, g) {
+        if (!BOT.SHUR_W || heroResource(g) !== "discipline" || !g.disciplineMax)
+            return null;
+        const h = b.hero, max = g.disciplineMax, d = h.st.discipline || 0;
+        let cardNow = false;
+        for (const c of b.chords) {
+            if (c.locked || c.charge < 1)
+                continue;
+            const si = BOT.stageIdx(c);
+            if (si < 0)
+                continue;
+            const ops = c.stages[Math.min(si, c.stages.length - 1)] || [];
+            const gain = ops.reduce((a, o) => a + (Array.isArray(o) && o[0] === "gain" && o[1] === "discipline" ? (o[2] || 0) : 0), 0);
+            if (gain > 0 && d + gain >= max)
+                cardNow = true;
+        }
+        const A = b.enemies.filter((e) => !e.dead);
+        const passive = (TOTEM_FX.ninjaDisc[totemLv(g, "Ninja")] || 0)
+            + ((h.flags && h.flags.on_enemy_attack_discipline) || 0) * A.filter((e) => BOT.intent(e, b).attack > 0).length;
+        const nextStart = d + passive >= max;
+        const vp = volleyPreviewDmg(b, g);
+        const per = new Map(vp.per.map((x) => [x.e.id, x.v]));
+        return { cardNow, nextStart, soon: cardNow || nextStart, v: (e) => per.get(e.id) || 0,
+            counts: (e) => !SYNTH.has(e.name) && !e.summonerId };
+    },
+    ninjaEarly(g) {
+        return heroResource(g) === "discipline" && BOT.SHUR_W ? BOT.NINJA_EARLY_W * (1 - 2 * BOT.bagProgress(g)) : 0;
+    },
     NEW_OPS_W: 1, // 0 = old behaviour (floor value)
     MINION_REPLAY_W: 0.9, // per-play minion replay = this share of a fresh summon (0 = old flat 1.5)
     MINION_POW: 1, // cardPower reads a minion's own ops (0 = old flat 4)
@@ -29799,6 +29874,8 @@ const BOT = {
             const need = tgt2.hp + tgt2.shield;
             return __teamDmg.now < need && __teamDmg.next >= need;
         };
+        let __vplan;
+        const volleyPlanNow = () => (__vplan !== undefined ? __vplan : (__vplan = BOT.volleyPlan(b, g)));
         // pass 1: damage and shield candidates
         let bestDmg = null, bestShield = null, bestStatus = null, plannedHits = 0;
         b.chords.forEach((c, idx) => {
@@ -29880,7 +29957,35 @@ const BOT = {
                     b.target = oldT;
                     return (dmgCache[e.id] = d2 ? d2.total : null);
                 };
-                const tgt = BOT.chooseTarget(b, dmg.total, dmgAt);
+                let tgt = BOT.chooseTarget(b, dmg.total, dmgAt);
+                // SHURIKEN LAST HITS (Dec 8 2026, user): every enemy a volley kills grows the volley
+                // for the rest of the run — leave volley-range kills to the shurikens and chip other
+                // enemies down into volley range while a volley is coming
+                let shurSetup = 0;
+                const VP = volleyPlanNow();
+                if (VP && VP.soon && tgt) {
+                    const need = (e) => e.hp + e.shield;
+                    const inRange = (e, minus) => need(e) - (minus || 0) <= VP.v(e);
+                    const reserved = (e) => VP.counts(e) && inRange(e) && (VP.cardNow || BOT.intent(e, b).attack <= BOT.SHUR_HOLD_ATK);
+                    const canSet = (e) => { const d = dmgAt(e); return d != null && VP.counts(e) && !inRange(e) && d < need(e) && inRange(e, d); };
+                    const thr = (e) => BOT.intent(e, b).attack + BOT.menace(e, b);
+                    if (dmgAt(tgt) >= need(tgt) && reserved(tgt)) {
+                        const alts = alive.filter((e) => e !== tgt && !reserved(e));
+                        const alt = alts.filter((e) => dmgAt(e) >= need(e)).sort((x, y) => thr(y) - thr(x))[0]
+                            || alts.filter(canSet).sort((x, y) => thr(y) - thr(x))[0]
+                            || alts.sort((x, y) => thr(y) - thr(x))[0];
+                        if (!alt)
+                            return; // only volley-range kills left: hold the card, the shurikens take them
+                        tgt = alt;
+                    }
+                    if (dmgAt(tgt) < need(tgt) && !canSet(tgt)) {
+                        const alt = alive.filter(canSet).sort((x, y) => thr(y) - thr(x))[0];
+                        if (alt)
+                            tgt = alt;
+                    }
+                    if (canSet(tgt))
+                        shurSetup = BOT.SHUR_SETUP_W;
+                }
                 // the preview folded the OLD target's statuses — re-read it against
                 // the enemy we actually chose so lethal/chip/value math is exact
                 if (tgt && tgt.id !== b.target) {
@@ -30084,10 +30189,15 @@ const BOT = {
                             play = false;
                     }
                 }
+                // a chip that brings an enemy into volley range is worth the volley's permanent growth
+                if (shurSetup && !lethal) {
+                    value = Math.max(value, dmg.total) + shurSetup;
+                    play = true;
+                }
                 if (play) {
                     plannedHits += BOT.hitsOf(c, si);
                     if (!bestDmg || value > bestDmg.value)
-                        bestDmg = { idx, c, si, value, lethal, dmgTotal: dmg.total, tgtId: tgt ? tgt.id : null };
+                        bestDmg = { idx, c, si, value, lethal, dmgTotal: dmg.total, tgtId: tgt ? tgt.id : null, setup: !!(shurSetup && !lethal) };
                 }
             }
         });
@@ -30142,8 +30252,12 @@ const BOT = {
                         dGain += o[2] || 0;
                 if (dGain > 0 && g.disciplineMax && b.hero.st.discipline + dGain >= g.disciplineMax) {
                     const vp = volleyPreviewDmg(b, g);
-                    if (alive.some((e) => vp.dmg >= e.hp + e.shield)) {
+                    const vOf = (e) => { const x = vp.per.find((p2) => p2.e === e); return x ? x.v : vp.dmg; };
+                    if (alive.some((e) => vOf(e) >= e.hp + e.shield)) {
                         sval += 200;
+                        // each kill that counts grows the volley for the rest of the run
+                        if (BOT.SHUR_W && heroResource(g) === "discipline")
+                            sval += alive.filter((e) => vOf(e) >= e.hp + e.shield && !SYNTH.has(e.name) && !e.summonerId).length * BOT.SHUR_SETUP_W;
                         c.__vLethal = true;
                     }
                     else
@@ -30192,6 +30306,9 @@ const BOT = {
         // attacks can end the battle and skip the play
         if (bestShield && bestShield.growOpener)
             return mk(bestShield);
+        // shuriken last hits: chip enemies into volley range BEFORE the discipline card fires the volley
+        if (bestDmg && bestDmg.setup && BOT.SHUR_W)
+            return mk(bestDmg);
         if (bestStatus && bestStatus.vLethal)
             return mk(bestStatus); // a killing volley beats a plain kill: it grows forever
         if (bestDmg && bestDmg.lethal)
@@ -31166,7 +31283,7 @@ const BOT = {
     totemOfferScore(g, id, lean) {
         lean = lean || BOT.archLean(g);
         const prior = BOT.exploringPriors(g) ? 0 : BOT.totemPriorOf(g, id);
-        let s = 0.5 + prior + BOT.totemDoctrineAdj(g, id, lean);
+        let s = 0.5 + prior + BOT.totemDoctrineAdj(g, id, lean) + (id === "Ninja" ? BOT.ninjaEarly(g) : 0);
         // a still-pending forced run adopts a random persona at its first totem call
         if (g.__persona === "pending") {
             const fa = BOT.forcedArches(g);
@@ -31194,7 +31311,8 @@ const BOT = {
     totemUpScore(g, t, lean) {
         lean = lean || BOT.archLean(g);
         const SPIKE = { Poison: { 2: 2, 3: 1.5, 4: 2 }, Minion: { 3: 1.5, 4: 1 }, Firewall: { 2: 1.5, 3: 1.5, 4: 2 }, Debuff: { 2: 1.5, 3: 2, 4: 1.5 }, Block: { 3: 1 }, Charge: { 4: 1 }, Ninja: { 2: 1.5, 4: 1 }, Spellbound: { 2: 1.5, 4: 1 }, "Dark Lord": { 2: 2, 4: 1.5 } };
-        let s = (BOT.NEUTRAL_TOTEMS.includes(t.id) ? 1 : 0) + ((SPIKE[t.id] || {})[t.lv + 1] || 0) + (BOT.exploringPriors(g) ? 0 : BOT.totemPriorOf(g, t.id) * 0.5) + BOT.totemDoctrineAdj(g, t.id, lean);
+        let s = (BOT.NEUTRAL_TOTEMS.includes(t.id) ? 1 : 0) + ((SPIKE[t.id] || {})[t.lv + 1] || 0) + (BOT.exploringPriors(g) ? 0 : BOT.totemPriorOf(g, t.id) * 0.5) + BOT.totemDoctrineAdj(g, t.id, lean)
+            + (t.id === "Ninja" ? BOT.ninjaEarly(g) * 0.5 : 0); // upgrade the Ninja totem early too
         const pa2 = BOT.activePersona(g);
         if (pa2 && BOT.PERSONA_TOTEM[pa2] === t.id)
             s += 2.5;
@@ -32630,6 +32748,8 @@ function EldertoneInner() {
                     next = Math.min(next, hq.at);
             if (e.leaveEnd > now) // the Butterfly's orb fades out, its replacement steps in
                 next = Math.min(next, e.leaveEnd);
+            if (!e.dead && e.arriveAt > now) // a newcomer steps into a defeated enemy's place (takeSpot)
+                next = Math.min(next, e.arriveAt);
         }
         for (const hq of (b.hero && b.hero.barQ) || [])
             if (hq.at > now)
@@ -34207,7 +34327,13 @@ function EldertoneInner() {
                     React.createElement(BattleText, { b }),
                     React.createElement(SpellWind, { b, key: "sw" + ((b.spellFx && b.spellFx.seq) || 0) }),
                     React.createElement(AttackFxLayer, { b }),
-                    React.createElement("div", { className: "et-foes", style: { "--fs": (b.__fsMax = Math.max(b.__fsMax || 0, b.enemies.filter((e) => !e.dead || (CHIMERA_PART[e.name] && b.enemies.some((x) => !x.dead && CHIMERA_PART[x.name]))).reduce((t, e) => { const bgF = blimpGroup(b); if (bgF && (e === bgF.bl || bgF.elves.includes(e))) return t + (e === bgF.bl ? 330 : 0); const vmF = vineGroup(b); if (vmF && e !== vmF && e.armSlot && e.summonerId === vmF.id) return t; const z = foeSize(e); return t + Math.max(FOE_MIN_W, z.h ? z.h * z.a : FOE_MIN_W) + FOE_GAP + (e === vmF ? z.h * 1.12 : 0); }, 0) + ((() => { const zF = zombieGroup(b); return zF ? (3 - b.enemies.filter((x) => !x.dead && x.zSlot && x.zOf === zF.id).length) * (FOE_MIN_W + FOE_GAP) : 0; })()) || 1)) } }, (() => { const vmG = vineGroup(b); const zG = zombieGroup(b); const renderFoe = (en, ei, armMode) => {
+                    React.createElement("div", { className: "et-foes", style: { "--fs": (b.__fsMax = Math.max(b.__fsMax || 0, b.enemies.filter((e) => !e.dead || foeHolds(b, e) || (CHIMERA_PART[e.name] && b.enemies.some((x) => !x.dead && CHIMERA_PART[x.name]))).reduce((t, e) => { const bgF = blimpGroup(b); if (bgF && (e === bgF.bl || bgF.elves.includes(e))) return t + (e === bgF.bl ? 330 : 0); const vmF = vineGroup(b); if (vmF && e !== vmF && e.armSlot && e.summonerId === vmF.id) return t; const z = foeSize(e); return t + Math.max(FOE_MIN_W, z.h ? z.h * z.a : FOE_MIN_W) + FOE_GAP + (e === vmF ? z.h * 1.12 : 0); }, 0) + ((() => { const zF = zombieGroup(b); return zF ? (3 - b.enemies.filter((x) => !x.dead && x.zSlot && x.zOf === zF.id).length) * (FOE_MIN_W + FOE_GAP) : 0; })()) || 1)) } }, (() => { const vmG = vineGroup(b); const zG = zombieGroup(b); const renderFoe = (en, ei, armMode, asFill) => {
+                        if (en.spotTaken && !asFill) // a newcomer stands in its place now (takeSpot)
+                            return null;
+                        if (!en.dead && en.fillOf != null && en.arriveAt > Date.now()) { // ...but the corpse's smoke clears there first
+                            const fc = b.enemies.find((x) => x.id === en.fillOf);
+                            return fc ? renderFoe(fc, b.enemies.indexOf(fc), armMode, true) : null;
+                        }
                         const L = foeLetter(b, en, ei);
                         if (en.dead && CHIMERA_PART[en.name] && b.enemies.some((x) => !x.dead && CHIMERA_PART[x.name])) {
                             const fzd = foeSize(en);
@@ -34244,7 +34370,7 @@ function EldertoneInner() {
                         }
                         if (en.dead && en.burst && !(en.puffAt > Date.now())) { // a Boulder shot to pieces explodes where it stood
                             const fzd = foeSize(en);
-                            return React.createElement("div", { key: en.id, className: "et-foe sized et-dead burst", style: { "--ehn": fzd.h, "--ea": fzd.a, "--bh": "var(--h)", maxWidth: "calc(var(--h) * " + fzd.a + " + 16px)" } },
+                            return React.createElement("div", { key: en.id, className: "et-foe sized et-dead burst" + (asFill || foeHolds(b, en) ? " stay" : ""), style: { "--ehn": fzd.h, "--ea": fzd.a, "--bh": "var(--h)", maxWidth: "calc(var(--h) * " + fzd.a + " + 16px)" } },
                                 React.createElement("div", { className: "et-intent-top" }),
                                 React.createElement("div", { className: "et-eslot", style: { visibility: "hidden" } }, "\u2022"),
                                 React.createElement(EnemyAnim, { name: "Boulder", atk: 0, hit: 0, cls: "", fitH: true, idle: "explode" }));
@@ -34265,12 +34391,16 @@ function EldertoneInner() {
                         }
                         // the SAME element carries a defeated enemy through its last hit: the slash (FxHost) and the smoke start together (--kd)
                         const dying = en.dead && (en.puff ? Date.now() < (en.puffAt || 0) + KILL_FX_MS : (en.leave || en.burst) && en.puffAt > Date.now());
-                        if (en.dead && !dying)
-                            return null;
+                        if (en.dead && !dying) { // its place stays empty while anyone stands to its left (foeHolds), so nobody slides over
+                            if (!foeHolds(b, en))
+                                return null;
+                            const fzh = foeSize(en);
+                            return React.createElement("div", { key: en.id, className: "et-foe et-zhold" + (fzh.h ? " sized" : ""), style: fzh.h ? { "--ehn": fzh.h, "--ea": fzh.a } : undefined });
+                        }
                         const fz = foeSize(en);
                         const vineWrap = (el) => (!armMode && vmG && en === vmG) ? React.createElement("div", { key: "vg" + en.id, className: "et-vinegrp", style: { "--ehn": fz.h } }, el,
                             alive(b).filter((a) => a.armSlot && a.summonerId === en.id).map((a) => renderFoe(a, b.enemies.indexOf(a), true))) : el;
-                        const el = (React.createElement("div", { key: en.id, "data-eid": en.id, className: "et-foe" + (en.arriveAt && Date.now() - en.arriveAt < 1500 ? " et-arrive" : "") + (armMode ? " et-vinearm" : fz.h ? " sized" : "") + (CHIMERA_PART[en.name] ? " chim" : "") + (tgt && tgt.id === en.id ? " tgt" : "") + (dying && en.puff ? " et-dying" + (en.zOf != null || en.special === "zombie_parts" ? " stay" : "") : "") + tutGlow(g, "foe"), style: Object.assign(armMode ? { left: "calc(var(--h) * " + (1.32 + VINE_HAND[en.armSlot]).toFixed(2) + " - 26px)" } : fz.h ? { "--ehn": fz.h, "--ea": fz.a } : {}, dying && en.puff ? { "--kd": (en.puffD || 0) + "ms", "--ks": ((fz.h || 90) / 90).toFixed(2) } : null), onClick: () => mut((g) => { logDecision(g, "target", { enemy: en.name, via: "click" }); g.battle.target = en.id; dropText(g.battle); logAfter(g); }) },
+                        const el = (React.createElement("div", { key: en.id, "data-eid": en.id, className: "et-foe" + (en.arriveAt && Date.now() - en.arriveAt < 1500 ? " et-arrive" : "") + (armMode ? " et-vinearm" : fz.h ? " sized" : "") + (CHIMERA_PART[en.name] ? " chim" : "") + (tgt && tgt.id === en.id ? " tgt" : "") + (dying && en.puff ? " et-dying" + (en.zOf != null || en.special === "zombie_parts" || asFill || foeHolds(b, en) ? " stay" : "") : "") + tutGlow(g, "foe"), style: Object.assign(armMode ? { left: "calc(var(--h) * " + (1.32 + VINE_HAND[en.armSlot]).toFixed(2) + " - 26px)" } : fz.h ? { "--ehn": fz.h, "--ea": fz.a } : {}, dying && en.puff ? { "--kd": (en.puffD || 0) + "ms", "--ks": ((fz.h || 90) / 90).toFixed(2) } : null), onClick: () => mut((g) => { logDecision(g, "target", { enemy: en.name, via: "click" }); g.battle.target = en.id; dropText(g.battle); logAfter(g); }) },
                             React.createElement(FxHost, { b, tgt: en.id }),
                             !en.dead && (en.st.stun || 0) > 0 && React.createElement(StunBirds, null),
                             !en.dead && (en.confused || (en.haloUntil || 0) > Date.now()) && React.createElement(SpellHalo, { en }),
