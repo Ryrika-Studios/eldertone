@@ -29193,10 +29193,15 @@ const BOT = {
         if (n <= 1)
             return c.max;
         let bestK = n, bestEff = 0;
+        // Dec 8 2026: Discipline the stage gains counts too (Again!'s half-charge stage deals the same 2x2 as its full
+        // stage but gains NO Discipline — by damage alone the bot fired it every turn and never built a volley)
+        const discW = BOT.SHUR_W && g && heroResource(g) === "discipline" ? BOT.DISC_CYCLE_W : 0;
         for (let k = 1; k <= n; k++) {
             const d = BOT.dmg(b, g, c, k - 1);
-            if (d && d.total / k > bestEff) {
-                bestEff = d.total / k;
+            const extra = discW ? BOT.discGainOf(c, k - 1) * discW : 0;
+            const eff = ((d ? d.total : 0) + extra) / k;
+            if ((d || extra) && eff > bestEff) {
+                bestEff = eff;
                 bestK = k;
             }
         }
@@ -29480,6 +29485,14 @@ const BOT = {
     // SHURIKEN DOCTRINE (Dec 8 2026, user: "the Ninja totem is best early; use the shurikens to last-hit enemies and
     // build the shuriken advantage"). Every enemy a volley kills = +2 volley damage for the rest of the run.
     SHUR_W: 1, // 0 = off (old play)
+    DISC_CYCLE_W: 2, // damage-equivalent of one Discipline point when timing a chord's charge (Rogue)
+    discGainOf(c, si) {
+        const ops = (c.stages && c.stages[Math.min(si, c.stages.length - 1)]) || [];
+        return ops.reduce((a, o) => a + (Array.isArray(o) && o[0] === "gain" && o[1] === "discipline" ? (o[2] || 0) : 0), 0);
+    },
+    SHUR_TIMING: 1, // hold volley-triggering plays while the volley would kill nothing (0 = fire whenever charged)
+    SHUR_NEAR: 12, // ...but only while some enemy is within this much of volley range
+    SHUR_SAFE_HP: 0.45, // ...and only above this share of max health
     SHUR_SETUP_W: 8, // value of one more volley kill (a chip that sets one up, or a volley that lands one)
     SHUR_HOLD_ATK: 3, // hold a card kill for the next-turn volley only if that enemy hits for at most this much
     // MEASURED (Ninja kit 2,000-2,500 runs/arm, free Rogue 1,500-2,000): shuriken growth per run 0.33 -> 1.26 (free) and
@@ -29501,7 +29514,7 @@ const BOT = {
                 continue;
             const ops = c.stages[Math.min(si, c.stages.length - 1)] || [];
             const gain = ops.reduce((a, o) => a + (Array.isArray(o) && o[0] === "gain" && o[1] === "discipline" ? (o[2] || 0) : 0), 0);
-            if (gain > 0 && d + gain >= max)
+            if ((gain > 0 && d + gain >= max) || ops.some((o) => Array.isArray(o) && o[0] === "stealth_now"))
                 cardNow = true;
         }
         const A = b.enemies.filter((e) => !e.dead);
@@ -29513,8 +29526,25 @@ const BOT = {
         return { cardNow, nextStart, soon: cardNow || nextStart, v: (e) => per.get(e.id) || 0,
             counts: (e) => !SYNTH.has(e.name) && !e.summonerId };
     },
+    NINJA_EARLY_NEEDS: 1, // the early Ninja-totem bonus needs a Discipline card in the deck (0 = always)
+    NINJA_CARD_W: 1.5, // synergy bonus for Discipline / shuriken cards in a Discipline deck
+    NINJA_DECK_W: 2, // Ninja totem offer + upgrade bonus in a Discipline deck
+    // a Discipline deck: the Rogue owns the Ninja totem or at least 2 Discipline / shuriken cards
+    ninjaDeck(g) {
+        if (!BOT.SHUR_W || heroResource(g) !== "discipline")
+            return false;
+        if ((g.totems || []).some((t) => t.id === "Ninja"))
+            return true;
+        return BOT.ownedCards(g).filter((c) => BOT.cardThemes(c).has("discipline")).length >= 2;
+    },
     ninjaEarly(g) {
-        return heroResource(g) === "discipline" && BOT.SHUR_W ? BOT.NINJA_EARLY_W * (1 - 2 * BOT.bagProgress(g)) : 0;
+        if (heroResource(g) !== "discipline" || !BOT.SHUR_W)
+            return 0;
+        // only once the deck builds Discipline (a Standard Rogue deck with no Discipline card took the totem 40% of
+        // runs and lost ~1 pt of win rate)
+        if (BOT.NINJA_EARLY_NEEDS && !BOT.ownedCards(g).some((c) => BOT.cardThemes(c).has("discipline")))
+            return 0;
+        return BOT.NINJA_EARLY_W * (1 - 2 * BOT.bagProgress(g));
     },
     NEW_OPS_W: 1, // 0 = old behaviour (floor value)
     MINION_REPLAY_W: 0.9, // per-play minion replay = this share of a fresh summon (0 = old flat 1.5)
@@ -29879,6 +29909,40 @@ const BOT = {
         };
         let __vplan;
         const volleyPlanNow = () => (__vplan !== undefined ? __vplan : (__vplan = BOT.volleyPlan(b, g)));
+        // VOLLEY TIMING (Dec 8 2026, user: "with the Ninja kit I get the damage to 20-30 AOE"): the bot fired its
+        // volleys whenever a Discipline card was charged — usually into one enemy with ~20 health left, so they
+        // almost never killed. A play that would set the volley off is held while the volley would kill nothing, an
+        // enemy is close to volley range, we are healthy, and another attack can chip it down first.
+        const discGain = (ops) => ops.reduce((a, o) => a + (Array.isArray(o) && o[0] === "gain" && o[1] === "discipline" ? (o[2] || 0) : 0), 0);
+        const firesVolley = (c2, s2) => {
+            const o2 = c2.stages[Math.min(s2, c2.stages.length - 1)] || [];
+            const gn = discGain(o2);
+            return o2.some((x) => Array.isArray(x) && x[0] === "stealth_now") || (gn > 0 && (b.hero.st.discipline || 0) + gn >= g.disciplineMax);
+        };
+        const trigHold = (c, si, tgtE, cardDmg) => {
+            const VP = volleyPlanNow();
+            if (!VP || !BOT.SHUR_TIMING || !firesVolley(c, si))
+                return false;
+            const need = (e) => e.hp + e.shield;
+            const after = (e) => need(e) - (e === tgtE ? (cardDmg || 0) : 0);
+            if (tgtE && cardDmg && after(tgtE) <= 0)
+                return false; // the card kills on its own
+            if (alive.some((e) => VP.counts(e) && after(e) <= VP.v(e)))
+                return false; // the volley lands a kill: fire it
+            if (g.hp <= g.maxHp * BOT.SHUR_SAFE_HP)
+                return false;
+            if (!alive.some((e) => VP.counts(e) && after(e) <= VP.v(e) + BOT.SHUR_NEAR))
+                return false; // nothing close: the volley is just damage
+            const chipReady = b.chords.some((c2) => {
+                if (c2 === c || c2.locked || c2.charge < 1 || skip(c2))
+                    return false;
+                const s2 = BOT.stageIdx(c2);
+                if (s2 < 0 || !BOT.dealsDamage(c2, s2) || firesVolley(c2, s2))
+                    return false;
+                return c2.charge >= c2.max || c2.charge >= BOT.cycleCharge(b, g, c2);
+            });
+            return chipReady || (incoming <= b.hero.shield && g.hp > g.maxHp * 0.7);
+        };
         // pass 1: damage and shield candidates
         let bestDmg = null, bestShield = null, bestStatus = null, plannedHits = 0;
         b.chords.forEach((c, idx) => {
@@ -30192,6 +30256,8 @@ const BOT = {
                             play = false;
                     }
                 }
+                if (play && trigHold(c, si, tgt, dmg.total))
+                    return; // keep the volley for when it can land a kill
                 // a chip that brings an enemy into volley range is worth the volley's permanent growth
                 if (shurSetup && !lethal) {
                     value = Math.max(value, dmg.total) + shurSetup;
@@ -30244,6 +30310,16 @@ const BOT = {
             if (BOT.STATUS_WAIT && BOT.canGrow(c, si) && incoming === 0
                 && BOT.statusVal(c, si + 1, b, svCtx) > rawSv * BOT.STATUS_WAIT)
                 return;
+            if (trigHold(c, si, null, 0))
+                return; // keep the volley for when it can land a kill
+            if (BOT.SHUR_W && BOT.DISC_CYCLE_W && heroResource(g) === "discipline") {
+                const nS = BOT.nStages(c);
+                const dNow = BOT.discGainOf(c, si), dFull = BOT.discGainOf(c, nS - 1);
+                const VPx = volleyPlanNow();
+                const killsNow = firesVolley(c, si) && VPx && alive.some((e) => e.hp + e.shield <= VPx.v(e));
+                if (si < nS - 1 && dFull > 0 && dFull / nS > dNow / (si + 1) && !killsNow)
+                    return; // charge it: the full stage builds Discipline faster per turn
+            }
             let sval = rawSv * cfg.synergyWeight + BOT.persistVal(c, si);
             // volley timing: a discipline gain that triggers a KILLING shuriken volley
             // is a lethal play — and the kill grows the volley permanently
@@ -30348,6 +30424,8 @@ const BOT = {
         // wants time: shields); skeletons are her minion engine (Minion totem amplifies them)
         darklord: { themes: ["darkness", "shield", "armored"], totems: [] },
         skeletons: { themes: ["skeleton", "summon"], totems: ["Minion"] },
+        // Rogue Ninja (Dec 8 2026): build Discipline, throw volleys, grow them with volley kills
+        ninja: { themes: ["discipline"], totems: ["Ninja"] },
     },
     NEUTRAL_TOTEMS: ["Charge", "Minion"],
     cardThemes(card) {
@@ -30360,6 +30438,9 @@ const BOT = {
             t.add("skeleton");
             t.add("summon");
         }
+        // shuriken cards (Flight of Metal, Bigger Shurikens) belong to the Discipline plan
+        if (/"stealth_now"|"shuriken_bonus"|"discipline_dealt"/.test(j))
+            t.add("discipline");
         // minion-payoff ops care about a board of minions even if they summon none
         if (/"minions_atk_up"|"minions_shield_up"|"gain_per_minion"|"dmg_per_minion_rand"|"sac_all_dmg"/.test(j))
             t.add("summon");
@@ -30767,6 +30848,9 @@ const BOT = {
         const lean = BOT.archLean(g);
         const com = BOT.commitment(g, lean);
         let s = 0;
+        // a Discipline deck (Ninja kit, Ninja totem) wants every Discipline / shuriken card it sees
+        if (th.has("discipline") && BOT.ninjaDeck(g))
+            s += BOT.NINJA_CARD_W;
         // long term: fit with the deck's developing archetype(s); the committed
         // concept's matches are amplified so the deck doubles down on its advantage
         for (const k in BOT.ARCH) {
@@ -31286,7 +31370,7 @@ const BOT = {
     totemOfferScore(g, id, lean) {
         lean = lean || BOT.archLean(g);
         const prior = BOT.exploringPriors(g) ? 0 : BOT.totemPriorOf(g, id);
-        let s = 0.5 + prior + BOT.totemDoctrineAdj(g, id, lean) + (id === "Ninja" ? BOT.ninjaEarly(g) : 0);
+        let s = 0.5 + prior + BOT.totemDoctrineAdj(g, id, lean) + (id === "Ninja" ? BOT.ninjaEarly(g) + (BOT.ninjaDeck(g) ? BOT.NINJA_DECK_W : 0) : 0);
         // a still-pending forced run adopts a random persona at its first totem call
         if (g.__persona === "pending") {
             const fa = BOT.forcedArches(g);
@@ -31315,7 +31399,7 @@ const BOT = {
         lean = lean || BOT.archLean(g);
         const SPIKE = { Poison: { 2: 2, 3: 1.5, 4: 2 }, Minion: { 3: 1.5, 4: 1 }, Firewall: { 2: 1.5, 3: 1.5, 4: 2 }, Debuff: { 2: 1.5, 3: 2, 4: 1.5 }, Block: { 3: 1 }, Charge: { 4: 1 }, Ninja: { 2: 1.5, 4: 1 }, Spellbound: { 2: 1.5, 4: 1 }, "Dark Lord": { 2: 2, 4: 1.5 } };
         let s = (BOT.NEUTRAL_TOTEMS.includes(t.id) ? 1 : 0) + ((SPIKE[t.id] || {})[t.lv + 1] || 0) + (BOT.exploringPriors(g) ? 0 : BOT.totemPriorOf(g, t.id) * 0.5) + BOT.totemDoctrineAdj(g, t.id, lean)
-            + (t.id === "Ninja" ? BOT.ninjaEarly(g) * 0.5 : 0); // upgrade the Ninja totem early too
+            + (t.id === "Ninja" ? BOT.ninjaEarly(g) * 0.5 + (BOT.ninjaDeck(g) ? BOT.NINJA_DECK_W : 0) : 0); // upgrade the Ninja totem early too
         const pa2 = BOT.activePersona(g);
         if (pa2 && BOT.PERSONA_TOTEM[pa2] === t.id)
             s += 2.5;
