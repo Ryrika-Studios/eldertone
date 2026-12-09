@@ -26725,7 +26725,13 @@ const BLIMP_ANIM = {
         558, 560, 562, 563, 563].concat(Array(20).fill(562)), idleFeet: 410, groundFeet: 413,
     back: { src: "sprites/blimp-back.webp?v=1", cw: 344, ch: 466, cols: 46, rows: 3, crop: [214, 9, 574, 776], a: { idle: [0, 48, 50], hurt: [48, 22, 50], pop: [70, 48, 50] } },
     blast: { src: "sprites/blimp-blast.webp?v=1", cw: 499, ch: 378, cols: 32, rows: 2, crop: [0, 0, 1108, 840], a: { blast: [0, 56, 50] } },
-    front: { src: "sprites/blimp-front.webp?v=1", cw: 264, ch: 186, cols: 60, rows: 2, crop: [288, 475, 440, 310], a: { idle: [0, 48, 50], hurt: [48, 22, 50], pop: [70, 48, 50] } },
+    front: { src: "sprites/blimp-front.webp?v=1", cw: 264, ch: 186, cols: 60, rows: 2, crop: [288, 475, 440, 310], a: { idle: [0, 48, 50], hurt: [48, 22, 50], pop: [70, 48, 50] },
+        // the hull rail's top row (front-cell px) in every front frame: the elves are hidden below the rail (Dec 9 2026, user: "the
+        // elf's robe was out of the balloon ship" - at the tapered bow and stern the hull is only the rail, so the robe showed under it)
+        // the hull is drawn WIDE x wideX about cell x wideO (user, same day: "their robes are out of the ship the whole battle - widen
+        // the ship on the x-axis"): it now spans the elves' robes (cell px 346-434 and 606-693; the art's hull 368-628)
+        wideX: 1.4, wideO: 444,
+        railTop: [32,32,33,33,33,33,33,34,34,34,34,34,34,34,34,34,34,34,33,33,33,33,33,32,32,32,32,31,31,31,31,31,30,30,30,30,30,30,30,30,30,31,31,31,31,31,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,33,33,33,34,35,36,40,45,52,61,72,86,100,117,119,117,118,120,121,120,122,122,122,122,122,122,122,122,122,122,122,122,122,122,122,122,122,122,122,122,122,122,122,122], railH: 7 },
     elf: { src: "sprites/elf.webp?v=1", cw: 114, ch: 130, cols: 140, rows: 2, crop: [0, 131, 253, 290], a: { idle: [0, 48, 50], attack: [48, 32, 50], hurt: [80, 22, 50], ground: [102, 48, 50] } },
     fall: { src: "sprites/elf-fall.webp?v=1", cw: 112, ch: 254, cols: 48, rows: 1, crop: [48, 0, 250, 564], a: { fall: [0, 48, 50] } },
 };
@@ -26816,6 +26822,8 @@ function BlimpAnim({ b, grp, tgtId, geo }) {
                 put(R.back, A.back, bk, bf); put(R.front, A.front, bk, bf);
                 place(R.back, blimpRect(A.back, 0, 0, 1, A.W, A.H), k, CL, CB);
                 place(R.front, blimpRect(A.front, 0, 0, 1, A.W, A.H), k, CL, CB);
+                R.front.style.transformOrigin = ((A.front.wideO - A.front.crop[0]) / A.front.crop[2] * 100).toFixed(1) + "% 50%";
+                R.front.style.transform = "scaleX(" + A.front.wideX + ")";
                 if (blasting && !blastDone) { put(R.blast, A.blast, "blast", Math.floor((t - s.blastAt) / 50)); place(R.blast, blimpRect(A.blast, 0, 0, 1, A.W, A.H), k, CL, CB); }
                 const glow = (el, on) => { if (el) el.classList.toggle("tgt", !!on); };
                 glow(R.back, s.tgt != null && s.grp.bl.id === s.tgt && !s.grp.bl.dead);
@@ -26844,6 +26852,12 @@ function BlimpAnim({ b, grp, tgtId, geo }) {
                     if (el.__src !== S.src) { el.__src = S.src; el.style.backgroundImage = "url(" + S.src + ")"; el.style.backgroundSize = (S.cols * 100) + "% " + (S.rows * 100) + "%"; }
                     put(el, S, key, f);
                     place(el, r, k, CL, CB);
+                    { // hide what stands below the rail: inside the gondola
+                        const Fr = A.front, fi = Math.min(Fr.railTop.length - 1, Fr.a[bk][0] + Math.min(bf, Fr.a[bk][1] - 1));
+                        const railY = Fr.crop[1] + (Fr.railTop[fi] + Fr.railH) * Fr.crop[3] / Fr.ch; // cell px from the top
+                        const cut = ((A.H - railY) - r.b) * k; // px above the elf layer's bottom
+                        el.style.clipPath = cut > 0 ? "inset(-80px -80px " + cut.toFixed(1) + "px -80px)" : "";
+                    }
                     const fade = E.gone != null ? Math.max(0, 1 - (t - E.gone) / 350) : 1;
                     el.style.opacity = fade.toFixed(2);
                     el.style.display = fade > 0 ? "block" : "none";
