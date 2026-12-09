@@ -20493,6 +20493,8 @@ function damageEnemy(b, g, en, raw, opts = {}) {
     const raged = trollRage(b, en, hpDmg, opts);
     // display: the hero's own swing — the slash, flinch and death wait for the frame the weapon lands (user, Nov 13)
     const hd = fxPush(b, "slash", en.id, (b.__hitDelay || 0) + (!opts.minion && !opts.volley && !b.__enemyPhase ? (HERO_STRIKE_MS[heroAnimKey(g)] || 0) : 0));
+    if (!opts.minion && !opts.volley && !b.__enemyPhase && HERO_BOLT[heroAnimKey(g)] && b.fxQueue && b.fxQueue.length)
+        b.fxQueue[b.fxQueue.length - 1].hide = true; // the bolt's impact burst replaces the slash (user, Dec 9 2026); the entry still times the flinch
     if (hpDmg > 0)
         pushShake(b, hpDmg, en.hp / (en.maxHp || 1), hd);
     if (raged) // display: "+1 Strength" rises over the enraged Troll King as the blow lands (user, Dec 6 2026)
@@ -28198,7 +28200,7 @@ function FxHost({ b, tgt }) {
     if (!b || !b.fxQueue)
         return null;
     // "burn" (a Firewall gain) no longer pops a flame: the Firewall Ring flares up instead (Nov 8 2026)
-    const items = b.fxQueue.filter((f) => f.t === tgt && f.k !== "burn").slice(-6);
+    const items = b.fxQueue.filter((f) => f.t === tgt && f.k !== "burn" && !f.hide).slice(-6);
     return React.createElement(React.Fragment, null, items.map((f, i) => {
         const art = FX_ART[f.k] || FX_ART.buff;
         // gaining Shield = Unity's "Shield Up" flipbook (Hit FX Library shieldUpEffect: the shield with an up arrow rising
