@@ -26269,7 +26269,7 @@ ATTACK_FX["Sled Catapult"] = { attack: { kind: "sled", hitAt: 1950 }, boom: { ki
 //                  else 45% of it) or its kit FX's impact; input waits until the phase has played out (b.__busyUntil);
 //   volleys     -> the k-th projectile of one enemy's turn launches VOLLEY_GAP ms after the previous one, VOLLEY_DY sheet px
 //                  higher/lower, while the attack animation holds its launch frame; melee multi-hits land 200 ms apart.
-const HERO_STRIKE_MS = { rogue: 220, necromancer: 700, iceknight: 630, iceknight_piano: 950 }; // piano: the bolt leaves the blade at 650, flies 300
+const HERO_STRIKE_MS = { rogue: 220, necromancer: 700, iceknight: 630, iceknight_piano: 950, rogue_guitar: 550, necromancer_guitar: 900 }; // looks: the bolt leaves at HERO_BOLT.at, flies 300
 const ENEMY_STRIKE_MS = {"Sunguard Knight": 900, "Lich King": 1100, "Gryphon": 396, "Baby Gryphon": 429, "Butterfly": 330, "Siren": 858, "Dragon": 1320, "Dragon|bite": 430, "Dragon|attackfly": 1254, "Dragon|attack": 1320,"Skeleton Warrior":429,"Skeleton Archer":627,"Ice Hedgehog":660,"Red Wand Fairy":462,"Blue Wand Fairy":462,"Yellow Wand Fairy":462,"Snake":560,"Troll":490,"Snow Golem":700,"Yeti":1120,"Fireworks Vendor":600,"Assassin":231,"Bruiser":396,"Gnome Village":528,"Gray Gnome":330,"Red Gnome":330,"Yellow Gnome":561,"Lizard Rider":825,"Snail":429,"Troll Hoard":462,"Troll King":396,"Vineman":429,"Golem":900,"Growing Mass":850,"Ice Troll Axeman":800,"Mushroom":1600,"Fire Imp":390,"Ice Troll Chieftain":850,"Ice Wraith":450,"Salamander":700,"Magpie":700,"Icy Shell":800,"Dire Wolf":700,"Phoenix":760,"Phoenix|fire":830,"Dwarf Queen":700,"Chimera Lion":450,"Chimera Goat":1250,"Chimera Snake":500,"Blimp|boom":1300};
 // RSTAR909 ENEMIES (Dec 5 2026, user: "update the github for any missing enemies"): the Centaur, the Grub + Grub Group, the Zombie
 // (stage 1 + idle2..4 / attack2..4 / hurt2..4 once its arm, leg, head are gone) and the Zombie Arm / Leg / Head, from the same frames
@@ -26349,8 +26349,11 @@ const HERO_ANIM = {"rogue":{"cw":325,"ch":239,"cols":24,"rows":2,"body":[80,10,1
 // his attack throws an ice crescent (Projectile Loop) that bursts on the struck enemy (Projectile Impact) - HeroBoltItem draws it.
 // A look is g.heroSkin ("piano"); heroAnimKey(g) = "<heroId>_<skin>" when that sheet exists. Same hero, same rules - only the art.
 HERO_ANIM.iceknight_piano = {"cw": 287, "ch": 231, "cols": 30, "rows": 3, "body": [19, 2, 177, 220], "a": {"idle": [0, 48, 50], "attack": [48, 24, 50], "hurt": [72, 18, 50]}, "src": "sprites/iceknight-piano.webp?v=1"};
-const HERO_BOLT = { iceknight_piano: {"src": "sprites/fx-ik-piano-bolt.webp?v=1", "cw": 264, "ch": 268, "n": 25, "loop": 12, "impact": 13, "ms": 50, "res": 2, "anchor": [131.9, 115.7], "from": [254.5, 84.8], "at": 650, "fly": 300} };
-const HERO_SKINS = { iceknight: [{ id: null, name: "Ice Lance" }, { id: "piano", name: "Keyboard Broadsword" }] };
+// Dec 9 2026 (user): guitar looks for the Rogue (Guitar Crossbow) and the Necromancer (Guitar Scythe); trailer_build/deliver_dec9/web_guitar_looks.py
+HERO_ANIM.rogue_guitar = {"cw": 220, "ch": 232, "cols": 30, "rows": 3, "body": [5, 7, 174, 220], "a": {"idle": [0, 48, 50], "attack": [48, 16, 50], "hurt": [64, 18, 50]}, "src": "sprites/rogue-guitar.webp?v=1"};
+HERO_ANIM.necromancer_guitar = {"cw": 280, "ch": 246, "cols": 30, "rows": 3, "body": [17, 21, 202, 220], "a": {"idle": [0, 48, 50], "attack": [48, 22, 50], "hurt": [70, 18, 50]}, "src": "sprites/necromancer-guitar.webp?v=1"};
+const HERO_BOLT = { iceknight_piano: {"src": "sprites/fx-ik-piano-bolt.webp?v=1", "cw": 264, "ch": 268, "n": 25, "loop": 12, "impact": 13, "ms": 50, "res": 2, "anchor": [131.9, 115.7], "from": [254.5, 84.8], "at": 650, "fly": 300} , rogue_guitar: {"src": "sprites/fx-rogue-guitar-bolt.webp?v=1", "cw": 242, "ch": 235, "n": 25, "loop": 12, "impact": 13, "ms": 50, "res": 2, "anchor": [125.0, 102.2], "from": [159.7, 71.8], "at": 250, "fly": 300}, necromancer_guitar: {"src": "sprites/fx-necro-guitar-bolt.webp?v=1", "cw": 239, "ch": 249, "n": 25, "loop": 12, "impact": 13, "ms": 50, "res": 2, "anchor": [122.1, 102.2], "from": [220.5, 79.5], "at": 600, "fly": 300} };
+const HERO_SKINS = { rogue: [{ id: null, name: "Classic" }, { id: "guitar", name: "Guitar Crossbow" }], necromancer: [{ id: null, name: "Classic" }, { id: "guitar", name: "Guitar Scythe" }], iceknight: [{ id: null, name: "Ice Lance" }, { id: "piano", name: "Keyboard Broadsword" }] };
 function heroAnimKey(g) { const h = (g && g.heroId) || "rogue", k = g && g.heroSkin ? h + "_" + g.heroSkin : h; return HERO_ANIM[k] ? k : h; }
 const HERO_ANIM_FEET = 0.85; // feet line as a fraction of the 200px hero box
 const HERO_ANIM_BOTTOM = 30; // px: .et-heroanim's bottom offset inside .et-hero-imgwrap = where the animated feet stand (FirewallRing)
@@ -26363,7 +26366,7 @@ const FURY_AURA_R = 0.785;
 const HERO_DRAW_H_ANIM = 140; // px: the animated hero's idle pose height (.et-heroanim font-size)
 // heroes' heights relative to the Rogue (user, Nov 13 2026: "the ice knight 1.1x the rogue; the necromancer the same as the rogue").
 // Every pose box is 140px tall, but the Knight crouches behind his lance, so he read SHORTER than the Rogue.
-const HERO_SCALE = { rogue: 1, necromancer: 1, iceknight: 1.1, iceknight_piano: 1.1 };
+const HERO_SCALE = { rogue: 1, necromancer: 1, iceknight: 1.1, iceknight_piano: 1.1, rogue_guitar: 1, necromancer_guitar: 1 };
 // FURY PIECES (Nov 11 2026, user: "add this system to the html" = the Unity fury pieces). Each living fury minion (the
 // Necromancer's burst Skeleton, the Ice Knight's Ice Shard — m.fury) shows as one skull / shard on the hero's aura ring,
 // max 16 (user, same day): 1-8 at the art team's spots (1 at the top, then clockwise), then 9-16 in the gaps between them
