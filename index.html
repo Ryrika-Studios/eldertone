@@ -25156,6 +25156,10 @@ const CSS = `
 .et-ls-sel{font-size:19px}}
 .et-trailer{position:fixed;inset:0;z-index:200;background:rgba(6,4,2,.88);display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box}
 .et-trailer-box{width:min(1100px,100%,calc((100vh - 90px) * 16 / 9));display:flex;flex-direction:column;align-items:center;gap:10px}
+.et-trailer-pick{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.et-trailer-pick .et-btn{opacity:.7}
+.et-trailer-pick .et-btn.on{opacity:1;border-color:#fabe5e;color:#fabe5e}
+.et-trailer-note{font-size:13px;color:#d9ccb0;text-align:center;max-width:90%}
 .et-trailer-box video{width:100%;aspect-ratio:16/9;background:#000;border:2px solid #b8913a;border-radius:8px;box-shadow:0 10px 40px rgba(0,0,0,.6)}
 /* TITLE SCREEN: Rogue vs Troll King art (sprites/title-bg.webp), logo in the sky, button row */
 .et-ts{--c:clamp(6px,.77vw,15px);position:fixed;inset:0;z-index:50;background:#0a0906 url(sprites/title-bg.webp?v=1) left 50% top -3.4vh/cover no-repeat;color:#efe6cf;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:clamp(10px,3vh,30px) 16px clamp(12px,2.8vh,30px);box-sizing:border-box;overflow:hidden;font-family:'Alegreya',Georgia,serif}
@@ -26380,7 +26384,7 @@ const HERO_SCALE = { rogue: 1, necromancer: 1, iceknight: 1.1, iceknight_piano: 
 // build_fury_pieces_web.py: one sheet row per piece, one column per frame). cell / pts / r are in Drive source px: cell =
 // the square frame cell, pts = each slot's centre from the ring centre (y down), r = the ring band radius they sit on,
 // which the game maps onto its own ring band (FURY_AURA_R x the 140px pose).
-const FURY_PIECES = {"necromancer":{"src":"sprites/fury-skulls.webp?v=1","cols":10,"rows":8,"cell":293,"r":683,"pts":[[0,-679],[484,-484],[680,-7],[490,480],[0,685],[-484,484],[-682,0],[-486,-480],[261,-630],[629,-264],[633,255],[266,632],[-262,633],[-632,262],[-632,-259],[-263,-628]],"art":[0,1,2,3,4,5,6,7,0,1,2,3,4,5,6,7],"rot":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},"iceknight":{"scale":0.65,"src":"sprites/fury-shards.webp?v=1","cols":12,"rows":8,"cell":567,"r":888,"pts":[[28,-887],[577,-565],[879,-57],[675,626],[18,889],[-660,659],[-893,-33],[-624,-635],[341,-776],[771,-344],[849,302],[370,826],[-340,845],[-850,334],[-816,-360],[-324,-828]],"art":[0,1,2,3,4,5,6,7,0,1,2,3,4,5,6,7],"rot":[0,0,0,0,0,0,0,0,21.9,20.3,23.3,23.0,23.1,23.5,21.7,23.2]}};
+const FURY_PIECES = {"necromancer":{"src":"sprites/fury-skull.webp?v=1","cols":1,"rows":1,"cell":293,"scale":0.72,"glow":"drop-shadow(0 0 3px rgba(200,110,255,.9))","r":683,"pts":[[0,-679],[484,-484],[680,-7],[490,480],[0,685],[-484,484],[-682,0],[-486,-480],[261,-630],[629,-264],[633,255],[266,632],[-262,633],[-632,262],[-632,-259],[-263,-628]],"art":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"rot":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},"iceknight":{"scale":0.65,"src":"sprites/fury-shards.webp?v=1","cols":12,"rows":8,"cell":567,"r":888,"pts":[[28,-887],[577,-565],[879,-57],[675,626],[18,889],[-660,659],[-893,-33],[-624,-635],[341,-776],[771,-344],[849,302],[370,826],[-340,845],[-850,334],[-816,-360],[-324,-828]],"art":[0,1,2,3,4,5,6,7,0,1,2,3,4,5,6,7],"rot":[0,0,0,0,0,0,0,0,21.9,20.3,23.3,23.0,23.1,23.5,21.7,23.2]}};
 // one piece: (x, y) on the spinning ring, turned back by fp-counter so it stays upright
 function FuryPiece({ P, i, k }) {
     const [x, y] = P.pts[i];
@@ -26394,8 +26398,9 @@ function FuryPiece({ P, i, k }) {
                 React.createElement("span", { className: "fp-sprite", style: { width: size.toFixed(1) + "px", height: size.toFixed(1) + "px", left: (-size / 2).toFixed(1) + "px", top: (-size / 2).toFixed(1) + "px" } },
                     React.createElement("span", { className: "fp-frames", style: {
                         backgroundImage: "url(" + P.src + ")", backgroundSize: (P.cols * 100) + "% " + (P.rows * 100) + "%",
-                        backgroundPositionY: (P.art[i] / (P.rows - 1) * 100).toFixed(3) + "%",
-                        animation: "fpFrames " + (P.cols / 12).toFixed(3) + "s steps(" + P.cols + ", jump-none) infinite, fpPulse 2.4s ease-in-out " + (-0.3 * i).toFixed(1) + "s infinite" } })))));
+                        backgroundPositionY: P.rows > 1 ? (P.art[i] / (P.rows - 1) * 100).toFixed(3) + "%" : "0%", filter: P.glow,
+                        // one still picture (cols 1, e.g. the Necromancer's skull since Dec 11 2026) only pulses
+                        animation: (P.cols > 1 ? "fpFrames " + (P.cols / 12).toFixed(3) + "s steps(" + P.cols + ", jump-none) infinite, " : "") + "fpPulse 2.4s ease-in-out " + (-0.3 * i).toFixed(1) + "s infinite" } })))));
 }
 // the spinner itself, at the ring centre (cx, cy px inside the aura box). The turn-back animations start whenever their
 // piece appears, so every spin animation is pinned to the same clock: after each render and whenever one (re)starts.
@@ -26435,6 +26440,9 @@ const MINION_ICON = {
     Dragon: "sprites/minion-dragon", Decoy: "sprites/minion-decoy", Elephant: "sprites/minion-elephant", Ent: "sprites/minion-ent",
     Firefox: "sprites/minion-firefox", "Fly trap": "sprites/minion-fly-trap", "Gas Pixie": "sprites/minion-gas-pixie", Gas: "sprites/minion-gas-pixie",
     Ghost: "sprites/minion-ghost",
+    // Dec 11 2026 (user: "the real skeleton art"): the artist's skull from the "3 object" set (also the character-select emblem),
+    // for Skeletons raised by cards; the fury burst's Skeletons are the ring skulls (FURY_PIECES), drawn from the same picture
+    Skeleton: "sprites/minion-skeleton",
 };
 const MW_ITEM = 44; // px: one wall slot
 const MW_BAND_OUT = 1.0; // the wall's centre line, in band radii from the ring centre: ON the band, so the aura runs behind it
@@ -26442,7 +26450,7 @@ const MW_BAND_OUT = 1.0; // the wall's centre line, in band radii from the ring 
 // minions; 8 skulls/ice visible at most"). MINION_ON_RING false = the column wall above.
 const MINION_ON_RING = true;
 const FURY_PIECE_MAX = 8;
-const FURY_BADGE = { Skeleton: "sprites/badge-skeleton.webp?v=1", "Ice Shard": "sprites/badge-iceshard.webp?v=1" };
+const FURY_BADGE = { Skeleton: "sprites/badge-skeleton.webp?v=2", "Ice Shard": "sprites/badge-iceshard.webp?v=1" };
 const MINION_FLIP = { Eagle: true }; // icons drawn facing left: mirrored so they face the enemies (user)
 // the 16 ring slots, px from the ring centre (y down): the art team's spots for the Necromancer / Ice Knight (FURY_PIECES),
 // else 8 evenly spaced spots from the top, clockwise, and their 8 gaps
@@ -28687,6 +28695,13 @@ function SlotFrame({ L, empty, children, bare }) {
 // The video file sits beside the page (GitHub Pages repo + artifact files). Bump ?v= when it changes.
 const TRAILER_SRC = "trailer/eldertone_trailer.mp4?v=64";
 const TRAILER_POSTER = "trailer/eldertone_trailer_poster.jpg?v=64";
+// Dec 11 2026 (user): the trailer pop-up also offers the work-in-progress Robobozo cut (Eldertone_trailer_Robobozo_v2.mp4,
+// 720p CRF 27 + afconvert 256k AAC). The song is CC BY 4.0, so its credit is shown under the video as well as in it.
+const TRAILERS = [
+    { key: "main", label: "Trailer", src: TRAILER_SRC, poster: TRAILER_POSTER },
+    { key: "robo", label: "WIP: Robobozo cut", src: "trailer/eldertone_trailer_robobozo_wip.mp4?v=1", poster: "trailer/eldertone_trailer_robobozo_wip_poster.jpg?v=1",
+        note: "Work in progress. Music: \u201cRobobozo\u201d by Kevin MacLeod (incompetech.com), licensed under CC BY 4.0." },
+];
 // ---- Character Selection (Nov 20 2026): the Unity build's "Pick Your Hero" screen ----
 // Opens from "Begin the run". Portraits left, the idle hero in the middle, name / health /
 // gold / bio, the named Fury (heroFuryText — the real rules), and the starting deck.
@@ -28827,6 +28842,8 @@ function TitleScreen({ saved, warn, onPlay, onContinue, onTest }) {
 }
 function TrailerButton({ className, label }) {
     const [open, setOpen] = useState(false);
+    const [which, setWhich] = useState(0);
+    const T = TRAILERS[which] || TRAILERS[0];
     useEffect(() => {
         if (!open)
             return;
@@ -28838,7 +28855,10 @@ function TrailerButton({ className, label }) {
         React.createElement("button", { className: className || "et-btn", style: className ? undefined : { marginLeft: 8, opacity: 0.85 }, title: "Watch the Eldertone trailer", onClick: () => setOpen(true) }, label || "\u{1F3AC} Watch the trailer"),
         open && React.createElement("div", { className: "et-trailer", onClick: () => setOpen(false) },
             React.createElement("div", { className: "et-trailer-box", onClick: (e) => e.stopPropagation() },
-                React.createElement("video", { src: TRAILER_SRC, poster: TRAILER_POSTER, controls: true, autoPlay: true, playsInline: true, preload: "auto" }),
+                React.createElement("div", { className: "et-trailer-pick" }, TRAILERS.map((t, i) =>
+                    React.createElement("button", { key: t.key, className: "et-btn" + (i === which ? " on" : ""), onClick: () => setWhich(i) }, t.label))),
+                React.createElement("video", { key: T.key, src: T.src, poster: T.poster, controls: true, autoPlay: true, playsInline: true, preload: "auto" }),
+                T.note ? React.createElement("div", { className: "et-trailer-note" }, T.note) : null,
                 React.createElement("button", { className: "et-btn et-trailer-close", onClick: () => setOpen(false) }, "Close"))));
 }
 function LoadoutFullScreen({ g, mut }) {
