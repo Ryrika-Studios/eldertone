@@ -26384,7 +26384,7 @@ const HERO_SCALE = { rogue: 1, necromancer: 1, iceknight: 1.1, iceknight_piano: 
 // build_fury_pieces_web.py: one sheet row per piece, one column per frame). cell / pts / r are in Drive source px: cell =
 // the square frame cell, pts = each slot's centre from the ring centre (y down), r = the ring band radius they sit on,
 // which the game maps onto its own ring band (FURY_AURA_R x the 140px pose).
-const FURY_PIECES = {"necromancer":{"src":"sprites/fury-skull.webp?v=1","cols":1,"rows":1,"cell":293,"scale":0.72,"glow":"drop-shadow(0 0 3px rgba(200,110,255,.9))","r":683,"pts":[[0,-679],[484,-484],[680,-7],[490,480],[0,685],[-484,484],[-682,0],[-486,-480],[261,-630],[629,-264],[633,255],[266,632],[-262,633],[-632,262],[-632,-259],[-263,-628]],"art":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"rot":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},"iceknight":{"scale":0.65,"src":"sprites/fury-shards.webp?v=1","cols":12,"rows":8,"cell":567,"r":888,"pts":[[28,-887],[577,-565],[879,-57],[675,626],[18,889],[-660,659],[-893,-33],[-624,-635],[341,-776],[771,-344],[849,302],[370,826],[-340,845],[-850,334],[-816,-360],[-324,-828]],"art":[0,1,2,3,4,5,6,7,0,1,2,3,4,5,6,7],"rot":[0,0,0,0,0,0,0,0,21.9,20.3,23.3,23.0,23.1,23.5,21.7,23.2]}};
+const FURY_PIECES = {"necromancer":{"src":"sprites/fury-skulls.webp?v=1","cols":10,"rows":8,"cell":293,"r":683,"pts":[[0,-679],[484,-484],[680,-7],[490,480],[0,685],[-484,484],[-682,0],[-486,-480],[261,-630],[629,-264],[633,255],[266,632],[-262,633],[-632,262],[-632,-259],[-263,-628]],"art":[0,1,2,3,4,5,6,7,0,1,2,3,4,5,6,7],"rot":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},"iceknight":{"scale":0.65,"src":"sprites/fury-shards.webp?v=1","cols":12,"rows":8,"cell":567,"r":888,"pts":[[28,-887],[577,-565],[879,-57],[675,626],[18,889],[-660,659],[-893,-33],[-624,-635],[341,-776],[771,-344],[849,302],[370,826],[-340,845],[-850,334],[-816,-360],[-324,-828]],"art":[0,1,2,3,4,5,6,7,0,1,2,3,4,5,6,7],"rot":[0,0,0,0,0,0,0,0,21.9,20.3,23.3,23.0,23.1,23.5,21.7,23.2]}};
 // one piece: (x, y) on the spinning ring, turned back by fp-counter so it stays upright
 function FuryPiece({ P, i, k }) {
     const [x, y] = P.pts[i];
@@ -26440,9 +26440,9 @@ const MINION_ICON = {
     Dragon: "sprites/minion-dragon", Decoy: "sprites/minion-decoy", Elephant: "sprites/minion-elephant", Ent: "sprites/minion-ent",
     Firefox: "sprites/minion-firefox", "Fly trap": "sprites/minion-fly-trap", "Gas Pixie": "sprites/minion-gas-pixie", Gas: "sprites/minion-gas-pixie",
     Ghost: "sprites/minion-ghost",
-    // Dec 11 2026 (user: "the real skeleton art"): the artist's skull from the "3 object" set (also the character-select emblem),
-    // for Skeletons raised by cards; the fury burst's Skeletons are the ring skulls (FURY_PIECES), drawn from the same picture
-    Skeleton: "sprites/minion-skeleton",
+    // Dec 11 2026 (user: "match the skulls in the unity game"): Unity's fury skull (Fury Pieces/Skull1 frames 0 + 5), for a
+    // Skeleton on a hero who has no skull ring; on the Necromancer every Skeleton is a ring skull (see isFuryMin)
+    Skeleton: "sprites/minion-skeleton-orb",
 };
 const MW_ITEM = 44; // px: one wall slot
 const MW_BAND_OUT = 1.0; // the wall's centre line, in band radii from the ring centre: ON the band, so the aura runs behind it
@@ -26450,7 +26450,7 @@ const MW_BAND_OUT = 1.0; // the wall's centre line, in band radii from the ring 
 // minions; 8 skulls/ice visible at most"). MINION_ON_RING false = the column wall above.
 const MINION_ON_RING = true;
 const FURY_PIECE_MAX = 8;
-const FURY_BADGE = { Skeleton: "sprites/badge-skeleton.webp?v=2", "Ice Shard": "sprites/badge-iceshard.webp?v=1" };
+const FURY_BADGE = { Skeleton: "sprites/badge-skeleton.webp?v=3", "Ice Shard": "sprites/badge-iceshard.webp?v=1" };
 const MINION_FLIP = { Eagle: true }; // icons drawn facing left: mirrored so they face the enemies (user)
 // the 16 ring slots, px from the ring centre (y down): the art team's spots for the Necromancer / Ice Knight (FURY_PIECES),
 // else 8 evenly spaced spots from the top, clockwise, and their 8 gaps
@@ -28389,7 +28389,9 @@ function HeroFigure({ g, b }) {
     const groups = [];
     // fury minions (burst Skeletons / Ice Shards) ride the aura ring as FuryPieces instead of taking a head
     // (an Ice Shard only ever comes from the fury burst, so one from a save made before the flag existed counts too)
-    const isFuryMin = (m) => m.fury || m.name === "Ice Shard";
+    // Dec 11 2026 (user: "match the unity game"): Unity raises card Skeletons from the same "Skeleton (Fury)" data, so on the
+    // Necromancer they are ring skulls + the skeleton badge too, not a minion head
+    const isFuryMin = (m) => m.fury || m.name === "Ice Shard" || (m.name === "Skeleton" && hid === "necromancer");
     const furyMins = b.minions.filter(isFuryMin);
     for (const m of b.minions) {
         if (isFuryMin(m))
