@@ -28697,14 +28697,13 @@ function SlotFrame({ L, empty, children, bare }) {
 // the new card's letter can go. Go back restores the snapshot mut() took before the pick.
 // ---- Watch the trailer (start menu): plays trailer/eldertone_trailer.mp4 in a pop-up ----
 // The video file sits beside the page (GitHub Pages repo + artifact files). Bump ?v= when it changes.
-const TRAILER_SRC = "trailer/eldertone_trailer.mp4?v=64";
-const TRAILER_POSTER = "trailer/eldertone_trailer_poster.jpg?v=64";
-// Dec 11 2026 (user): the trailer pop-up also offers the work-in-progress Robobozo cut (Eldertone_trailer_Robobozo_v3.mp4 since Dec 13,
-// 720p CRF 27 + afconvert 256k AAC). The song is CC BY 4.0, so its credit is shown under the video as well as in it.
+const TRAILER_SRC = "trailer/eldertone_trailer.mp4?v=65";
+const TRAILER_POSTER = "trailer/eldertone_trailer_poster.jpg?v=65";
+// Dec 13 2026 (user): the Robobozo cut (Eldertone_trailer_Robobozo_v3.mp4, 720p CRF 27 + afconvert 256k AAC) is the only trailer here and is
+// called just "Trailer". The song is CC BY 4.0, so its credit is shown under the video as well as in it.
 const TRAILERS = [
-    { key: "main", label: "Trailer", src: TRAILER_SRC, poster: TRAILER_POSTER },
-    { key: "robo", label: "WIP: Robobozo cut", src: "trailer/eldertone_trailer_robobozo_wip.mp4?v=5", poster: "trailer/eldertone_trailer_robobozo_wip_poster.jpg?v=2",
-        note: "Work in progress. Music: \u201cRobobozo\u201d by Kevin MacLeod (incompetech.com), licensed under CC BY 4.0." },
+    { key: "main", label: "Trailer", src: TRAILER_SRC, poster: TRAILER_POSTER,
+        note: "Music: \u201cRobobozo\u201d by Kevin MacLeod (incompetech.com), licensed under CC BY 4.0." },
 ];
 // ---- Character Selection (Nov 20 2026): the Unity build's "Pick Your Hero" screen ----
 // Opens from "Begin the run". Portraits left, the idle hero in the middle, name / health /
@@ -28859,7 +28858,7 @@ function TrailerButton({ className, label }) {
         React.createElement("button", { className: className || "et-btn", style: className ? undefined : { marginLeft: 8, opacity: 0.85 }, title: "Watch the Eldertone trailer", onClick: () => setOpen(true) }, label || "\u{1F3AC} Watch the trailer"),
         open && React.createElement("div", { className: "et-trailer", onClick: () => setOpen(false) },
             React.createElement("div", { className: "et-trailer-box", onClick: (e) => e.stopPropagation() },
-                React.createElement("div", { className: "et-trailer-pick" }, TRAILERS.map((t, i) =>
+                TRAILERS.length > 1 && React.createElement("div", { className: "et-trailer-pick" }, TRAILERS.map((t, i) =>
                     React.createElement("button", { key: t.key, className: "et-btn" + (i === which ? " on" : ""), onClick: () => setWhich(i) }, t.label))),
                 React.createElement("video", { key: T.key, src: T.src, poster: T.poster, controls: true, autoPlay: true, playsInline: true, preload: "auto" }),
                 T.note ? React.createElement("div", { className: "et-trailer-note" }, T.note) : null,
