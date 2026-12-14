@@ -24213,7 +24213,8 @@ function newGame(opts) {
         v3: opts.classic !== true,
         classicTest: opts.classic === true || undefined,
         heroId: opts.hero || "rogue",
-        heroSkin: (opts.heroSkin && (HERO_SKINS[opts.hero] || []).some((k) => k.id === opts.heroSkin)) ? opts.heroSkin : undefined, // the look (art only)
+        // the look (art only); "instrument" = whichever instrument weapon the rolled hero has (Test Options with a random hero)
+        heroSkin: opts.heroSkin ? ((HERO_SKINS[opts.hero] || []).find((k) => k.id && (k.id === opts.heroSkin || opts.heroSkin === "instrument")) || {}).id : undefined,
         perm: { strength: 0, armored: 0, dodge: 0, poisonBomb: 0, counter: 0, poisonBonus: 0, burnBonus: 0, minions: [] },
         seenEvents: [], egg: 0, lastEnc: null, plan: null, event: null, eventWin: null,
         biomeIdx: 0, node: 1, elites: [], battle: null,
@@ -33137,7 +33138,7 @@ function EldertoneInner() {
             window.__eldertoneTestOpts = (testBiome > 0 || testArena || anySlot || tt.length) ? { biome: testBiome, arena: testArena, arenaMore: testArena ? testArenaMore.filter(Boolean) : [], slots: sl, totems: tt } : null;
     }
     const botCfgRef = useRef({});
-    botCfgRef.current = { maxHp, furyMax, deck: [d1, d2, d3], gameMode: LOCKED_MODE || gameModeSel, hero: heroSel };
+    botCfgRef.current = { maxHp, furyMax, deck: [d1, d2, d3], gameMode: LOCKED_MODE || gameModeSel, hero: heroSel, heroSkin: skinSel[heroSel] || undefined };
     const botStateRef = useRef({ mode: "off", step: false, speed: 350, runs: 0, wins: 0, losses: 0, lastNode: 0, actions: 0, timer: null });
     useEffect(() => {
         if (!botEnabled)
@@ -33149,7 +33150,7 @@ function EldertoneInner() {
             // start / loop new runs automatically
             if (!g) {
                 const cf = botCfgRef.current;
-                const ng = newGame({ maxHp: cf.maxHp, furyMax: cf.furyMax, deck: cf.deck, gameMode: cf.gameMode, hero: cf.hero });
+                const ng = newGame({ maxHp: cf.maxHp, furyMax: cf.furyMax, deck: cf.deck, gameMode: cf.gameMode, hero: cf.hero, heroSkin: cf.heroSkin });
                 logDecision(ng, "run_start", { deck: cf.deck, maxHp: cf.maxHp, furyMax: cf.furyMax, gameMode: ng.gameMode });
                 S.actions = 0;
                 setGame(ng);
@@ -33944,6 +33945,12 @@ function EldertoneInner() {
                 React.createElement("div", { className: "et-field" },
                     React.createElement("label", null, "Hero"),
                     React.createElement("select", { value: heroSel, onChange: (e) => pickHero(e.target.value) }, [...Object.keys(HEROES).map((h) => React.createElement("option", { key: h, value: h }, HEROES[h].name)), React.createElement("option", { key: "random", value: "random" }, "🎲 Random")])),
+                // Weapon (Dec 13 2026, user): the hero's look, same setting as the pills on the character select screen
+                React.createElement("div", { className: "et-field" },
+                    React.createElement("label", null, "Weapon"),
+                    React.createElement("select", { value: skinSel[heroSel] || "", "aria-label": "Weapon", onChange: (e) => { const id = e.target.value || null; setSkinSel((m) => ({ ...m, [heroSel]: id })); } },
+                        (heroSel === "random" ? [{ id: null, name: "Classic" }, { id: "instrument", name: "Instrument (guitar or piano)" }] : HERO_SKINS[heroSel] || [{ id: null, name: "Classic" }])
+                            .map((l) => React.createElement("option", { key: l.id || "classic", value: l.id || "" }, l.name + (l.id === "piano" ? " (piano)" : ""))))),
                 React.createElement("div", { className: "et-note", style: { fontSize: 11.5, margin: "2px 0 6px" } }, heroSelDef.furyDesc),
                 React.createElement("div", { className: "et-note", style: { fontSize: 11.5, margin: "2px 0 6px" } }, "Chords are FOUND at Level 1\u20133 (deeper biomes find higher levels) and are never upgraded."),
                 React.createElement("div", { className: "et-field" },
