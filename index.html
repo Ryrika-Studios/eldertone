@@ -17,10 +17,10 @@
     var phone = window.matchMedia("(orientation:landscape) and (max-height:520px)");
     var desk = window.matchMedia("(min-width:900px) and (min-height:521px)");
     var key = "", lastBattle = null, val = 1, timer = 0, shown = "", shownBattle = null, barKey = "", barVal = 1;
-    // natural height of a desktop battle page (fixed by the CSS: stage 370 / 420 px): every fight is the same
+    // natural height of a desktop battle page (fixed by the CSS: stage 370 px + the fingering row): every fight is the same
     function runZoom() {
       if (!desk.matches) return 1;
-      return Math.max(0.55, Math.min(1, Math.floor((window.innerHeight - 2) / (window.innerHeight > 880 ? 882 : 804) * 1000) / 1000));
+      return Math.max(0.55, Math.min(1, Math.floor((window.innerHeight - 2) / (window.innerHeight > 890 ? 888 : 860) * 1000) / 1000));
     }
     function apply() {
       var root = document.getElementById("root"), page = root && root.querySelector(".et-root");
@@ -25221,10 +25221,9 @@ html body .et-storesecs .cf.v3card,html body .et-storesecs .v3cell{width:150px}
 @media (min-width:900px) and (min-height:521px){
 html body .et-root{padding-bottom:16px;min-height:calc((100vh - 1px) / var(--etz,1))}
 html body .et-root.et-battle{padding-bottom:8px}
-html body .et-scene-inner{min-height:0;height:420px;zoom:var(--etstage,1)}
+html body .et-scene-inner{min-height:0;height:370px;zoom:var(--etstage,1)}
 }
 @media (min-width:900px) and (min-height:521px) and (max-height:880px){
-html body .et-scene-inner{height:370px}
 html body .et-battle .et-log{height:64px}
 }
 /* head script: a screen that is too tall shrinks below the top bar; the bar itself keeps its size */
@@ -25248,9 +25247,9 @@ html body .et-battle > .et-topbar{position:relative;z-index:7;margin-bottom:-27p
 html body .et-battle .et-turnline{top:31px;left:182px;right:auto;text-align:left}
 html body .et-battle .et-battlehud .et-log{top:51px;left:178px;transform:none;width:220px;height:46px}
 html body .et-battle .et-battlehud,html body .et-battle .et-scene{max-width:none}
-html body .et-scene-inner{min-height:0;margin-top:0;padding-top:34px;padding-bottom:4px;padding-right:146px;zoom:calc(.71 * var(--etstage,1))}
-html body .et-endturn{width:62px;height:62px;right:16px;top:136px}
-html body .et-scene .et-chords.v3slots{grid-template-columns:repeat(7,1fr);gap:4px;margin:2px auto 3px;width:calc(100% - 8px);max-width:calc(220vh + 40px)}
+html body .et-scene-inner{min-height:0;margin-top:0;padding-top:34px;padding-bottom:4px;padding-right:calc(102px / (.71 * var(--etstage,1)));zoom:calc(.71 * var(--etstage,1))}
+html body .et-endturn{width:112px;height:32px;right:8px;top:64px;padding:0 2px 0 22px;border-width:2px}html body .et-endturn>span{font-size:11px}html body .et-fingering{width:43%;left:29.1%}
+html body .et-scene .et-chords.v3slots{grid-template-columns:repeat(7,1fr);gap:4px;margin:6.7% auto 3px;width:calc(100% - 8px);max-width:calc(220vh + 40px)}
 html body .et-scene .et-chords.v3slots .et-slot{grid-column:auto}
 html body .et-root h2.et-title{font-size:18px;margin:0 0 4px}
 html body .et-root > .et-note{margin:2px auto 4px}
@@ -25563,7 +25562,8 @@ html body .et-encmeet .et-esprite.et-eanim{font-size:140px}
 .et-scene .et-chords .cf{width:auto;min-width:0}
 .et-scene .et-chords.v2slots{gap:6px;margin-top:10px}
 /* V3 battle row: real card frames need room, so four across and two rows deep */
-.et-scene .et-chords.v3slots{grid-template-columns:repeat(7,1fr);gap:5px;margin:8px 8px 10px}
+.et-scene .et-chords.v3slots{grid-template-columns:repeat(7,1fr);gap:5px;margin:64px 8px 10px}
+.et-fingering{position:absolute;left:25.6%;bottom:calc(100% + 11px);width:50%;z-index:51;pointer-events:none;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))}.et-fingering text{font:700 7.6px system-ui,sans-serif}.et-fingering text[font-size]{font-size:6px}
 .et-scene .et-chords.v3slots .cf{width:100%}
 .et-scene .et-chords.v3slots .et-slot{background:none;border:0;box-shadow:none;padding:0;min-height:0;aspect-ratio:846/1180}
 .et-scene .et-chords.v3slots .et-slot::before{display:none}
@@ -25571,7 +25571,7 @@ html body .et-encmeet .et-esprite.et-eanim{font-size:140px}
 .et-slot.v3empty{width:186px;aspect-ratio:846/1180;border:2px dashed rgba(255,255,255,.16);border-radius:12px;background:rgba(10,14,18,.25);min-height:0;padding:0;box-shadow:none}
 .et-slot.v3empty::before{display:none}
 .et-grid .cf.v3card,.et-slotgrid .cf.v3card{width:186px}
-@media (max-width:700px){.et-scene .et-chords.v3slots{grid-template-columns:repeat(4,1fr)}}
+@media (max-width:700px){.et-scene .et-chords.v3slots{grid-template-columns:repeat(4,1fr);row-gap:60px}.et-fingering{width:60%;left:20.6%;bottom:calc(100% + 8px)}}
 .et-slot{position:relative;min-width:0;min-height:150px;padding:9px 6px 7px;border-radius:9px;border:4px solid transparent;background:repeating-linear-gradient(91deg,rgba(0,0,0,.13) 0 2px,transparent 2px 9px,rgba(255,220,170,.05) 9px 10px,transparent 10px 17px) padding-box,linear-gradient(180deg,#80532e,#5e3b21 55%,#482c18) padding-box,linear-gradient(150deg,#f1f4f7,#8e98a2 28%,#dde2e8 48%,#646c75 70%,#c4cad1) border-box;box-shadow:0 3px 9px rgba(0,0,0,.55),inset 0 0 16px rgba(0,0,0,.6)}
 .et-slot::before{content:'';position:absolute;inset:3px;pointer-events:none;background:radial-gradient(circle at 35% 35%,#f4f6f8,#7c848d 60%,#3c4248) 0 0/6px 6px no-repeat,radial-gradient(circle at 35% 35%,#f4f6f8,#7c848d 60%,#3c4248) 100% 0/6px 6px no-repeat,radial-gradient(circle at 35% 35%,#f4f6f8,#7c848d 60%,#3c4248) 0 100%/6px 6px no-repeat,radial-gradient(circle at 35% 35%,#f4f6f8,#7c848d 60%,#3c4248) 100% 100%/6px 6px no-repeat}
 .et-slot.empty{box-shadow:0 3px 9px rgba(0,0,0,.55),inset 0 0 26px rgba(0,0,0,.8)}
@@ -25663,7 +25663,8 @@ html body .et-encmeet .et-esprite.et-eanim{font-size:140px}
 .et-totemroot>*{position:relative}
 .et-scene .et-chords{position:relative;z-index:1}
 .et-scene-inner{position:relative;z-index:2}
-.et-scene .et-endturn{z-index:3}
+.et-scene .et-endturn{z-index:1}
+.et-scene-inner,.et-foes{pointer-events:none}.et-scene-inner .et-hero,.et-scene-inner .et-foe,.et-scene-inner .et-vinearm{pointer-events:auto}
 .cf .cf-tip{display:none;position:absolute;left:calc(100% + 8px);top:0;width:215px;background:rgba(30,22,13,.96);color:#e8dfc8;border:1px solid #8a744c;border-radius:8px;padding:8px 10px;font-size:11.5px;line-height:1.45;z-index:40;pointer-events:auto;text-align:left;box-shadow:0 6px 16px rgba(0,0,0,.45);max-height:min(46vh,330px);overflow-y:auto;overscroll-behavior:contain}
 .cf .cf-tip.flip{left:auto;right:calc(100% + 8px)}
 .cf:hover .cf-tip,.cf:focus-within .cf-tip{display:block}
@@ -25810,7 +25811,7 @@ html body .et-encmeet .et-esprite.et-eanim{font-size:140px}
    (bigger enemies higher); now its feet are the column's bottom edge, and the enemy row is lifted onto the hero's feet line */
 .et-foe .et-espwrap{vertical-align:bottom}
 .et-foes{padding-bottom:36px} /* hero feet sit 36px above his column bottom (hp row + orb), enemy feet sit on name + hp */
-.et-scene-inner{position:relative;margin-top:14px;display:flex;align-items:flex-end;justify-content:space-between;gap:10px;padding:12px 114px 10px 18px;min-height:420px}
+.et-scene-inner{position:relative;margin-top:14px;display:flex;align-items:flex-end;justify-content:space-between;gap:10px;padding:12px 124px 10px 18px;min-height:420px}
 .et-foes{display:flex;align-items:flex-end;justify-content:flex-end;gap:8px;flex-wrap:wrap;flex:1}
 .et-foe{width:112px;text-align:center;cursor:pointer}
 .et-foe .et-esprite{font-size:50px;line-height:1.1;filter:drop-shadow(0 6px 6px rgba(0,0,0,.35));transition:filter .15s}
@@ -25881,12 +25882,12 @@ html body .et-foe.sized.et-dying{max-width:max(calc(104 * var(--u)),calc(var(--h
 .et-foe.tgt .et-foename{color:#ffd76a}
 .et-foename{font-family:'Cormorant SC',serif;font-size:12.5px;color:#f7ecd8;text-shadow:0 1px 3px rgba(0,0,0,.8);margin-top:1px;line-height:1.1}
 .et-scene .et-fury-label{color:#f7ecd8;text-shadow:0 1px 2px rgba(0,0,0,.7)}
-.et-endturn{position:absolute;right:20px;top:min(56%,330px);width:74px;height:74px;transform:rotate(45deg);background:linear-gradient(135deg,#8a97b8,#46516f);border:3px solid #cdd6ea;border-radius:14px;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.5);transition:filter .15s;z-index:3}
+.et-endturn{position:absolute;right:14px;top:150px;width:150px;height:44px;padding:0 3px 0 34px;background:linear-gradient(180deg,#8a97b8,#46516f);border:3px solid #cdd6ea;border-radius:9px;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.5);transition:filter .15s}
 .et-endturn:hover{filter:brightness(1.12)}
 .et-endturn.off{opacity:.45;cursor:default}
-.et-endturn>span{transform:rotate(-45deg);color:#f2f5ff;font-family:'Cormorant SC',serif;font-weight:700;font-size:12px;text-align:center;line-height:1.15}
+.et-endturn>span{color:#f2f5ff;font-family:'Cormorant SC',serif;font-weight:700;font-size:13px;white-space:nowrap}
 .et-minicount{position:absolute;right:-7px;bottom:-5px;background:#1c3a2b;border:1.5px solid #5ee8a4;border-radius:9px;font-size:10.5px;font-weight:700;color:#c8f5dd;padding:0 4px;line-height:1.4}
-@media (max-width:640px){.et-scene-inner{padding-right:18px}.et-endturn{top:auto;bottom:14px;right:12px;width:60px;height:60px}}
+@media (max-width:640px){.et-scene-inner{padding-right:18px}.et-endturn{top:14px;right:12px;width:124px;height:40px;padding-left:0}}
 @media (max-width:520px){.et-enemy{width:46%}.et-chord{width:47%}.et-h1{font-size:34px}}
 `;
 // ============================== BATTLEFIELD FIGURES (UI spec, July 2026) ==============================
@@ -28700,6 +28701,33 @@ const SLOT_ORBS = {"A":"data:image/webp;base64,UklGRpYMAABXRUJQVlA4WAoAAAAwAAAAb
 const SLOT_COLORS = {A:"#0a84ff",B:"#e6f000",C:"#00d8c6",D:"#f2142e",E:"#d862ff",F:"#ff7300",G:"#00e01c"};
 // Out-of-battle slot frame (Chords overlay + upgrade screen): same A-G frame + letter orb as
 // the V2 battle row, sized around full-width cards. Non A-G slots render their children bare.
+// GUITAR FINGERINGS over the battle cards (Dec 19 2026, user: "find fingering for major guitar chords, put them over the cards A-G; make sure they do
+// not overlap with the health bars"): the standard major shapes, low E string first. f = fret (x muted, 0 open), n = finger (1 index ... 4 little),
+// barre = the strings finger 1 lies across, at = the first fret drawn. The row they stand in is the margin above .et-chords.v3slots.
+const CHORD_SHAPES = {
+    A: { f: "x02220", n: "  123 " }, B: { f: "x24442", n: " 1234 ", barre: [1, 5], at: 2 }, C: { f: "x32010", n: " 32 1 " }, D: { f: "xx0232", n: "   132" },
+    E: { f: "022100", n: " 231  " }, F: { f: "133211", n: "1342  ", barre: [0, 5] }, G: { f: "320003", n: "21   3" }
+};
+function ChordFingering({ L }) {
+    const S = CHORD_SHAPES[L], e = React.createElement, X = (i) => 11 + i * 9, at = S.at || 1, Y = (fr) => 12 + (fr - at) * 13.5 + 6.75, ink = "#23180f", out = [];
+    for (let k = 0; k < 4; k++)
+        out.push(e("line", { key: "f" + k, x1: 11, x2: 56, y1: 12 + k * 13.5, y2: 12 + k * 13.5, stroke: ink, strokeWidth: k === 0 && at === 1 ? 2.6 : 0.9, strokeLinecap: "square" }));
+    for (let i = 0; i < 6; i++)
+        out.push(e("line", { key: "s" + i, x1: X(i), x2: X(i), y1: 12, y2: 52.5, stroke: ink, strokeWidth: 0.9 }));
+    if (S.barre)
+        out.push(e("line", { key: "b", x1: X(S.barre[0]), x2: X(S.barre[1]), y1: Y(at), y2: Y(at), stroke: "#14683a", strokeWidth: 8.6, strokeLinecap: "round" }));
+    S.f.split("").forEach((f, i) => {
+        if (f === "x")
+            out.push(e("path", { key: "m" + i, d: "M" + (X(i) - 2.3) + " 3.7l4.6 4.6m0-4.6l-4.6 4.6", stroke: "#8c2f1c", strokeWidth: 1.5, strokeLinecap: "round" }));
+        else if (f === "0")
+            out.push(e("circle", { key: "m" + i, cx: X(i), cy: 6, r: 2.4, fill: "none", stroke: ink, strokeWidth: 1.2 }));
+        else if (S.n[i] !== " ")
+            out.push(e("circle", { key: "d" + i, cx: X(i), cy: Y(+f), r: 4.3, fill: "#14683a" }), e("text", { key: "n" + i, x: X(i), y: Y(+f) + 2.75, textAnchor: "middle", fill: "#fff" }, S.n[i]));
+    });
+    if (at > 1)
+        out.push(e("text", { key: "at", x: 3.2, y: Y(at) + 2.3, textAnchor: "middle", fill: ink, fontSize: 6 }, at + "fr"));
+    return e("svg", { className: "et-fingering", viewBox: "-3 0 65 56", role: "img", "aria-label": L + " major guitar chord: " + S.f }, e("rect", { x: -2.25, y: 0.75, width: 63.5, height: 54.5, rx: 4, fill: "#f3ead6", stroke: "#4a3420", strokeWidth: 1.5 }), out);
+}
 function SlotFrame({ L, empty, children, bare }) {
     if (bare)   // V3: every card draws its own frame
         return empty ? React.createElement("div", { className: "et-slot v3empty" }) : React.createElement(React.Fragment, null, children);
@@ -34766,6 +34794,8 @@ function EldertoneInner() {
                         : r + (prog || ""));
                     const needsMinion = JSON.stringify(c.stages).includes('"req_minion"') && b.minions.length === 0;
                     let footer = playable && !needsMinion ? effDamagePreview(b, g, c, stageIdx) : null;
+                    if (footer && /\(fury!\)/.test(footer)) // the burning card's 2x says it (user, Dec 19 2026)
+                        footer = null;
                     if (single && !ready)
                         footer = "needs full charge";
                     if (needsMinion)
@@ -34782,7 +34812,7 @@ function EldertoneInner() {
                 if (!itemMode(g)) return b.chords.map(renderChord);
                 // V2: seven fixed slot frames A-G, each tinted its letter colour with the letter orb over it
                 const cells = "ABCDEFG".split("").map((L, li) => React.createElement("div", { key: "slot" + L, className: "et-slot" + (b.chords.some((c) => c.slot === L) ? "" : " empty"), style: { gridColumn: li + 1 } },
-                    b.chords.map((c, i) => c.slot === L ? renderChord(c, i) : null)));
+                    b.chords.map((c, i) => c.slot === L ? renderChord(c, i) : null), b.chords.some((c) => c.slot === L) ? React.createElement(ChordFingering, { key: "fing", L }) : null));
                 return cells.concat(b.chords.map((c, i) => "ABCDEFG".includes(c.slot) ? null : renderChord(c, i)));
                 })()))));
     }
