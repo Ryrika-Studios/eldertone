@@ -22346,7 +22346,7 @@ function shurikenStrike(b, g) {
     const pd = b.__hitDelay || 0, at = showBanner(b, "shuriken", shurikenBannerText(b, g, vp));
     const hitAt = Math.max(pd, at + SHURIKEN_HIT_MS - Date.now());
     alive(b).forEach((e) => { (e.hpHold = (e.hpHold || []).filter((x) => x.until > Date.now())).push({ hp: e.hp, shield: e.shield, until: Date.now() + hitAt }); });
-    b.hero.animEv = { seq: ((b.hero.animEv && b.hero.animEv.seq) || 0) + 1, k: "attack", slow: SHURIKEN_SLOW, d: Math.max(0, hitAt - SHURIKEN_FLY - HERO_STRIKE_MS.rogue * SHURIKEN_SLOW) }; // the Rogue's throw
+    b.hero.animEv = { seq: ((b.hero.animEv && b.hero.animEv.seq) || 0) + 1, k: "attack", slow: SHURIKEN_SLOW, d: Math.max(0, hitAt - SHURIKEN_FLY - (HERO_BOLT[heroAnimKey(g)] ? HERO_BOLT[heroAnimKey(g)].at : HERO_STRIKE_MS[heroAnimKey(g)] || 220) * SHURIKEN_SLOW) }; // the Rogue's throw
     b.__hitDelay = hitAt;
     alive(b).forEach((e) => {
         if (b.over)
@@ -24213,8 +24213,8 @@ function newGame(opts) {
         v3: opts.classic !== true,
         classicTest: opts.classic === true || undefined,
         heroId: opts.hero || "rogue",
-        // the look (art only); "instrument" = whichever instrument weapon the rolled hero has (Test Options with a random hero)
-        heroSkin: opts.heroSkin ? ((HERO_SKINS[opts.hero] || []).find((k) => k.id && (k.id === opts.heroSkin || opts.heroSkin === "instrument")) || {}).id : undefined,
+        // the look (art only); a random hero gets the picked look when the rolled hero has it (every hero has a "guitar" and a "piano")
+        heroSkin: opts.heroSkin ? ((HERO_SKINS[opts.hero] || []).find((k) => k.id && k.id === opts.heroSkin) || {}).id : undefined,
         perm: { strength: 0, armored: 0, dodge: 0, poisonBomb: 0, counter: 0, poisonBonus: 0, burnBonus: 0, minions: [] },
         seenEvents: [], egg: 0, lastEnc: null, plan: null, event: null, eventWin: null,
         biomeIdx: 0, node: 1, elites: [], battle: null,
@@ -25060,7 +25060,7 @@ const CSS = `
 .et-cs-coin{display:inline-block;width:.85em;height:.85em;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ffe58a,#d9a21f 60%,#9a6a0e);border:2px solid #6e4a08;vertical-align:-2px;margin-right:5px}
 .et-cs-shadow{position:absolute;bottom:12%;left:50%;width:46%;height:22px;transform:translateX(-50%);background:radial-gradient(ellipse at center,rgba(0,0,0,.55),rgba(0,0,0,0) 70%);pointer-events:none}
 .et-cs-q{font-size:min(200px,30vh);font-family:'Cormorant SC',serif;color:rgba(233,168,58,.75);text-shadow:0 6px 14px rgba(0,0,0,.6)}
-.et-cs-looks{position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);display:flex;gap:8px;z-index:3;white-space:nowrap}.et-cs-look{font:600 13px 'Alegreya Sans',sans-serif;color:#f6e8c8;background:rgba(20,28,40,.78);border:2px solid rgba(250,190,94,.35);border-radius:14px;padding:4px 12px;cursor:pointer}.et-cs-look:hover{border-color:rgba(250,190,94,.8)}.et-cs-look.on{background:#1d4f86;border-color:#fabe5e;color:#fff;box-shadow:0 0 8px rgba(250,190,94,.55)}.et-cs-arrow{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:64px;border:0;background:none;cursor:pointer;color:#c9c2b4;font-size:54px;line-height:64px;padding:0;text-shadow:0 2px 6px rgba(0,0,0,.6)}
+.et-cs-looks{position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;width:max-content;max-width:100%;gap:6px 8px;z-index:3;white-space:nowrap}.et-cs-look{font:600 13px 'Alegreya Sans',sans-serif;color:#f6e8c8;background:rgba(20,28,40,.78);border:2px solid rgba(250,190,94,.35);border-radius:14px;padding:4px 12px;cursor:pointer}.et-cs-look:hover{border-color:rgba(250,190,94,.8)}.et-cs-look.on{background:#1d4f86;border-color:#fabe5e;color:#fff;box-shadow:0 0 8px rgba(250,190,94,.55)}@media (orientation:portrait) and (max-width:600px){.et-cs-looks{gap:5px;max-width:calc(100vw - 8px)}.et-cs-look{font-size:11px;padding:3px 7px}}.et-cs-arrow{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:64px;border:0;background:none;cursor:pointer;color:#c9c2b4;font-size:54px;line-height:64px;padding:0;text-shadow:0 2px 6px rgba(0,0,0,.6)}
 .et-cs-arrow:hover{color:#f0c24a}
 .et-cs-arrow.l{left:0}.et-cs-arrow.r{right:0}
 .et-cs-info{display:flex;flex-direction:column;gap:14px;align-self:center}
@@ -26274,7 +26274,7 @@ ATTACK_FX["Sled Catapult"] = { attack: { kind: "sled", hitAt: 1950 }, boom: { ki
 //                  else 45% of it) or its kit FX's impact; input waits until the phase has played out (b.__busyUntil);
 //   volleys     -> the k-th projectile of one enemy's turn launches VOLLEY_GAP ms after the previous one, VOLLEY_DY sheet px
 //                  higher/lower, while the attack animation holds its launch frame; melee multi-hits land 200 ms apart.
-const HERO_STRIKE_MS = { rogue: 220, necromancer: 700, iceknight: 630, iceknight_piano: 950, rogue_guitar: 550, necromancer_guitar: 900 }; // looks: the bolt leaves at HERO_BOLT.at, flies 300
+const HERO_STRIKE_MS = { rogue: 220, necromancer: 700, iceknight: 630, iceknight_piano: 950, rogue_guitar: 550, necromancer_guitar: 900, iceknight_guitar: 900, necromancer_piano: 900, rogue_piano: 950, rogue_daggers: 400 }; // looks: the bolt leaves at HERO_BOLT.at, flies 300
 const ENEMY_STRIKE_MS = {"Sunguard Knight": 900, "Lich King": 1100, "Gryphon": 396, "Baby Gryphon": 429, "Butterfly": 330, "Siren": 858, "Dragon": 1320, "Dragon|bite": 430, "Dragon|attackfly": 1254, "Dragon|attack": 1320,"Skeleton Warrior":429,"Skeleton Archer":627,"Ice Hedgehog":660,"Red Wand Fairy":462,"Blue Wand Fairy":462,"Yellow Wand Fairy":462,"Snake":560,"Troll":490,"Snow Golem":700,"Yeti":1120,"Fireworks Vendor":600,"Assassin":231,"Bruiser":396,"Gnome Village":528,"Gray Gnome":330,"Red Gnome":330,"Yellow Gnome":561,"Lizard Rider":825,"Snail":429,"Troll Hoard":462,"Troll King":396,"Vineman":429,"Golem":900,"Growing Mass":850,"Ice Troll Axeman":800,"Mushroom":1600,"Fire Imp":390,"Ice Troll Chieftain":850,"Ice Wraith":450,"Salamander":700,"Magpie":700,"Icy Shell":800,"Dire Wolf":700,"Phoenix":760,"Phoenix|fire":830,"Dwarf Queen":700,"Chimera Lion":450,"Chimera Goat":1250,"Chimera Snake":500,"Blimp|boom":1300};
 // RSTAR909 ENEMIES (Dec 5 2026, user: "update the github for any missing enemies"): the Centaur, the Grub + Grub Group, the Zombie
 // (stage 1 + idle2..4 / attack2..4 / hurt2..4 once its arm, leg, head are gone) and the Zombie Arm / Leg / Head, from the same frames
@@ -26363,8 +26363,17 @@ HERO_ANIM.iceknight_piano = {"cw": 430, "ch": 256, "cols": 18, "rows": 5, "body"
 HERO_ANIM.rogue_guitar = {"cw": 220, "ch": 232, "cols": 30, "rows": 3, "body": [5, 7, 174, 220], "a": {"idle": [0, 48, 50], "attack": [48, 16, 50], "hurt": [64, 18, 50]}, "src": "sprites/rogue-guitar.webp?v=2"};
 // Dec 13 2026 (user): the Necromancer's "Update 4" art - both hands on the scythe, longer swing; trailer_build/deliver_dec13/web_necro_guitar.py
 HERO_ANIM.necromancer_guitar = {"cw": 327, "ch": 249, "cols": 22, "rows": 4, "body": [6, 17, 200, 220], "a": {"idle": [0, 48, 50], "attack": [48, 22, 50], "hurt": [70, 18, 50]}, "src": "sprites/necromancer-guitar.webp?v=2"};
-const HERO_BOLT = { iceknight_piano: {"src": "sprites/fx-ik-piano-bolt.webp?v=1", "cw": 264, "ch": 268, "n": 25, "loop": 12, "impact": 13, "ms": 50, "impactMs": 100, "res": 1, "anchor": [131.9, 115.7], "from": [369.9, 192.5], "at": 650, "fly": 300} , rogue_guitar: {"src": "sprites/fx-rogue-guitar-bolt.webp?v=1", "cw": 242, "ch": 235, "n": 25, "loop": 12, "impact": 13, "ms": 50, "impactMs": 100, "res": 1, "anchor": [125.0, 102.2], "from": [159.7, 71.8], "at": 250, "fly": 300}, necromancer_guitar: {"src": "sprites/fx-necro-guitar-bolt.webp?v=1", "cw": 239, "ch": 249, "n": 25, "loop": 12, "impact": 13, "ms": 50, "impactMs": 100, "res": 0.667, "anchor": [122.1, 102.2], "from": [263.4, 200.8], "at": 600, "fly": 300} };
-const HERO_SKINS = { rogue: [{ id: null, name: "Classic" }, { id: "guitar", name: "Guitar Crossbow" }], necromancer: [{ id: null, name: "Classic" }, { id: "guitar", name: "Guitar Scythe" }], iceknight: [{ id: null, name: "Ice Lance" }, { id: "piano", name: "Keyboard Broadsword" }] };
+// Dec 19 2026 (user): four more looks - Ice Knight Guitar Axe, Necromancer Keyboard Staff, Rogue Keyboard Flail, Rogue Two Daggers (no bolt: she
+// cuts with the normal slash); trailer_build/deliver_dec19/web_looks.py. Bolts draw 2x the art (res 1), bursts play at half speed (impactMs 100).
+HERO_ANIM.iceknight_guitar = {"cw": 419, "ch": 252, "cols": 22, "rows": 5, "body": [101, 27, 167, 220], "a": {"idle": [0, 48, 50], "attack": [48, 24, 50], "hurt": [72, 18, 50]}, "src": "sprites/iceknight-guitar.webp?v=1"};
+HERO_ANIM.necromancer_piano = {"cw": 295, "ch": 239, "cols": 22, "rows": 4, "body": [20, 14, 184, 220], "a": {"idle": [0, 48, 50], "attack": [48, 22, 50], "hurt": [70, 18, 50]}, "src": "sprites/necromancer-piano.webp?v=1"};
+HERO_ANIM.rogue_piano = {"cw": 288, "ch": 245, "cols": 22, "rows": 4, "body": [9, 20, 199, 220], "a": {"idle": [0, 48, 50], "attack": [48, 22, 50], "hurt": [70, 18, 50]}, "src": "sprites/rogue-piano.webp?v=1"};
+HERO_ANIM.rogue_daggers = {"cw": 242, "ch": 232, "cols": 22, "rows": 4, "body": [5, 8, 171, 220], "a": {"idle": [0, 48, 50], "attack": [48, 22, 50], "hurt": [70, 18, 50]}, "src": "sprites/rogue-daggers.webp?v=1"};
+const HERO_BOLT = { iceknight_guitar: {"src": "sprites/fx-ik-guitar-bolt.webp?v=1", "cw": 246, "ch": 260, "n": 25, "loop": 12, "impact": 13, "ms": 50, "impactMs": 100, "res": 1, "anchor": [122.8, 107.1], "from": [359.8, 178.8], "at": 600, "fly": 300},
+    necromancer_piano: {"src": "sprites/fx-necro-piano-bolt.webp?v=1", "cw": 235, "ch": 245, "n": 25, "loop": 12, "impact": 13, "ms": 50, "impactMs": 100, "res": 1, "anchor": [120.0, 100.5], "from": [231.4, 121.8], "at": 600, "fly": 300},
+    rogue_piano: {"src": "sprites/fx-rogue-piano-bolt.webp?v=1", "cw": 247, "ch": 235, "n": 25, "loop": 12, "impact": 13, "ms": 50, "impactMs": 100, "res": 1, "anchor": [130.0, 102.4], "from": [241.3, 104.7], "at": 650, "fly": 300},
+    iceknight_piano: {"src": "sprites/fx-ik-piano-bolt.webp?v=1", "cw": 264, "ch": 268, "n": 25, "loop": 12, "impact": 13, "ms": 50, "impactMs": 100, "res": 1, "anchor": [131.9, 115.7], "from": [369.9, 192.5], "at": 650, "fly": 300} , rogue_guitar: {"src": "sprites/fx-rogue-guitar-bolt.webp?v=1", "cw": 242, "ch": 235, "n": 25, "loop": 12, "impact": 13, "ms": 50, "impactMs": 100, "res": 1, "anchor": [125.0, 102.2], "from": [159.7, 71.8], "at": 250, "fly": 300}, necromancer_guitar: {"src": "sprites/fx-necro-guitar-bolt.webp?v=1", "cw": 239, "ch": 249, "n": 25, "loop": 12, "impact": 13, "ms": 50, "impactMs": 100, "res": 0.667, "anchor": [122.1, 102.2], "from": [263.4, 200.8], "at": 600, "fly": 300} };
+const HERO_SKINS = { rogue: [{ id: null, name: "Classic" }, { id: "guitar", name: "Guitar Crossbow" }, { id: "piano", name: "Keyboard Flail" }, { id: "daggers", name: "Two Daggers" }], necromancer: [{ id: null, name: "Classic" }, { id: "guitar", name: "Guitar Scythe" }, { id: "piano", name: "Keyboard Staff" }], iceknight: [{ id: null, name: "Ice Lance" }, { id: "guitar", name: "Guitar Axe" }, { id: "piano", name: "Keyboard Broadsword" }] };
 function heroAnimKey(g) { const h = (g && g.heroId) || "rogue", k = g && g.heroSkin ? h + "_" + g.heroSkin : h; return HERO_ANIM[k] ? k : h; }
 const HERO_ANIM_FEET = 0.85; // feet line as a fraction of the 200px hero box
 const HERO_ANIM_BOTTOM = 30; // px: .et-heroanim's bottom offset inside .et-hero-imgwrap = where the animated feet stand (FirewallRing)
@@ -26377,7 +26386,7 @@ const FURY_AURA_R = 0.785;
 const HERO_DRAW_H_ANIM = 140; // px: the animated hero's idle pose height (.et-heroanim font-size)
 // heroes' heights relative to the Rogue (user, Nov 13 2026: "the ice knight 1.1x the rogue; the necromancer the same as the rogue").
 // Every pose box is 140px tall, but the Knight crouches behind his lance, so he read SHORTER than the Rogue.
-const HERO_SCALE = { rogue: 1, necromancer: 1, iceknight: 1.1, iceknight_piano: 1.1, rogue_guitar: 1, necromancer_guitar: 1 };
+const HERO_SCALE = { rogue: 1, necromancer: 1, iceknight: 1.1, iceknight_piano: 1.1, iceknight_guitar: 1.1, rogue_guitar: 1, necromancer_guitar: 1 };
 // FURY PIECES (Nov 11 2026, user: "add this system to the html" = the Unity fury pieces). Each living fury minion (the
 // Necromancer's burst Skeleton, the Ice Knight's Ice Shard — m.fury) shows as one skull / shard on the hero's aura ring,
 // max 16 (user, same day): 1-8 at the art team's spots (1 at the top, then clockwise), then 9-16 in the gaps between them
@@ -33949,7 +33958,7 @@ function EldertoneInner() {
                 React.createElement("div", { className: "et-field" },
                     React.createElement("label", null, "Weapon"),
                     React.createElement("select", { value: skinSel[heroSel] || "", "aria-label": "Weapon", onChange: (e) => { const id = e.target.value || null; setSkinSel((m) => ({ ...m, [heroSel]: id })); } },
-                        (heroSel === "random" ? [{ id: null, name: "Classic" }, { id: "instrument", name: "Instrument (guitar or piano)" }] : HERO_SKINS[heroSel] || [{ id: null, name: "Classic" }])
+                        (heroSel === "random" ? [{ id: null, name: "Classic" }, { id: "guitar", name: "Guitar" }, { id: "piano", name: "Keyboard" }] : HERO_SKINS[heroSel] || [{ id: null, name: "Classic" }])
                             .map((l) => React.createElement("option", { key: l.id || "classic", value: l.id || "" }, l.name + (l.id === "piano" ? " (piano)" : ""))))),
                 React.createElement("div", { className: "et-note", style: { fontSize: 11.5, margin: "2px 0 6px" } }, heroSelDef.furyDesc),
                 React.createElement("div", { className: "et-note", style: { fontSize: 11.5, margin: "2px 0 6px" } }, "Chords are FOUND at Level 1\u20133 (deeper biomes find higher levels) and are never upgraded."),
