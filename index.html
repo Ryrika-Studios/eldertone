@@ -25042,7 +25042,7 @@ function makeStore(g, variant) {
 const LOCKED_MODE = "totems"; // totem build only (relic machinery dormant)
 // ============================== UI ==============================
 const CSS = `
-@import url('https://fonts.googleapis.com/css2?family=Cormorant+SC:wght@500;600;700&family=Alegreya:ital,wght@0,400;0,500;0,700;1,400&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+SC:wght@500;600;700&family=Alegreya:ital,wght@0,400;0,500;0,700;0,900;1,400&display=swap');
 .et-badge.temp{outline:1px dashed rgba(255,255,255,.7);outline-offset:-2px;opacity:.92}
 .et-cs{position:fixed;inset:0;z-index:50;background:#14100c url(sprites/cs-bg.webp?v=1) center/cover no-repeat;color:#efe6cf;display:flex;flex-direction:column;overflow:hidden auto;font-family:'Alegreya',Georgia,serif}
 .et-cs-head{flex:0 0 auto;background:rgba(0,0,0,.88);text-align:center;padding:12px 0 10px;font-family:'Cormorant SC',serif;font-weight:700;font-size:32px;color:#e9a83a;letter-spacing:.5px}
@@ -25582,6 +25582,13 @@ html body .et-encmeet .et-esprite.et-eanim{font-size:140px}
 .cf.v3card{position:relative;width:100%;aspect-ratio:846/1180;background:none;background-size:100% 100%;background-repeat:no-repeat;border:0;border-radius:0;box-shadow:none;overflow:visible;container-type:inline-size;padding:0}.v3-banner{position:absolute;left:7.381%;top:51.453%;width:87.381%;height:21.197%;z-index:1;pointer-events:none}.cf.v3card.lv2,.cf.v3card.lv3{outline:none;box-shadow:none}
 .cf.v3card.ready{filter:drop-shadow(0 0 7px rgba(255,220,120,.75))}
 .cf.v3card.locked{filter:grayscale(.55) brightness(.82)}
+.cf.v3card.ready.furious{filter:none}
+.v3-fury{position:absolute;left:-12%;width:124%;top:-34cqw;height:181.48cqw;z-index:2;pointer-events:none;background-size:600% 400%;background-repeat:no-repeat;animation:furyIn .35s ease-out backwards,furyX .48s steps(6,jump-none) infinite,furyY 1.92s steps(4,jump-none) infinite}
+.v3-fury2x{position:absolute;left:28.6%;top:8.5cqw;width:44%;margin-top:-14.08cqw;z-index:4;overflow:visible;pointer-events:none;font:900 66px Alegreya,Georgia,serif;animation:fury2x .5s .1s cubic-bezier(.3,1.9,.5,1) backwards}
+@keyframes furyIn{from{opacity:0}}
+@keyframes furyX{from{background-position-x:0}to{background-position-x:100%}}
+@keyframes furyY{from{background-position-y:0}to{background-position-y:100%}}
+@keyframes fury2x{from{opacity:0;transform:scale(.3)}}
 .v3-art{position:absolute;left:12.1%;top:10.5%;width:77%;height:40.3%;object-fit:cover;z-index:0}
 .v3-noart{display:flex;align-items:center;justify-content:center;font-size:16cqw;background:linear-gradient(180deg,#2d3b46,#1b242c)}
 .v3-ring{position:absolute;left:4.2%;top:3%;width:20%;aspect-ratio:1;border-radius:50%;background:#1b252b;box-shadow:0 0 0 .5cqw rgba(255,255,255,.2),0 .4cqw .8cqw rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:3}
@@ -28960,12 +28967,45 @@ function LoadoutFullScreen({ g, mut }) {
         React.createElement("div", { className: "et-lf-actions" },
             pe.undo ? React.createElement("button", { className: "et-btn et-lf-back", onClick: goBack }, "Go back") : null));
 }
+// FURY FLAME (Dec 19 2026, user: "a green magic flame border on all damage dealing cards when the fury is fully charged, a 2x symbol
+// on its upper boundary"; picked Wildfire + letters). sprites/fury-card-flame.webp = 24 frames, 6 x 4, 80 ms, seamless loop (made by
+// mockups/fury_cards_dec19/bake_flames.py; cell = the card box + .12 W each side, .34 W above, .08 W below). It burns over the frame and
+// under the charge ring + letter. furyCardMult = what the next damage card would be multiplied by (0 = no flame).
+const FURY_FLAME_SRC = "sprites/fury-card-flame.webp?v=1";
+function furyCardMult(b, g) {
+    if (!b || b.over || heroDef(g).furyFx !== "attack_x2" || !(g.fury >= g.furyMax || b.freeUnleash > 0))
+        return 0;
+    const um = b.hero.flags.unleash_mult;
+    return (g.relics.includes("Triple Daggers") ? 3 : 2) * (um > 1 ? um : 1);
+}
+// does this battle chord spend the Fury? the charge it has now decides; one that can't be played yet goes by any of its stages
+function furyBurns(c, stageIdx) {
+    const st = c.stages || [];
+    return !c.locked && (stageIdx >= 0 && st[stageIdx] ? opsDealDamage(st[stageIdx], true) : st.some((o) => opsDealDamage(o, true)));
+}
+let furyFlameImg = null;   // fetched at the start of the first battle that can need it, so the first full orb shows it at once
+function preloadFuryFlame(g) {
+    if (!furyFlameImg && heroDef(g).furyFx === "attack_x2") {
+        furyFlameImg = new Image();
+        furyFlameImg.src = FURY_FLAME_SRC;
+    }
+}
+function FuryFlame({ mult, slot }) {
+    const t = -0.08 * ((Math.max(0, "ABCDEFG".indexOf(slot)) * 7) % 24) + "s";   // neighbours burn out of step
+    const word = (o) => React.createElement("text", Object.assign({ x: 50, y: 54, textAnchor: "middle", strokeLinejoin: "round", style: { paintOrder: "stroke" } }, o),
+        mult, React.createElement("tspan", { fontSize: 53 }, "x"));
+    return React.createElement(React.Fragment, null,
+        React.createElement("div", { className: "v3-fury", style: { backgroundImage: "url(" + FURY_FLAME_SRC + ")", animationDelay: "0s," + t + "," + t } }),
+        React.createElement("svg", { className: "v3-fury2x", viewBox: "0 0 100 64", role: "img", "aria-label": mult + "x damage" },
+            React.createElement("g", { transform: "rotate(-5 50 32)" },
+                word({ fill: "#04281b", stroke: "#04281b", strokeWidth: 17 }), word({ fill: "#f4ffc9", stroke: "#0d8a42", strokeWidth: 7 }))));
+}
 function V3CardFace({ name, baseName, slot, lv, rows, cls, footer, extra, onClick, ready, locked, style, ring, fx, v3 }) {
     const art = V3_ART[baseName];
     const charge = v3.charge;
     const shown = charge == null ? (v3.max || (ring && ring.max) || 1) : charge;   // out of battle: show the max
     const lvN = lvNum(lv);
-    const card = (React.createElement("div", { className: "cf v3card" + (lvN >= 3 ? " lv3" : lvN === 2 ? " lv2" : "") + (ready ? " ready" : "") + (locked ? " locked" : ""),
+    const card = (React.createElement("div", { className: "cf v3card" + (lvN >= 3 ? " lv3" : lvN === 2 ? " lv2" : "") + (ready ? " ready" : "") + (locked ? " locked" : "") + (v3.fury ? " furious" : ""),
         style: Object.assign({ backgroundImage: "url(" + v3Frame(cls) + ")" }, style || {}), onClick: onClick },
         art ? React.createElement("img", { className: "v3-art", src: art, alt: "" })
             : React.createElement("div", { className: "v3-art v3-noart" }, (() => { const a = cardArt(baseName, lv); return a.e; })()),
@@ -28975,6 +29015,7 @@ function V3CardFace({ name, baseName, slot, lv, rows, cls, footer, extra, onClic
             SLOT_ORBS[slot] ? React.createElement("img", { src: SLOT_ORBS[slot], alt: slot })
                 : React.createElement("span", null, slot)),
         React.createElement("img", { className: "v3-banner", src: V3_BANNERS[lvN >= 3 ? "gold" : lvN === 2 ? "silver" : "bronze"], alt: "", draggable: false }),
+        v3.fury ? React.createElement(FuryFlame, { key: "fury", mult: v3.fury, slot }) : null,
         React.createElement("div", { className: "v3-title" }, dispTitle(name, lv)),
         React.createElement("div", { className: "v3-text", ref: (el) => v3FitText(el) }, v3Rows(v3.txt || rows, v3.max).map((r, ri) => {
             const on = charge == null || charge >= r.needs;
@@ -34710,7 +34751,7 @@ function EldertoneInner() {
                     } return b.enemies.map((en, ei) => (vmG && en !== vmG && !en.dead && en.armSlot && en.summonerId === vmG.id) ? null : renderFoe(en, ei)); })())),
                 React.createElement("div", { className: "et-endturn" + (b.over || uiBusy(b) ? " off" : "") + tutGlow(g, "end"), title: "Space \u00b7 G\u266f on an instrument", onClick: () => !b.over && !uiBusy(b) && mut((g) => { logDecision(g, "end_turn", { via: "click" }); endTurn(g.battle, g); afterActionUI(g); logAfter(g); saveNow(true); }) },
                     React.createElement("span", null, "END TURN (G\u266f)")),
-                React.createElement("div", { className: "et-chords" + (isV3(g) ? " v3slots" : itemMode(g) ? " v2slots" : "") + tutGlow(g, "chords") }, (() => { const renderChord = (c, i) => {
+                React.createElement("div", { className: "et-chords" + (isV3(g) ? " v3slots" : itemMode(g) ? " v2slots" : "") + tutGlow(g, "chords") }, (() => { const furyX = furyCardMult(b, g); preloadFuryFlame(g); const renderChord = (c, i) => {
                     const xm = xmeta(c.name, c.lv);
                     const single = xm ? true : c.stages.length === 1;
                     const stageIdx = (xm || single) ? (c.charge >= c.max ? 0 : -1) : Math.min(c.charge, c.stages.length) - 1;
@@ -34735,7 +34776,7 @@ function EldertoneInner() {
                         footer = "🎵 cursed — costs " + c.charge + " health to play";
                     if (c.locked)
                         footer = "spent this battle";
-                    return (React.createElement(CardFace, { key: i, orb: itemMode(g), v3: isV3(g) ? { txt: v3LiveTxt(b, g, c), charge: c.charge, max: c.max } : undefined, tipKeys: statusesInText(c.txt), tipFlip: "EFG".includes(c.slot), tipExtra: /discipline|shuriken|stealth/i.test((c.txt || []).join(" ")) ? (() => { const vp = volleyPreviewDmg(b, g); return [["Shuriken volley", "currently " + (vp.hi > vp.dmg ? vp.dmg + "\u2013" + vp.hi : vp.dmg) + " AOE damage" + (vp.single ? " (vs this enemy)." : vp.hi > vp.dmg ? " (higher end vs Exposed enemies)." : " (per enemy).")]]; })() : undefined, style: { gridColumn: Math.max(1, "ABCDEFG".indexOf(c.slot) + 1) }, name: dispName(c.name, c.slot) + (c.note ? " ✦" : "") + (b.sirenMark === i ? " 🎵" : "") +
+                    return (React.createElement(CardFace, { key: i, orb: itemMode(g), v3: isV3(g) ? { txt: v3LiveTxt(b, g, c), charge: c.charge, max: c.max, fury: furyX && furyBurns(c, stageIdx) ? furyX : 0 } : undefined, tipKeys: statusesInText(c.txt), tipFlip: "EFG".includes(c.slot), tipExtra: /discipline|shuriken|stealth/i.test((c.txt || []).join(" ")) ? (() => { const vp = volleyPreviewDmg(b, g); return [["Shuriken volley", "currently " + (vp.hi > vp.dmg ? vp.dmg + "\u2013" + vp.hi : vp.dmg) + " AOE damage" + (vp.single ? " (vs this enemy)." : vp.hi > vp.dmg ? " (higher end vs Exposed enemies)." : " (per enemy).")]]; })() : undefined, style: { gridColumn: Math.max(1, "ABCDEFG".indexOf(c.slot) + 1) }, name: dispName(c.name, c.slot) + (c.note ? " ✦" : "") + (b.sirenMark === i ? " 🎵" : "") +
                             ((() => { const t = targetEnemy(b); return t && t.st.burn > 0 && JSON.stringify(c.stages).includes('"damage"'); })() ? " 🔥" : ""), slot: c.slot, lv: c.lv, rows: rows, activeIdx: stageIdx >= 0 ? Math.min(stageIdx, rows.length - 1) : null, ready: ready, locked: !playable, fx: c.cardFx, bagSlots: bagSlotIcons(g.slots[c.slot]), onClick: () => playable && !uiBusy(b) && mut((g) => { logDecision(g, "play", { chord: c.name, slot: c.slot, stage: stageIdx, via: "click" }); playChord(g.battle, g, i); afterActionUI(g); logAfter(g); }), ring: { charge: c.charge, max: c.max }, footer: footer }));
                 };
                 if (!itemMode(g)) return b.chords.map(renderChord);
