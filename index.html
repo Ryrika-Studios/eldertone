@@ -25222,6 +25222,7 @@ html body .et-storesecs .cf.v3card,html body .et-storesecs .v3cell{width:150px}
 html body .et-root{padding-bottom:16px;min-height:calc((100vh - 1px) / var(--etz,1))}
 html body .et-root.et-battle{padding-bottom:8px}
 html body .et-scene-inner{min-height:0;height:370px;zoom:var(--etstage,1)}
+html body .et-scene.nodiag .et-scene-inner{height:426px}
 }
 @media (min-width:900px) and (min-height:521px) and (max-height:880px){
 html body .et-battle .et-log{height:64px}
@@ -25247,9 +25248,10 @@ html body .et-battle > .et-topbar{position:relative;z-index:7;margin-bottom:-27p
 html body .et-battle .et-turnline{top:31px;left:182px;right:auto;text-align:left}
 html body .et-battle .et-battlehud .et-log{top:51px;left:178px;transform:none;width:220px;height:46px}
 html body .et-battle .et-battlehud,html body .et-battle .et-scene{max-width:none}
-html body .et-scene-inner{min-height:0;margin-top:0;padding-top:34px;padding-bottom:4px;padding-right:calc(50px / (.71 * var(--etstage,1)));zoom:calc(.71 * var(--etstage,1))}
-html body .et-endturn{width:54px;height:80px;right:8px;top:36px;padding:0 0 0 9px;border-width:2px}html body .et-endturn>span{font-size:11.5px}html body .et-endturn i{font-size:10px;margin-top:3px}html body .et-fingering{width:53%;left:24.1%}
+html body .et-scene-inner{min-height:0;margin-top:0;padding-top:calc(27px / (.71 * var(--etstage,1)));padding-bottom:4px;padding-right:calc(50px / (.71 * var(--etstage,1)));zoom:calc(.71 * var(--etstage,1))}
+html body .et-endturn{width:54px;height:80px;right:8px;top:36px;padding:0 0 0 9px;border-width:2px}html body .et-endturn>span{font-size:11.5px}html body .et-endturn i{font-size:10px;margin-top:3px}html body .et-fingering{width:58.8%;left:21.2%}
 html body .et-scene .et-chords.v3slots{grid-template-columns:repeat(7,1fr);gap:4px;margin:6.7% auto 3px;width:calc(100% - 8px);max-width:calc(220vh + 40px)}
+html body .et-scene.nodiag .et-chords.v3slots{margin-top:4px}
 html body .et-scene .et-chords.v3slots .et-slot{grid-column:auto}
 html body .et-root h2.et-title{font-size:18px;margin:0 0 4px}
 html body .et-root > .et-note{margin:2px auto 4px}
@@ -25563,7 +25565,8 @@ html body .et-encmeet .et-esprite.et-eanim{font-size:140px}
 .et-scene .et-chords.v2slots{gap:6px;margin-top:10px}
 /* V3 battle row: real card frames need room, so four across and two rows deep */
 .et-scene .et-chords.v3slots{grid-template-columns:repeat(7,1fr);gap:5px;margin:64px 8px 10px}
-.et-fingering{position:absolute;left:19.1%;bottom:calc(100% + 11px);width:63%;z-index:51;pointer-events:none;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))}.et-fingering text{font:700 6.6px system-ui,sans-serif}.et-fingering text.at{font-size:5.8px}
+.et-fingering{position:absolute;left:15.6%;bottom:calc(100% + 11px);width:70%;z-index:51;pointer-events:none;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))}.et-fingering text{font:700 6.6px system-ui,sans-serif}.et-fingering text.at{font-size:5.8px}
+.et-scene.nodiag .et-chords.v3slots{margin-top:8px}
 .et-scene .et-chords.v3slots .cf{width:100%}
 .et-scene .et-chords.v3slots .et-slot{background:none;border:0;box-shadow:none;padding:0;min-height:0;aspect-ratio:846/1180}
 .et-scene .et-chords.v3slots .et-slot::before{display:none}
@@ -25571,7 +25574,7 @@ html body .et-encmeet .et-esprite.et-eanim{font-size:140px}
 .et-slot.v3empty{width:186px;aspect-ratio:846/1180;border:2px dashed rgba(255,255,255,.16);border-radius:12px;background:rgba(10,14,18,.25);min-height:0;padding:0;box-shadow:none}
 .et-slot.v3empty::before{display:none}
 .et-grid .cf.v3card,.et-slotgrid .cf.v3card{width:186px}
-@media (max-width:700px){.et-scene .et-chords.v3slots{grid-template-columns:repeat(4,1fr);row-gap:60px}.et-fingering{width:76%;left:12.6%;bottom:calc(100% + 8px)}}
+@media (max-width:700px){.et-scene .et-chords.v3slots{grid-template-columns:repeat(4,1fr);row-gap:60px}.et-scene.nodiag .et-chords.v3slots{row-gap:5px}.et-fingering{width:84.4%;left:8.4%;bottom:calc(100% + 8px)}}
 .et-slot{position:relative;min-width:0;min-height:150px;padding:9px 6px 7px;border-radius:9px;border:4px solid transparent;background:repeating-linear-gradient(91deg,rgba(0,0,0,.13) 0 2px,transparent 2px 9px,rgba(255,220,170,.05) 9px 10px,transparent 10px 17px) padding-box,linear-gradient(180deg,#80532e,#5e3b21 55%,#482c18) padding-box,linear-gradient(150deg,#f1f4f7,#8e98a2 28%,#dde2e8 48%,#646c75 70%,#c4cad1) border-box;box-shadow:0 3px 9px rgba(0,0,0,.55),inset 0 0 16px rgba(0,0,0,.6)}
 .et-slot::before{content:'';position:absolute;inset:3px;pointer-events:none;background:radial-gradient(circle at 35% 35%,#f4f6f8,#7c848d 60%,#3c4248) 0 0/6px 6px no-repeat,radial-gradient(circle at 35% 35%,#f4f6f8,#7c848d 60%,#3c4248) 100% 0/6px 6px no-repeat,radial-gradient(circle at 35% 35%,#f4f6f8,#7c848d 60%,#3c4248) 0 100%/6px 6px no-repeat,radial-gradient(circle at 35% 35%,#f4f6f8,#7c848d 60%,#3c4248) 100% 100%/6px 6px no-repeat}
 .et-slot.empty{box-shadow:0 3px 9px rgba(0,0,0,.55),inset 0 0 26px rgba(0,0,0,.8)}
@@ -28705,27 +28708,46 @@ const CHORD_SHAPES = {
     A: { f: "x02220", n: "  123 " }, B: { f: "x24442", n: " 1234 ", barre: [1, 5], at: 2 }, C: { f: "x32010", n: " 32 1 " }, D: { f: "xx0232", n: "   132" },
     E: { f: "022100", n: " 231  " }, F: { f: "133211", n: "1342  ", barre: [0, 5] }, G: { f: "320003", n: "21   3" }
 };
-// drawn sideways like the neck and guitar tabs (user, Dec 19 2026): nut on the left, low E string at the bottom
+// drawn sideways like the neck and guitar tabs (user, Dec 19 2026): nut on the left, low E string at the bottom; the strings are named e B G D A E from the top (user, Dec 20 2026)
 function ChordFingering({ L }) {
-    const S = CHORD_SHAPES[L], e = React.createElement, at = S.at || 1, Y = (i) => 41.5 - i * 7, X = (fr) => 11 + (fr - at) * 19 + 9.5, ink = "#23180f", out = [];
+    const S = CHORD_SHAPES[L], e = React.createElement, at = S.at || 1, Y = (i) => 41.5 - i * 7, X = (fr) => 19 + (fr - at) * 19 + 9.5, ink = "#23180f", out = [];
     for (let k = 0; k < 4; k++)
-        out.push(e("line", { key: "f" + k, x1: 11 + k * 19, x2: 11 + k * 19, y1: 6.5, y2: 41.5, stroke: ink, strokeWidth: k === 0 && at === 1 ? 2.6 : 0.9, strokeLinecap: "square" }));
+        out.push(e("line", { key: "f" + k, x1: 19 + k * 19, x2: 19 + k * 19, y1: 6.5, y2: 41.5, stroke: ink, strokeWidth: k === 0 && at === 1 ? 2.6 : 0.9, strokeLinecap: "square" }));
     for (let i = 0; i < 6; i++)
-        out.push(e("line", { key: "s" + i, x1: 11, x2: 68, y1: Y(i), y2: Y(i), stroke: ink, strokeWidth: 0.9 }));
+        out.push(e("line", { key: "s" + i, x1: 19, x2: 76, y1: Y(i), y2: Y(i), stroke: ink, strokeWidth: 0.9 }), e("text", { key: "t" + i, x: 6, y: Y(i) + 2.4, textAnchor: "middle", fill: ink }, "EADGBe"[i]));
     if (S.barre)
         out.push(e("line", { key: "b", x1: X(at), x2: X(at), y1: Y(S.barre[0]), y2: Y(S.barre[1]), stroke: "#14683a", strokeWidth: 7.4, strokeLinecap: "round" }));
     S.f.split("").forEach((f, i) => {
         if (f === "x")
-            out.push(e("path", { key: "m" + i, d: "M3.2 " + (Y(i) - 2) + "l4 4m0-4l-4 4", stroke: "#8c2f1c", strokeWidth: 1.4, strokeLinecap: "round" }));
+            out.push(e("path", { key: "m" + i, d: "M11.2 " + (Y(i) - 2) + "l4 4m0-4l-4 4", stroke: "#8c2f1c", strokeWidth: 1.4, strokeLinecap: "round" }));
         else if (f === "0")
-            out.push(e("circle", { key: "m" + i, cx: 5.2, cy: Y(i), r: 2.1, fill: "none", stroke: ink, strokeWidth: 1.1 }));
+            out.push(e("circle", { key: "m" + i, cx: 13.2, cy: Y(i), r: 2.1, fill: "none", stroke: ink, strokeWidth: 1.1 }));
         else if (S.n[i] !== " ")
             out.push(e("circle", { key: "d" + i, cx: X(+f), cy: Y(i), r: 3.7, fill: "#14683a" }), e("text", { key: "n" + i, x: X(+f), y: Y(i) + 2.4, textAnchor: "middle", fill: "#fff" }, S.n[i]));
     });
     if (at > 1)
         out.push(e("text", { key: "at", x: X(at), y: 48, textAnchor: "middle", fill: ink, className: "at" }, at + "fr"));
-    return e("svg", { className: "et-fingering", viewBox: "0 0 73 50", role: "img", "aria-label": L + " major guitar chord: " + S.f }, e("rect", { x: 0.75, y: 0.75, width: 71.5, height: 48.5, rx: 4, fill: "#f3ead6", stroke: "#4a3420", strokeWidth: 1.5 }), out);
+    return e("svg", { className: "et-fingering", viewBox: "0 0 81 50", role: "img", "aria-label": L + " major guitar chord: " + S.f }, e("rect", { x: 0.75, y: 0.75, width: 79.5, height: 48.5, rx: 4, fill: "#f3ead6", stroke: "#4a3420", strokeWidth: 1.5 }), out);
 }
+// PIANO MAJOR CHORDS (user, Dec 20 2026: "make another version with piano major chords"): root position, right hand 1-3-5. Eight white keys from C
+// (C D E F) or from G (G A B), so the black-key groups show where you are. Keys are semitones above that first key; the pressed ones are named below.
+const PIANO_CHORDS = {
+    C: { k: [0, 4, 7], n: ["C", "E", "G"] }, D: { k: [2, 6, 9], n: ["D", "F\u266f", "A"] }, E: { k: [4, 8, 11], n: ["E", "G\u266f", "B"] }, F: { k: [5, 9, 12], n: ["F", "A", "C"] },
+    G: { from: "G", k: [0, 4, 7], n: ["G", "B", "D"] }, A: { from: "G", k: [2, 6, 9], n: ["A", "C\u266f", "E"] }, B: { from: "G", k: [4, 8, 11], n: ["B", "D\u266f", "F\u266f"] }
+};
+const PIANO_WHITES = { C: [0, 2, 4, 5, 7, 9, 11, 12], G: [0, 2, 4, 5, 7, 9, 10, 12] };
+function PianoChord({ L }) {
+    const S = PIANO_CHORDS[L], e = React.createElement, W = PIANO_WHITES[S.from || "C"], w = 9.4, x0 = 2.9, ink = "#23180f", white = [], black = [], over = [];
+    for (let s = 0; s <= 12; s++) {
+        const i = W.indexOf(s), hit = S.k.indexOf(s), isW = i >= 0, cx = x0 + w * (isW ? i + 0.5 : W.findIndex((v) => v > s));
+        (isW ? white : black).push(e("rect", { key: "k" + s, x: cx - (isW ? w / 2 : 3.1), y: 3.6, width: isW ? w : 6.2, height: isW ? 35.4 : 21.5, rx: 0.8, fill: hit >= 0 ? (isW ? "#2f9a5c" : "#14683a") : isW ? "#fffdf6" : ink, stroke: ink, strokeWidth: 0.9 }));
+        if (hit >= 0)
+            over.push(e("text", { key: "n" + s, x: cx, y: isW ? 35.5 : 22, textAnchor: "middle", fill: "#fff" }, [1, 3, 5][hit]), e("text", { key: "t" + s, x: cx, y: 46.6, textAnchor: "middle", fill: ink }, S.n[hit]));
+    }
+    return e("svg", { className: "et-fingering", viewBox: "0 0 81 50", role: "img", "aria-label": L + " major piano chord: " + S.n.join(" ") }, e("rect", { x: 0.75, y: 0.75, width: 79.5, height: 48.5, rx: 4, fill: "#f3ead6", stroke: "#4a3420", strokeWidth: 1.5 }), white, black, over);
+}
+// which diagrams stand over the cards: the hero's look decides (guitar looks -> fingerings, keyboard looks -> piano chords, any other look -> none)
+function chordDiagram(g) { return g.heroSkin === "guitar" ? ChordFingering : g.heroSkin === "piano" ? PianoChord : null; }
 function SlotFrame({ L, empty, children, bare }) {
     if (bare)   // V3: every card draws its own frame
         return empty ? React.createElement("div", { className: "et-slot v3empty" }) : React.createElement(React.Fragment, null, children);
@@ -34489,7 +34511,7 @@ function EldertoneInner() {
                     React.createElement("span", { className: "et-keyhelp" }, " \u00B7 A\u2013G targets an enemy \u00B7 1\u20137 plays chord A\u2013G \u00B7 Space ends the turn (G\u266F)"),
                     b.heroStunned ? " · YOU ARE STUNNED" : ""),
                 React.createElement("div", { className: "et-log" + tutGlow(g, "log"), ref: logRef }, b.log.map((l, i) => React.createElement("div", { key: i }, l)))),
-            React.createElement("div", { className: "et-scene et-biome-" + biome + (BATTLE_BG[biome] ? " has-bgart" : "") },
+            React.createElement("div", { className: "et-scene et-biome-" + biome + (BATTLE_BG[biome] ? " has-bgart" : "") + (chordDiagram(g) ? "" : " nodiag") },
                 g.tutorial && TUT_STEPS[g.tutorial.step] && (() => {
                     const st = TUT_STEPS[g.tutorial.step];
                     return React.createElement(React.Fragment, null,
@@ -34808,7 +34830,7 @@ function EldertoneInner() {
                 if (!itemMode(g)) return b.chords.map(renderChord);
                 // V2: seven fixed slot frames A-G, each tinted its letter colour with the letter orb over it
                 const cells = "ABCDEFG".split("").map((L, li) => React.createElement("div", { key: "slot" + L, className: "et-slot" + (b.chords.some((c) => c.slot === L) ? "" : " empty"), style: { gridColumn: li + 1 } },
-                    b.chords.map((c, i) => c.slot === L ? renderChord(c, i) : null), b.chords.some((c) => c.slot === L) ? React.createElement(ChordFingering, { key: "fing", L }) : null));
+                    b.chords.map((c, i) => c.slot === L ? renderChord(c, i) : null), chordDiagram(g) && b.chords.some((c) => c.slot === L) ? React.createElement(chordDiagram(g), { key: "fing", L }) : null));
                 return cells.concat(b.chords.map((c, i) => "ABCDEFG".includes(c.slot) ? null : renderChord(c, i)));
                 })()))));
     }
