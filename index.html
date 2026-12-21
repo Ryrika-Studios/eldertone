@@ -24215,6 +24215,7 @@ function newGame(opts) {
         heroId: opts.hero || "rogue",
         // the look (art only); a random hero gets the picked look when the rolled hero has it (every hero has a "guitar" and a "piano")
         heroSkin: opts.heroSkin ? ((HERO_SKINS[opts.hero] || []).find((k) => k.id && k.id === opts.heroSkin) || {}).id : undefined,
+        chordGuide: opts.heroSkin === "piano" && opts.chordGuide === "sheet" ? "sheet" : undefined, // piano looks: sheet music instead of the keys
         perm: { strength: 0, armored: 0, dodge: 0, poisonBomb: 0, counter: 0, poisonBonus: 0, burnBonus: 0, minions: [] },
         seenEvents: [], egg: 0, lastEnc: null, plan: null, event: null, eventWin: null,
         biomeIdx: 0, node: 1, elites: [], battle: null,
@@ -25060,7 +25061,7 @@ const CSS = `
 .et-cs-coin{display:inline-block;width:.85em;height:.85em;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ffe58a,#d9a21f 60%,#9a6a0e);border:2px solid #6e4a08;vertical-align:-2px;margin-right:5px}
 .et-cs-shadow{position:absolute;bottom:12%;left:50%;width:46%;height:22px;transform:translateX(-50%);background:radial-gradient(ellipse at center,rgba(0,0,0,.55),rgba(0,0,0,0) 70%);pointer-events:none}
 .et-cs-q{font-size:min(200px,30vh);font-family:'Cormorant SC',serif;color:rgba(233,168,58,.75);text-shadow:0 6px 14px rgba(0,0,0,.6)}
-.et-cs-looks{position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;width:max-content;max-width:100%;gap:6px 8px;z-index:3;white-space:nowrap}.et-cs-look{font:600 13px 'Alegreya Sans',sans-serif;color:#f6e8c8;background:rgba(20,28,40,.78);border:2px solid rgba(250,190,94,.35);border-radius:14px;padding:4px 12px;cursor:pointer}.et-cs-look:hover{border-color:rgba(250,190,94,.8)}.et-cs-look.on{background:#1d4f86;border-color:#fabe5e;color:#fff;box-shadow:0 0 8px rgba(250,190,94,.55)}@media (orientation:portrait) and (max-width:600px){.et-cs-looks{gap:5px;max-width:calc(100vw - 8px)}.et-cs-look{font-size:11px;padding:3px 7px}}.et-cs-arrow{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:64px;border:0;background:none;cursor:pointer;color:#c9c2b4;font-size:54px;line-height:64px;padding:0;text-shadow:0 2px 6px rgba(0,0,0,.6)}
+.et-cs-looks{position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;width:max-content;max-width:100%;gap:6px 8px;z-index:3;white-space:nowrap}.et-cs-look{font:600 13px 'Alegreya Sans',sans-serif;color:#f6e8c8;background:rgba(20,28,40,.78);border:2px solid rgba(250,190,94,.35);border-radius:14px;padding:4px 12px;cursor:pointer}.et-cs-look:hover{border-color:rgba(250,190,94,.8)}.et-cs-look.on{background:#1d4f86;border-color:#fabe5e;color:#fff;box-shadow:0 0 8px rgba(250,190,94,.55)}@media (orientation:portrait) and (max-width:600px){.et-cs-looks{gap:5px;max-width:calc(100vw - 8px)}.et-cs-look{font-size:11px;padding:3px 7px}}.et-cs-guide{display:flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;font:600 13px 'Alegreya Sans',sans-serif;color:#f6e8c8;text-shadow:0 1px 3px #000}.et-cs-guide .et-cs-look{display:flex;align-items:center;gap:7px;padding:3px 11px 3px 4px}html body .et-cs-guide .et-fingering{position:static;width:44px;filter:none}@media (max-width:760px) and (max-height:560px){.et-cs-guide>span{display:none}}@media (max-width:620px){.et-cs-fill{display:none}.et-cs-foot{flex-wrap:wrap}.et-cs-guide{order:-1;flex:0 0 100%;margin-bottom:8px}}.et-cs-arrow{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:64px;border:0;background:none;cursor:pointer;color:#c9c2b4;font-size:54px;line-height:64px;padding:0;text-shadow:0 2px 6px rgba(0,0,0,.6)}
 .et-cs-arrow:hover{color:#f0c24a}
 .et-cs-arrow.l{left:0}.et-cs-arrow.r{right:0}
 .et-cs-info{display:flex;flex-direction:column;gap:14px;align-self:center}
@@ -25076,7 +25077,7 @@ const CSS = `
 .et-cs-fill{margin-top:6px;font-size:14px;color:#cfc1a2}
 .et-cs-deck{display:flex;gap:12px;flex-wrap:nowrap}.et-cs-deck>*{flex:0 1 auto;min-width:0}
 .et-cs-deck{gap:16px}.et-cs-deck .cf.v3card{width:160px}
-.et-cs-foot{flex:0 0 auto;display:flex;justify-content:space-between;padding:6px 28px 18px}
+.et-cs-foot{flex:0 0 auto;display:flex;justify-content:space-between;align-items:center;padding:6px 28px 18px}
 .et-cs-btn{font-family:'Cormorant SC',serif;font-weight:700;font-size:28px;color:#fff;border:3px solid;padding:9px 60px;cursor:pointer;clip-path:polygon(14px 0,calc(100% - 14px) 0,100% 50%,calc(100% - 14px) 100%,14px 100%,0 50%);text-shadow:0 2px 0 rgba(0,0,0,.5)}
 .et-cs-btn.back{background:#b8322c;border-color:#e2524a}
 .et-cs-btn.go{background:#3f8a2a;border-color:#7fd04e}
@@ -25109,12 +25110,19 @@ const CSS = `
 .et-cs-bio{font-size:11.5px;line-height:1.35;margin-top:2px}.et-cs-box{padding:6px 10px}.et-cs-info{gap:5px}
 .et-cs-fury{gap:8px}.et-cs-fury img{width:40px;height:40px}.et-cs-fury h3,.et-cs-deckh{font-size:14px;margin-bottom:1px}.et-cs-fury p{font-size:11px;line-height:1.35}
 .et-cs-deck{gap:8px}.et-cs-deck .cf.v3card{width:66px}
-.et-cs-foot{padding:2px 12px 6px}.et-cs-btn{font-size:15px;padding:3px 24px;border-width:2px}
+.et-cs-looks{gap:4px 5px;bottom:2px}.et-cs-looks .et-cs-look{font-size:11px;padding:2px 7px}.et-cs-foot{padding:2px 12px 6px}.et-cs-guide{margin:0 12px 0 auto;font-size:12px}.et-cs-guide .et-cs-look{font-size:12px;padding:2px 9px 2px 3px}html body .et-cs-guide .et-fingering{width:36px}.et-cs-btn{font-size:15px;padding:3px 24px;border-width:2px}
 }
 @media (max-width:620px){
 .et-cs-main{grid-template-columns:1fr;}
 .et-cs-ports{flex-direction:row;justify-content:center}
 .et-cs-stage{min-height:180px}
+}
+/* short desktop windows: the whole screen fits, Back / chord choice / Continue included */
+@media (min-width:900px) and (min-height:561px) and (max-height:779px){
+.et-cs-fill{display:none}.et-cs-deck .cf.v3card{width:104px}.et-cs-main{padding-top:10px;padding-bottom:4px}.et-cs-info{gap:8px}.et-cs-foot{padding-top:4px;padding-bottom:10px}.et-cs-stage{min-height:0}
+}
+@media (min-width:900px) and (min-height:561px) and (max-height:640px){
+.et-cs-head{font-size:22px;padding:6px 0 5px}.et-cs-fig{font-size:44vh}.et-cs-deck .cf.v3card{width:88px}.et-cs-port{width:80px;height:80px}.et-cs-ports{gap:10px}.et-cs-btn{font-size:21px;padding:5px 40px}.et-cs-box{padding-top:7px;padding-bottom:7px}
 }
 /* runes on the Character Selection buttons, as in Unity */
 .et-cs-rune{width:1.25em;height:1.25em;object-fit:contain;flex:0 0 auto;display:block}
@@ -28762,8 +28770,33 @@ function PianoChord({ L }) {
     }
     return e("svg", { className: "et-fingering", viewBox: "0 0 81 50", role: "img", "aria-label": L + " major piano chord: " + S.n.join(" ") }, e("rect", { x: 0.75, y: 0.75, width: 79.5, height: 48.5, rx: 4, fill: "#f3ead6", stroke: "#4a3420", strokeWidth: 1.5 }), white, black, over);
 }
-// which diagrams stand over the cards: the hero's look decides (guitar looks -> fingerings, keyboard looks -> piano chords, any other look -> none)
-function chordDiagram(g) { return g.heroSkin === "guitar" ? ChordFingering : g.heroSkin === "piano" ? PianoChord : null; }
+// SHEET MUSIC (user, Dec 20 2026: an option for the piano looks): the same root-position chords on a treble staff, note names beside them.
+// Notes: letter, octave, "#". TREBLE_CLEF = our own drawing (mockups/chord_sheet/make_clef.py) in staff spaces, 0,0 on the G line, so no music font is needed.
+const SHEET_CHORDS = { A: "A4 C5# E5", B: "B4 D5# F5#", C: "C4 E4 G4", D: "D4 F4# A4", E: "E4 G4# B4", F: "F4 A4 C5", G: "G4 B4 D5" };
+const TREBLE_CLEF = "M.03 .47L-.04 .43L-.14 .38L-.24 .31L-.29 .25L-.32 .17L-.34 .07L-.34 -.02L-.32 -.11L-.27 -.19L-.20 -.29L-.11 -.37L-.03 -.42L.06 -.44L.17 -.45L.29 -.43L.38 -.40L.48 -.33L.59 -.22L.69 -.11L.74 -.00L.76 .11L.77 .26L.74 .41L.69 .54L.60 .66L.46 .78L.29 .87L.11 .93L-.08 .93L-.28 .89L-.47 .82L-.63 .72L-.77 .60L-.89 .44L-.98 .27L-1.04 .10L-1.05 -.08L-1.04 -.29L-1.00 -.51L-.94 -.72L-.85 -.91L-.72 -1.11L-.57 -1.32L-.42 -1.53L-.26 -1.72L-.08 -1.91L.09 -2.10L.25 -2.31L.39 -2.52L.50 -2.73L.60 -2.94L.67 -3.15L.71 -3.36L.72 -3.56L.70 -3.76L.66 -3.93L.60 -4.09L.50 -4.24L.40 -4.35L.28 -4.41L.15 -4.38L.02 -4.28L-.11 -4.16L-.21 -4.00L-.28 -3.83L-.32 -3.64L-.35 -3.43L-.35 -3.20L-.34 -2.95L-.30 -2.68L-.25 -2.40L-.19 -2.09L-.13 -1.74L-.05 -1.37L.02 -.98L.10 -.59L.17 -.19L.25 .23L.32 .63L.38 .96L.42 1.22L.44 1.42L.46 1.59L.45 1.74L.42 1.90L.37 2.05L.31 2.18L.24 2.28L.15 2.33L.05 2.37L-.06 2.38L-.16 2.37L-.26 2.32L-.36 2.24L-.46 2.15L-.53 2.08L-.59 2.16L-.53 2.22L-.43 2.32L-.32 2.41L-.20 2.47L-.07 2.49L.07 2.48L.20 2.44L.32 2.36L.42 2.25L.49 2.10L.55 1.94L.59 1.76L.60 1.58L.58 1.40L.55 1.20L.50 .94L.45 .60L.38 .21L.30 -.21L.22 -.61L.15 -1.00L.08 -1.39L.01 -1.77L-.05 -2.11L-.10 -2.42L-.13 -2.71L-.16 -2.97L-.17 -3.20L-.15 -3.41L-.12 -3.60L-.08 -3.77L-.03 -3.92L.04 -4.06L.12 -4.19L.20 -4.28L.26 -4.31L.31 -4.27L.35 -4.16L.38 -4.01L.40 -3.87L.40 -3.73L.40 -3.58L.37 -3.41L.33 -3.25L.27 -3.08L.18 -2.90L.07 -2.71L-.05 -2.53L-.20 -2.36L-.37 -2.18L-.56 -1.99L-.74 -1.79L-.91 -1.59L-1.09 -1.37L-1.25 -1.14L-1.38 -.88L-1.46 -.61L-1.50 -.33L-1.50 -.05L-1.44 .22L-1.33 .46L-1.16 .66L-.97 .83L-.77 .96L-.55 1.04L-.32 1.08L-.08 1.09L.13 1.07L.34 1.03L.55 .95L.75 .84L.91 .70L1.02 .52L1.10 .32L1.12 .10L1.10 -.12L1.01 -.31L.87 -.48L.71 -.62L.54 -.72L.36 -.78L.17 -.79L-.01 -.76L-.17 -.70L-.31 -.60L-.42 -.46L-.51 -.32L-.56 -.17L-.57 -.03L-.55 .11L-.50 .24L-.43 .35L-.32 .43L-.19 .48L-.07 .51L.01 .53ZM-.68 2a.35 .35 0 1 0 .7 0a.35 .35 0 1 0-.7 0Z";
+function SheetChord({ L }) {
+    const e = React.createElement, s = 6.2, y0 = 36, cx = 47, ink = "#23180f", out = []; // y0 = the bottom line (E4)
+    for (let i = 0; i < 5; i++)
+        out.push(e("line", { key: "l" + i, x1: 5, x2: 76, y1: y0 - i * s, y2: y0 - i * s, stroke: ink, strokeWidth: 0.7 }));
+    out.push(e("path", { key: "clef", d: TREBLE_CLEF, transform: "translate(14.6 " + (y0 - s) + ") scale(" + s + ")", fill: ink }));
+    let sharps = 0;
+    SHEET_CHORDS[L].split(" ").reverse().forEach((n) => {
+        const step = "CDEFGAB".indexOf(n[0]) + 7 * (n[1] - 4) - 2, y = y0 - step * s / 2, sharp = n[2] === "#";
+        if (step === -2) // C4 stands on a line of its own
+            out.push(e("line", { key: "g" + n, x1: cx - 7.4, x2: cx + 7.4, y1: y, y2: y, stroke: ink, strokeWidth: 0.8 }));
+        if (sharp) {
+            const x = cx - 9.4 - 6 * sharps++;
+            out.push(e("path", { key: "a" + n, d: "M" + (x - 1.3) + " " + (y - 6.5) + "v14M" + (x + 1.3) + " " + (y - 7.5) + "v14", stroke: ink, strokeWidth: 0.65 }), e("path", { key: "b" + n, d: "M" + (x - 2.8) + " " + (y - 1.7) + "l5.6-1.5m-5.6 6.4l5.6-1.5", stroke: ink, strokeWidth: 1.5 }));
+        }
+        out.push(e("ellipse", { key: "n" + n, cx, cy: y, rx: 4.3, ry: 2.4, fill: "#f3ead6", stroke: "#14683a", strokeWidth: 1.9 }),
+            e("text", { key: "t" + n, x: cx + 10.6, y: y + 2.3, fill: ink, stroke: "#f3ead6", strokeWidth: 2.6, style: { paintOrder: "stroke" } }, n[0] + (sharp ? "\u266f" : "")));
+    });
+    return e("svg", { className: "et-fingering", viewBox: "0 0 81 50", role: "img", "aria-label": L + " major sheet music: " + PIANO_CHORDS[L].n.join(" ") }, e("rect", { x: 0.75, y: 0.75, width: 79.5, height: 48.5, rx: 4, fill: "#f3ead6", stroke: "#4a3420", strokeWidth: 1.5 }), out);
+}
+// how a piano look shows its chords; picked beside the look, kept in g.chordGuide
+const CHORD_GUIDES = [{ id: "keys", name: "Piano Keys" }, { id: "sheet", name: "Sheet Music" }];
+// which diagrams stand over the cards: the hero's look decides (guitar looks -> fingerings, keyboard looks -> piano keys or sheet music, any other look -> none)
+function chordDiagram(g) { return g.heroSkin === "guitar" ? ChordFingering : g.heroSkin === "piano" ? (g.chordGuide === "sheet" ? SheetChord : PianoChord) : null; }
 function SlotFrame({ L, empty, children, bare }) {
     if (bare)   // V3: every card draws its own frame
         return empty ? React.createElement("div", { className: "et-slot v3empty" }) : React.createElement(React.Fragment, null, children);
@@ -28793,7 +28826,7 @@ const TRAILERS = [
 const CS_HEROES = ["rogue", "necromancer", "iceknight", "random"];
 // Two steps, like the Unity build: "Select Your Hero" -> Continue -> "Choose A Playstyle" (one row per
 // starting kit). A row's Select button highlights that row and then reads Start; pressing it again starts the run.
-function CharSelect({ hero, onPick, maxHp, furyMax, deck, onKit, onBack, onProceed, skin, onSkin }) {
+function CharSelect({ hero, onPick, maxHp, furyMax, deck, onKit, onBack, onProceed, skin, onSkin, guide, onGuide }) {
     const [step, setStep] = useState(0);
     const hid = hero;
     const hd = HEROES[hid];
@@ -28822,6 +28855,7 @@ function CharSelect({ hero, onPick, maxHp, furyMax, deck, onKit, onBack, onProce
                 if (d) { e.preventDefault(); cycle(d); }
                 else if (k === "A" || k === "B") run(() => cycle(k === "A" ? -1 : 1));
                 else if (k === "Enter" || k === "E") run(next);
+                else if (k === "D" && looks && skin === "piano") run(() => onGuide(guide === "sheet" ? "keys" : "sheet"));
                 else if (k === "C" && looks) run(() => { cycleLook(); setCsAtk((n) => n + 1); });
             }
             else if (d) {
@@ -28908,6 +28942,11 @@ function CharSelect({ hero, onPick, maxHp, furyMax, deck, onKit, onBack, onProce
                     hd ? React.createElement("div", { className: "et-cs-deck" }, deck.map(card)) : React.createElement("div", { className: "et-cs-bio" }, "Rolled with the hero.")))),
         React.createElement("div", { className: "et-cs-foot" },
             React.createElement("button", { className: "et-cs-btn back", onClick: onBack }, "Back", rune("G")),
+            skin === "piano" ? React.createElement("div", { className: "et-cs-guide", role: "radiogroup", "aria-label": "Show chords as" }, React.createElement("span", null, "Show chords as"), CHORD_GUIDES.map((m) => {
+                    const on = guide === m.id;
+                    return React.createElement("button", { key: m.id, className: "et-cs-look" + (on ? " on" : ""), role: "radio", "aria-checked": on, title: on ? m.name + " (current)" : "Show the chords over your cards as " + m.name.toLowerCase() + " (D)", onClick: () => { if (!on) onGuide(m.id); } },
+                        React.createElement(m.id === "sheet" ? SheetChord : PianoChord, { L: "C" }), m.name);
+                })) : null,
             React.createElement("button", { className: "et-cs-btn go", onClick: next }, rune("E"), "Continue")));
 }
 // ---- Title screen: logo background, Trailer / Play (or Continue + New Run) / Test Options ----
@@ -33098,6 +33137,7 @@ function EldertoneInner() {
     const [showDeck, setShowDeck] = useState(false);
     const [showMap, setShowMap] = useState(false);
     const [heroSel, setHeroSel] = useState("rogue");
+    const [guideSel, setGuideSel] = useState("keys"); // piano looks: "keys" or "sheet" (one choice for every hero)
     const [skinSel, setSkinSel] = useState({}); // hero -> look id (Dec 9 2026), e.g. { iceknight: "piano" }
     const [csOpen, setCsOpen] = useState(false); // Character Selection screen (opens from "Begin the run")
     const [menuTest, setMenuTest] = useState(false); // false = title screen, true = the full Test Options menu
@@ -33252,7 +33292,7 @@ function EldertoneInner() {
             window.__eldertoneTestOpts = (testBiome > 0 || testArena || anySlot || tt.length) ? { biome: testBiome, arena: testArena, arenaMore: testArena ? testArenaMore.filter(Boolean) : [], slots: sl, totems: tt } : null;
     }
     const botCfgRef = useRef({});
-    botCfgRef.current = { maxHp, furyMax, deck: [d1, d2, d3], gameMode: LOCKED_MODE || gameModeSel, hero: heroSel, heroSkin: skinSel[heroSel] || undefined };
+    botCfgRef.current = { maxHp, furyMax, deck: [d1, d2, d3], gameMode: LOCKED_MODE || gameModeSel, hero: heroSel, heroSkin: skinSel[heroSel] || undefined, chordGuide: guideSel };
     const botStateRef = useRef({ mode: "off", step: false, speed: 350, runs: 0, wins: 0, losses: 0, lastNode: 0, actions: 0, timer: null });
     useEffect(() => {
         if (!botEnabled)
@@ -33264,7 +33304,7 @@ function EldertoneInner() {
             // start / loop new runs automatically
             if (!g) {
                 const cf = botCfgRef.current;
-                const ng = newGame({ maxHp: cf.maxHp, furyMax: cf.furyMax, deck: cf.deck, gameMode: cf.gameMode, hero: cf.hero, heroSkin: cf.heroSkin });
+                const ng = newGame({ maxHp: cf.maxHp, furyMax: cf.furyMax, deck: cf.deck, gameMode: cf.gameMode, hero: cf.hero, heroSkin: cf.heroSkin, chordGuide: cf.chordGuide });
                 logDecision(ng, "run_start", { deck: cf.deck, maxHp: cf.maxHp, furyMax: cf.furyMax, gameMode: ng.gameMode });
                 S.actions = 0;
                 setGame(ng);
@@ -34035,13 +34075,13 @@ function EldertoneInner() {
         if (csOpen) {
             const beginRun = () => {
                 setCsOpen(false);
-                const ng = newGame({ maxHp, furyMax, deck: [d1, d2, d3], gameMode: LOCKED_MODE || gameModeSel, hero: heroSel, heroSkin: skinSel[heroSel] || undefined });
+                const ng = newGame({ maxHp, furyMax, deck: [d1, d2, d3], gameMode: LOCKED_MODE || gameModeSel, hero: heroSel, heroSkin: skinSel[heroSel] || undefined, chordGuide: guideSel });
                 logDecision(ng, "run_start", { deck: [d1, d2, d3], maxHp, furyMax, gameMode: ng.gameMode, hero: heroSel });
                 setGame(ng);
             };
             return React.createElement("div", { className: "et-root" },
                 React.createElement("style", null, CSS),
-                React.createElement(CharSelect, { hero: heroSel, onPick: pickHero, maxHp, furyMax, deck: [d1, d2, d3], onKit: pickKit, onBack: () => setCsOpen(false), onProceed: beginRun, skin: skinSel[heroSel] || null, onSkin: (id) => setSkinSel((m) => ({ ...m, [heroSel]: id })) }));
+                React.createElement(CharSelect, { hero: heroSel, onPick: pickHero, maxHp, furyMax, deck: [d1, d2, d3], onKit: pickKit, onBack: () => setCsOpen(false), onProceed: beginRun, skin: skinSel[heroSel] || null, onSkin: (id) => setSkinSel((m) => ({ ...m, [heroSel]: id })), guide: guideSel, onGuide: setGuideSel }));
         }
         if (!menuTest) {
             return React.createElement("div", { className: "et-root" },
@@ -34065,6 +34105,9 @@ function EldertoneInner() {
                     React.createElement("select", { value: skinSel[heroSel] || "", "aria-label": "Weapon", onChange: (e) => { const id = e.target.value || null; setSkinSel((m) => ({ ...m, [heroSel]: id })); } },
                         (heroSel === "random" ? [{ id: null, name: "Classic" }, { id: "guitar", name: "Guitar" }, { id: "piano", name: "Keyboard" }] : HERO_SKINS[heroSel] || [{ id: null, name: "Classic" }])
                             .map((l) => React.createElement("option", { key: l.id || "classic", value: l.id || "" }, l.name + (l.id === "piano" ? " (piano)" : ""))))),
+                skinSel[heroSel] === "piano" ? React.createElement("div", { className: "et-field" },
+                    React.createElement("label", null, "Show chords as"),
+                    React.createElement("select", { value: guideSel, "aria-label": "Show chords as", onChange: (e) => setGuideSel(e.target.value) }, CHORD_GUIDES.map((m) => React.createElement("option", { key: m.id, value: m.id }, m.name)))) : null,
                 React.createElement("div", { className: "et-note", style: { fontSize: 11.5, margin: "2px 0 6px" } }, heroSelDef.furyDesc),
                 React.createElement("div", { className: "et-note", style: { fontSize: 11.5, margin: "2px 0 6px" } }, "Chords are FOUND at Level 1\u20133 (deeper biomes find higher levels) and are never upgraded."),
                 React.createElement("div", { className: "et-field" },
