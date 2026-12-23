@@ -24216,6 +24216,7 @@ function newGame(opts) {
         // the look (art only); a random hero gets the picked look when the rolled hero has it (every hero has a "guitar" and a "piano")
         heroSkin: opts.heroSkin ? ((HERO_SKINS[opts.hero] || []).find((k) => k.id && k.id === opts.heroSkin) || {}).id : undefined,
         chordGuide: opts.heroSkin === "piano" && opts.chordGuide === "sheet" ? "sheet" : undefined, // piano looks: sheet music instead of the keys
+        chordQuality: opts.heroSkin ? chordQualityOf(opts.chordQuality) : undefined, // undefined = major, "minor", or "mix:ADE" = those letters are minor
         perm: { strength: 0, armored: 0, dodge: 0, poisonBomb: 0, counter: 0, poisonBonus: 0, burnBonus: 0, minions: [] },
         seenEvents: [], egg: 0, lastEnc: null, plan: null, event: null, eventWin: null,
         biomeIdx: 0, node: 1, elites: [], battle: null,
@@ -25061,7 +25062,27 @@ const CSS = `
 .et-cs-coin{display:inline-block;width:.85em;height:.85em;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ffe58a,#d9a21f 60%,#9a6a0e);border:2px solid #6e4a08;vertical-align:-2px;margin-right:5px}
 .et-cs-shadow{position:absolute;bottom:12%;left:50%;width:46%;height:22px;transform:translateX(-50%);background:radial-gradient(ellipse at center,rgba(0,0,0,.55),rgba(0,0,0,0) 70%);pointer-events:none}
 .et-cs-q{font-size:min(200px,30vh);font-family:'Cormorant SC',serif;color:rgba(233,168,58,.75);text-shadow:0 6px 14px rgba(0,0,0,.6)}
-.et-cs-looks{position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;width:max-content;max-width:100%;gap:6px 8px;z-index:3;white-space:nowrap}.et-cs-look{font:600 13px 'Alegreya Sans',sans-serif;color:#f6e8c8;background:rgba(20,28,40,.78);border:2px solid rgba(250,190,94,.35);border-radius:14px;padding:4px 12px;cursor:pointer}.et-cs-look:hover{border-color:rgba(250,190,94,.8)}.et-cs-look.on{background:#1d4f86;border-color:#fabe5e;color:#fff;box-shadow:0 0 8px rgba(250,190,94,.55)}@media (orientation:portrait) and (max-width:600px){.et-cs-looks{gap:5px;max-width:calc(100vw - 8px)}.et-cs-look{font-size:11px;padding:3px 7px}}.et-cs-guide{display:flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;font:600 13px 'Alegreya Sans',sans-serif;color:#f6e8c8;text-shadow:0 1px 3px #000}.et-cs-guide .et-cs-look{display:flex;align-items:center;gap:7px;padding:3px 11px 3px 4px}html body .et-cs-guide .et-fingering{position:static;width:44px;filter:none}@media (max-width:760px) and (max-height:560px){.et-cs-guide>span{display:none}}@media (max-width:620px){.et-cs-fill{display:none}.et-cs-foot{flex-wrap:wrap}.et-cs-guide{order:-1;flex:0 0 100%;margin-bottom:8px}}.et-cs-arrow{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:64px;border:0;background:none;cursor:pointer;color:#c9c2b4;font-size:54px;line-height:64px;padding:0;text-shadow:0 2px 6px rgba(0,0,0,.6)}
+.et-cs-looks{position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;width:max-content;max-width:100%;gap:6px 8px;z-index:3;white-space:nowrap}.et-cs-look{font:600 13px 'Alegreya Sans',sans-serif;color:#f6e8c8;background:rgba(20,28,40,.78);border:2px solid rgba(250,190,94,.35);border-radius:14px;padding:4px 12px;cursor:pointer}.et-cs-look:hover{border-color:rgba(250,190,94,.8)}.et-cs-look.on{background:#1d4f86;border-color:#fabe5e;color:#fff;box-shadow:0 0 8px rgba(250,190,94,.55)}@media (orientation:portrait) and (max-width:600px){.et-cs-looks{gap:5px;max-width:calc(100vw - 8px)}.et-cs-look{font-size:11px;padding:3px 7px}}.et-cs-guide{display:flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;font:600 13px 'Alegreya Sans',sans-serif;color:#f6e8c8;text-shadow:0 1px 3px #000}.et-cs-guide .et-cs-look{display:flex;align-items:center;gap:7px;padding:3px 11px 3px 4px}html body .et-cs-guide .et-fingering{position:static;width:44px;filter:none}html body .et-cs-guide.txt .et-cs-look{padding:3px 11px}@media (max-width:760px) and (max-height:560px){.et-cs-guide>span{display:none}}@media (max-width:1010px) and (min-height:561px){html body .et-cs-foot{flex-wrap:wrap}.et-cs-guide{order:-1;flex:0 0 100%;margin-bottom:8px}}@media (max-width:620px){.et-cs-fill{display:none}.et-cs-foot{flex-wrap:wrap}.et-cs-guide{order:-1;flex:0 0 100%;margin-bottom:8px}}.et-cs-arrow{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:64px;border:0;background:none;cursor:pointer;color:#c9c2b4;font-size:54px;line-height:64px;padding:0;text-shadow:0 2px 6px rgba(0,0,0,.6)}
+.et-cs-foot{position:relative}
+.et-cs-guide .et-cs-look small{font-size:.82em;opacity:.85;letter-spacing:.02em}
+.et-mix{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.et-mix-b{display:flex;flex-direction:column;align-items:center;gap:3px;width:78px;padding:6px 4px;border:1px solid #8a744c;border-radius:9px;background:#2a2118;color:#f6e8c8;font:600 13px 'Alegreya Sans',sans-serif;cursor:pointer}
+.et-mix-b b{font-size:18px;line-height:1}.et-mix-b i{font-style:normal;font-size:12px;opacity:.85}
+.et-mix-b.mn{background:#1d2c49;border-color:#8fb4ff}
+.et-mix-b:focus-visible,.et-mix-ok:focus-visible{outline:2px solid #ffd98a;outline-offset:2px}
+html body .et-mix-b .et-fingering{position:static;width:64px;filter:none}
+.et-mix-pop{position:absolute;z-index:30;left:50%;bottom:calc(100% + 6px);transform:translateX(-50%);width:max-content;max-width:calc(100vw - 16px);box-sizing:border-box;padding:10px 12px;border:1px solid #d9a441;border-radius:12px;background:rgba(18,13,8,.97);box-shadow:0 10px 30px #000;text-align:center;color:#f6e8c8}
+.et-mix-pop p{margin:0 0 8px;font:600 15px 'Alegreya Sans',sans-serif}
+.et-mix-ok{margin-top:9px;padding:5px 22px;border:1px solid #d9a441;border-radius:8px;background:#5a3c12;color:#fff3d6;font:700 15px 'Alegreya Sans',sans-serif;cursor:pointer}
+@media (max-width:620px){.et-mix-b{width:68px}html body .et-mix-b .et-fingering{width:56px}}
+@media (max-height:520px){.et-mix{flex-wrap:nowrap}.et-mix-pop{padding:6px 8px}.et-mix-pop p{margin:0 0 4px;font-size:13px}.et-mix-b{padding:3px}.et-mix-ok{margin-top:5px;padding:3px 18px}}
+.et-btn.et-micbtn.on{background:#1f5c3a;border-color:#7fe0a8;color:#eafff2}
+.et-heard{position:absolute;z-index:6;top:8px;left:50%;transform:translateX(-50%);width:max-content;max-width:min(520px,72%);box-sizing:border-box;padding:4px 14px;border-radius:14px;background:rgba(8,28,18,.88);border:1px solid #7fe0a8;color:#eafff2;font:600 15px/1.25 'Alegreya Sans',sans-serif;text-align:center;pointer-events:none}
+.et-root.micon .et-choice{counter-reset:pick}
+.et-root.micon .et-choice .et-btn::before{counter-increment:pick;content:counter(pick,upper-alpha) ". ";font-weight:800;color:#2a1606}
+.et-heard.bad{background:rgba(48,26,8,.9);border-color:#ffb868;color:#fff0d8}
+@media (orientation:portrait) and (max-width:600px){.et-heard{left:8px;right:84px;transform:none;width:auto;max-width:none;font-size:14px}}
+@media (orientation:landscape) and (max-height:520px){html body .et-heard{top:51px;left:178px;transform:none;max-width:250px;text-align:left;font-size:13px;padding:4px 10px;border-radius:9px}html body .et-battle:has(.et-heard) .et-battlehud .et-log{visibility:hidden}}
 .et-cs-arrow:hover{color:#f0c24a}
 .et-cs-arrow.l{left:0}.et-cs-arrow.r{right:0}
 .et-cs-info{display:flex;flex-direction:column;gap:14px;align-self:center}
@@ -28732,9 +28753,694 @@ const CHORD_SHAPES = {
     A: { f: "x02220", n: "  123 " }, B: { f: "x24442", n: " 1234 ", barre: [1, 5], at: 2 }, C: { f: "x32010", n: " 32 1 " }, D: { f: "xx0232", n: "   132" },
     E: { f: "022100", n: " 231  " }, F: { f: "133211", n: "1342  ", barre: [0, 5] }, G: { f: "320003", n: "21   3" }
 };
+// ---- NOTE + CHORD DETECTOR: a copy of Note Recognition/export/eldertone-notes.js. Change it there (Python first), then paste it here. ----
+/*
+ * eldertone-notes.js — Eldertone instrument input, portable JavaScript build.
+ *
+ * A line-for-line port of eldertone_audio/detectors.py ChromaDetector (the
+ * Python reference that was tuned against 147 recorded events, ~12,000
+ * acoustic auto-play trials and 3,000 saved failure clips). Every threshold
+ * here was MEASURED, not chosen; change them in the Python rig first, where
+ * the test data lives, then re-port.
+ *
+ * The game contract (Eldertone):
+ *   - single notes A-G  -> fire that letter        (chord slots)
+ *   - major chords A-G  -> fire the ROOT letter    (same slots)
+ *   - the note G#       -> fires "G#"              (end turn)
+ *   - anything else     -> fires nothing (strict mode: a fumbled C
+ *                          must not count as a C)
+ *
+ * Use in a page:
+ *   const rig = EldertoneNotes.attachMic({
+ *     onAction: letter => { ... }        // "A".."G" or "G#" only
+ *   });
+ *   // later: rig.stop()
+ *
+ * Or feed audio yourself:
+ *   const d = new EldertoneNotes.ChromaDetector({ sampleRate: 44100 });
+ *   const evs = d.feed(float32Block, tSeconds);   // [["trigger", letter, t]]
+ */
+(function (root, factory) {
+  if (typeof module === "object" && module.exports) module.exports = factory();
+  else root.EldertoneNotes = factory();
+}(typeof self !== "undefined" ? self : this, function () {
+  "use strict";
+
+  var NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+  var GAME_LETTERS = { A: 1, B: 1, C: 1, D: 1, E: 1, F: 1, G: 1, "G#": 1 };
+
+  function pcToName(pc) { return NOTE_NAMES[((pc % 12) + 12) % 12]; }
+  function nameToPc(name) { return NOTE_NAMES.indexOf(name); }
+
+  // ---- FFT (iterative radix-2, real input, magnitudes only) --------------
+  function FFT(n) {
+    this.n = n;
+    this.rev = new Uint32Array(n);
+    var bits = Math.log2(n) | 0;
+    for (var i = 0; i < n; i++) {
+      var r = 0;
+      for (var b = 0; b < bits; b++) r |= ((i >> b) & 1) << (bits - 1 - b);
+      this.rev[i] = r;
+    }
+    this.cos = new Float64Array(n / 2);
+    this.sin = new Float64Array(n / 2);
+    for (var k = 0; k < n / 2; k++) {
+      this.cos[k] = Math.cos(-2 * Math.PI * k / n);
+      this.sin[k] = Math.sin(-2 * Math.PI * k / n);
+    }
+    this.re = new Float64Array(n);
+    this.im = new Float64Array(n);
+  }
+  // Writes |X[0..n/2]| into out (length n/2+1).
+  FFT.prototype.rmag = function (x, out) {
+    var n = this.n, re = this.re, im = this.im, rev = this.rev;
+    for (var i = 0; i < n; i++) { re[i] = x[rev[i]]; im[i] = 0; }
+    for (var size = 2; size <= n; size <<= 1) {
+      var half = size >> 1, step = n / size;
+      for (var s = 0; s < n; s += size) {
+        for (var k = 0, tw = 0; k < half; k++, tw += step) {
+          var c = this.cos[tw], sn = this.sin[tw];
+          var i1 = s + k, i2 = s + k + half;
+          var tr = re[i2] * c - im[i2] * sn;
+          var ti = re[i2] * sn + im[i2] * c;
+          re[i2] = re[i1] - tr; im[i2] = im[i1] - ti;
+          re[i1] += tr;         im[i1] += ti;
+        }
+      }
+    }
+    for (var j = 0; j <= n / 2; j++) out[j] = Math.hypot(re[j], im[j]);
+    return out;
+  };
+
+  function hann(n) {
+    var w = new Float64Array(n);
+    for (var i = 0; i < n; i++) w[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / (n - 1));
+    return w;
+  }
+
+  // ---- templates: 12 notes + 12 major + 12 minor triads ------------------
+  var MAJOR = [0, 4, 7], MINOR = [0, 3, 7];
+  var TEMPLATES = [], TEMPLATE_LABELS = [];
+  (function build() {
+    var pc, v, iv;
+    for (pc = 0; pc < 12; pc++) {
+      v = new Float64Array(12); v[pc] = 1.0;
+      TEMPLATES.push(v); TEMPLATE_LABELS.push(["note", pc]);
+    }
+    // Major first: with minor: false only the first 24 are compared.
+    [["major", MAJOR], ["minor", MINOR]].forEach(function (q) {
+      for (pc = 0; pc < 12; pc++) {
+        v = new Float64Array(12);
+        for (var j = 0; j < 3; j++) { iv = (pc + q[1][j]) % 12; v[iv] = 1.0; }
+        var nrm = Math.sqrt(3);
+        for (var k = 0; k < 12; k++) v[k] /= nrm;
+        TEMPLATES.push(v); TEMPLATE_LABELS.push([q[0], pc]);
+      }
+    });
+  })();
+
+  var MODES = {
+    forgiving: { maxIntrusion: 99.0, minBalance: 0.0 },
+    strict:    { maxIntrusion: 0.90, minBalance: 0.40 },
+    strictest: { maxIntrusion: 0.75, minBalance: 0.60 }
+  };
+
+  function ChromaDetector(opts) {
+    opts = opts || {};
+    var o = function (k, d) { return opts[k] !== undefined ? opts[k] : d; };
+    this.sr = o("sampleRate", 44100);
+    this.minor = o("minor", true);          // also accept minor chords
+    this.nTemplates = this.minor ? 36 : 24;
+    // Am / C and C / Em share two notes; the lower chord's own root decides.
+    this.relativeCheck = o("relativeCheck", 0.30);
+    this._raw = new Float64Array(12);
+    this.window = o("window", 8192);
+    this.hop = o("hop", 1024);
+    this.gateRms = o("gateRms", 0.0005);
+    this.minConf = o("minConf", 0.72);
+    this.minMargin = o("minMargin", 0.04);
+    this.stableFrames = o("stableFrames", 3);
+    this.nHarmonics = o("nHarmonics", 5);
+    this.harmonicDecay = o("harmonicDecay", 0.62);
+    this.fmin = o("fmin", 65.0);
+    this.fmax = o("fmax", 1600.0);
+    this.onsetRatio = o("onsetRatio", 2.2);
+    this.peakFloorDb = o("peakFloorDb", -40.0);
+    this.retriggerSilence = o("retriggerSilence", 0.025);
+    this.bgSubtract = o("bgSubtract", true);
+    this.bgOver = o("bgOver", 3.0);
+    this.bgDown = o("bgDown", 0.30);
+    this.bgUp = o("bgUp", 1.0025);
+    this.retriggerLockout = o("retriggerLockout", 0.40);
+    this.armWindow = o("armWindow", 1.0);
+    this.replayEnergyFrac = o("replayEnergyFrac", 0.45);
+    this.confirm = o("confirm", true);
+    this.confirmDelay = o("confirmDelay", 0.25);
+    this.confirmDecayMax = o("confirmDecayMax", 0.95);
+    this.rejectLockout = o("rejectLockout", 0.0);
+    this.maxResidual = o("maxResidual", 1.0);
+    var preset = MODES[o("mode", "strict")] || MODES.strict;
+    this.mode = o("mode", "strict");
+    this.maxIntrusion = o("maxIntrusion", preset.maxIntrusion);
+    this.minBalance = o("minBalance", preset.minBalance);
+    this.fifthTiebreak = o("fifthTiebreak", 0.10);
+    this.confirmTopk = o("confirmTopk", 2);
+    this.confirmMinShare = o("confirmMinShare", 0.8);
+
+    this.lastFiredKind = null;
+    this.lastFiredConf = 0.0;
+    this.lastConf = 0.0;
+    this.lastChroma = new Float64Array(12);
+    this.lastResidual = 0.0;
+    this.lastIntrusion = 0.0;
+    this.lastBalance = 1.0;
+
+    this._rejectUntil = -1e9;
+    this._pending = null;
+    this._onsetSincePending = false;
+    this._elog = [];
+    this._lastFireEnergy = 0.0;
+    this._pendingEnergy = 0.0;
+    this._armedUntil = 0.0;
+    this._bg = null;
+    this._sbg = null;
+    this._eHist = [];
+    this._lastFireT = -1e9;
+    this._swin = hann(this.hop);
+    this._win = hann(this.window);
+    this._buf = new Float32Array(0);
+    this._samplesSinceHop = 0;
+    this._prevMag = null;
+    this._armed = true;
+    this._stableLabel = null;
+    this._stableCount = 0;
+    this._lastFired = null;
+    this._silenceRun = 0.0;
+    this._wasGated = true;
+
+    this._fftL = new FFT(this.window);
+    this._fftS = new FFT(this.hop);
+    this._magL = new Float64Array(this.window / 2 + 1);
+    this._magS = new Float64Array(this.hop / 2 + 1);
+    this._xL = new Float64Array(this.window);
+    this._xS = new Float64Array(this.hop);
+  }
+
+  ChromaDetector.prototype._spectrum = function (frame, off) {
+    var n = this.window, x = this._xL, mean = 0, i;
+    for (i = 0; i < n; i++) { x[i] = frame[off + i] * this._win[i]; mean += x[i]; }
+    mean /= n;
+    for (i = 0; i < n; i++) x[i] -= mean;      // kill DC / mic rumble offset
+    return this._fftL.rmag(x, this._magL);
+  };
+
+  ChromaDetector.prototype._chroma = function (mag) {
+    var chroma = new Float64Array(12);
+    var max = 0, i;
+    for (i = 0; i < mag.length; i++) if (mag[i] > max) max = mag[i];
+    if (max <= 0) return chroma;
+    var raw = this._raw = new Float64Array(12);   // what sounds, before harmonic votes
+    var floor = max * Math.pow(10, this.peakFloorDb / 20);
+    var lo = Math.max(1, ((this.fmin * this.window / this.sr) | 0) - 2);
+    var hi = Math.min(mag.length - 2, (this.fmax * 6 * this.window / this.sr) | 0);
+    // peaks with parabolic interpolation
+    for (i = lo; i < hi; i++) {
+      var b = mag[i];
+      if (!(b > mag[i - 1] && b > mag[i + 1] && b > floor)) continue;
+      var a = mag[i - 1], c = mag[i + 1];
+      var denom = a - 2 * b + c;
+      var delta = Math.abs(denom) > 1e-12 ? 0.5 * (a - c) / denom : 0.0;
+      if (delta > 0.5) delta = 0.5; else if (delta < -0.5) delta = -0.5;
+      var freq = (i + delta) * this.sr / this.window;
+      var amp = b - 0.25 * (a - c) * delta;
+      if (amp < 0) amp = 0;
+      var w0 = Math.sqrt(amp);                 // loudness-compress the vote
+      if (freq <= this.fmax) raw[((Math.round(12.0 * Math.log2(freq / 440.0) + 9.0) % 12) + 12) % 12] += w0;
+      for (var h = 1; h <= this.nHarmonics; h++) {
+        var f0 = freq / h;
+        if (f0 < this.fmin || f0 > this.fmax) continue;
+        var w = Math.pow(this.harmonicDecay, h - 1) * w0;
+        var pos = 12.0 * Math.log2(f0 / 440.0) + 9.0;
+        var pc = ((Math.round(pos) % 12) + 12) % 12;
+        chroma[pc] += w;
+      }
+    }
+    var nrm = 0;
+    for (i = 0; i < 12; i++) nrm += chroma[i] * chroma[i];
+    nrm = Math.sqrt(nrm);
+    if (nrm > 0) for (i = 0; i < 12; i++) chroma[i] /= nrm;
+    return chroma;
+  };
+
+  // Pick between chords that share two notes by the lower one's root.
+  ChromaDetector.prototype._relative = function (best) {
+    var kind = TEMPLATE_LABELS[best][0], root = TEMPLATE_LABELS[best][1];
+    if (kind === "note" || !this.minor || this.relativeCheck <= 0) return best;
+    var major = kind === "major", raw = this._raw, other = major ? 24 : 12;
+    var low = (root + (major ? 9 : 8)) % 12, third = (root + (major ? 4 : 3)) % 12;
+    if (raw[low] > this.relativeCheck * 0.5 * (raw[root] + raw[third])) return other + low;
+    return best;
+  };
+
+  ChromaDetector.prototype.feed = function (block, t) {
+    var events = [];
+    var merged = new Float32Array(this._buf.length + block.length);
+    merged.set(this._buf, 0); merged.set(block, this._buf.length);
+    if (merged.length > this.window * 3) merged = merged.subarray(merged.length - this.window * 3);
+    this._buf = merged;
+    this._samplesSinceHop += block.length;
+    while (this._samplesSinceHop >= this.hop && this._buf.length >= this.window) {
+      this._samplesSinceHop -= this.hop;
+      this._analyse(this._buf, this._buf.length - this.window, t, events);
+    }
+    return events;
+  };
+
+  ChromaDetector.prototype._analyse = function (frame, off, t, events) {
+    var i, frameDt = this.hop / this.sr;
+
+    // short-window rms of the trailing hop
+    var recOff = off + this.window - this.hop;
+    var sum = 0;
+    for (i = 0; i < this.hop; i++) { var s = frame[recOff + i]; sum += s * s; }
+    var rms = Math.sqrt(sum / this.hop);
+    this._elog.push([t, rms]);
+    if (this._elog.length > 120) this._elog.splice(0, this._elog.length - 120);
+
+    // short background-subtracted spectrum -> onset energy
+    var xS = this._xS;
+    for (i = 0; i < this.hop; i++) xS[i] = frame[recOff + i] * this._swin[i];
+    var sm = this._fftS.rmag(xS, this._magS);
+    if (this._sbg === null) { this._sbg = Float64Array.from(sm); }
+    else {
+      var sbg = this._sbg;
+      for (i = 0; i < sm.length; i++) {
+        if (sm[i] < sbg[i]) sbg[i] = 0.7 * sbg[i] + 0.3 * sm[i];
+        else sbg[i] = Math.min(sbg[i] * 1.02, sm[i]);
+      }
+    }
+    var eNow = 0, sbgSum = 0;
+    for (i = 0; i < sm.length; i++) {
+      var d = sm[i] - 1.5 * this._sbg[i];
+      if (d > 0) eNow += d;
+      sbgSum += this._sbg[i];
+    }
+    if (this._eHist.length === 0) this._eHist = [eNow, eNow, eNow, eNow];
+    var pastE = Math.min.apply(null, this._eHist);
+    var floorE = 0.15 * sbgSum + 1e-9;
+    var onsetByLevel = (rms > this.gateRms && eNow > this.onsetRatio * Math.max(pastE, floorE));
+    this._eHist.push(eNow);
+    if (this._eHist.length > 4) this._eHist.shift();
+
+    // long spectrum + slow background
+    var rawMag = this._spectrum(frame, off);
+    var mag;
+    if (this.bgSubtract) {
+      if (this._bg === null) this._bg = Float64Array.from(rawMag);
+      else {
+        var bg = this._bg;
+        for (i = 0; i < rawMag.length; i++) {
+          if (rawMag[i] < bg[i]) bg[i] = (1 - this.bgDown) * bg[i] + this.bgDown * rawMag[i];
+          else bg[i] = Math.min(bg[i] * this.bgUp, rawMag[i]);
+        }
+      }
+      mag = new Float64Array(rawMag.length);
+      for (i = 0; i < rawMag.length; i++) {
+        var m = rawMag[i] - this.bgOver * this._bg[i];
+        mag[i] = m > 0 ? m : 0;
+      }
+    } else mag = Float64Array.from(rawMag);
+
+    // held trigger resolves BEFORE the gate
+    if (this._pending !== null) this._resolvePending(mag, t, events);
+
+    if (rms < this.gateRms) {
+      this._silenceRun += frameDt;
+      if (this._silenceRun >= this.retriggerSilence) {
+        this._armed = true;
+        this._stableLabel = null;
+        this._stableCount = 0;
+        this._lastFired = null;
+      }
+      this._wasGated = true;
+      this.lastConf = 0.0;
+      return;
+    }
+    if (this._wasGated) this._stableCount = 0;
+    this._wasGated = false;
+    this._silenceRun = 0.0;
+
+    var onsetByFlux = false;
+    if (this._prevMag !== null && this._prevMag.length === mag.length) {
+      var flux = 0, base = 1e-9;
+      for (i = 0; i < mag.length; i++) {
+        var df = mag[i] - this._prevMag[i];
+        if (df > 0) flux += df;
+        base += this._prevMag[i];
+      }
+      onsetByFlux = (flux / base) > 0.35;
+    }
+    this._prevMag = mag;
+
+    if (onsetByLevel) {
+      if (this._pending !== null) this._onsetSincePending = true;
+      this._armed = true;
+      this._armedUntil = t + this.armWindow;
+      this._stableCount = 0;
+      if (eNow > this.replayEnergyFrac * this._lastFireEnergy || (t - this._lastFireT) > 1.5) {
+        this._lastFired = null;
+      }
+      this._pendingEnergy = eNow;
+    } else if (onsetByFlux) {
+      this._stableCount = 0;
+    }
+
+    if (this._armed && t > this._armedUntil) this._armed = false;
+
+    var chroma = this._chroma(mag);
+    this.lastChroma = chroma;
+    var nz = 0;
+    for (i = 0; i < 12; i++) nz += chroma[i] * chroma[i];
+    if (nz === 0) return;
+
+    var nT = this.nTemplates;
+    var scores = new Float64Array(nT);
+    for (i = 0; i < nT; i++) {
+      var sc = 0, tpl = TEMPLATES[i];
+      for (var k2 = 0; k2 < 12; k2++) sc += tpl[k2] * chroma[k2];
+      scores[i] = sc;
+    }
+    var order = Array.from({ length: nT }, function (_, ix) { return ix; });
+    order.sort(function (a2, b2) { return scores[b2] - scores[a2]; });
+    var best = order[0];
+    var conf = scores[best];
+    var bestRoot = TEMPLATE_LABELS[best][1];
+    var margin = conf, runner = null;
+    for (i = 1; i < nT; i++) {
+      if (TEMPLATE_LABELS[order[i]][1] !== bestRoot) {
+        margin = conf - scores[order[i]];
+        runner = order[i];
+        break;
+      }
+    }
+
+    function balOf(idx) {
+      var mn = Infinity, mx = 0;
+      for (var q = 0; q < 12; q++) {
+        if (TEMPLATES[idx][q] > 0) {
+          if (chroma[q] < mn) mn = chroma[q];
+          if (chroma[q] > mx) mx = chroma[q];
+        }
+      }
+      return mn / (mx + 1e-9);
+    }
+    if (this.fifthTiebreak > 0 && runner !== null && margin < this.fifthTiebreak) {
+      var rel = ((TEMPLATE_LABELS[runner][1] - bestRoot) % 12 + 12) % 12;
+      if ((rel === 5 || rel === 7) && balOf(runner) > balOf(best) + 0.12) {
+        best = runner;
+        bestRoot = TEMPLATE_LABELS[best][1];
+        conf = scores[best];
+      }
+    }
+    var alt = this._relative(best);
+    if (scores[alt] >= conf - 0.20) {
+      best = alt; conf = scores[alt]; bestRoot = TEMPLATE_LABELS[best][1];
+    }
+    if (this.minor && this.relativeCheck > 0 && TEMPLATE_LABELS[best][0] !== "note") {
+      // The look-alikes were settled by the root, so they don't count here.
+      var isMaj = TEMPLATE_LABELS[best][0] === "major", base = isMaj ? 24 : 12, rival = -Infinity;
+      var al1 = base + (bestRoot + (isMaj ? 9 : 8)) % 12, al2 = base + (bestRoot + (isMaj ? 4 : 3)) % 12;
+      for (i = 0; i < nT; i++) {
+        if (TEMPLATE_LABELS[i][1] !== bestRoot && i !== al1 && i !== al2 && scores[i] > rival) rival = scores[i];
+      }
+      margin = conf - rival;
+    }
+    this.lastConf = conf;
+    var kind = TEMPLATE_LABELS[best][0];
+    var letter = pcToName(bestRoot);
+
+    if (conf < this.minConf || margin < this.minMargin) { this._stableCount = 0; return; }
+
+    // residual / intrusion / balance gates
+    var insSum = 0, allSum = 1e-9, insMin = Infinity, insMax = 0, outsMax = 0, insN = 0;
+    for (i = 0; i < 12; i++) {
+      allSum += chroma[i];
+      if (TEMPLATES[best][i] > 0) {
+        insSum += chroma[i]; insN++;
+        if (chroma[i] < insMin) insMin = chroma[i];
+        if (chroma[i] > insMax) insMax = chroma[i];
+      } else if (chroma[i] > outsMax) outsMax = chroma[i];
+    }
+    this.lastResidual = 1.0 - insSum / allSum;
+    if (this.lastResidual > this.maxResidual) { this._stableCount = 0; return; }
+    this.lastIntrusion = outsMax / (insSum / insN + 1e-9);
+    if (this.lastIntrusion > this.maxIntrusion) { this._stableCount = 0; return; }
+    this.lastBalance = insMin / (insMax + 1e-9);
+    if (insN > 1 && this.lastBalance < this.minBalance) { this._stableCount = 0; return; }
+
+    if (letter === this._stableLabel) this._stableCount++;
+    else { this._stableLabel = letter; this._stableCount = 1; }
+
+    if (this._stableCount >= this.stableFrames && this._armed &&
+        letter !== this._lastFired && (t - this._lastFireT) >= this.retriggerLockout &&
+        t >= this._rejectUntil) {
+      if (this.confirm) {
+        if (this._pending !== null) {
+          this.lastFiredKind = this._pending[2];
+          this.lastFiredConf = this._pending[3];
+          events.push(["trigger", this._pending[0], t]);
+        }
+        this._pending = [letter, t, kind, conf];
+        this._onsetSincePending = false;
+      } else {
+        this.lastFiredKind = kind;
+        this.lastFiredConf = conf;
+        events.push(["trigger", letter, t]);
+      }
+      this._armed = false;
+      this._lastFired = letter;
+      this._lastFireT = t;
+      this._lastFireEnergy = Math.max(this._pendingEnergy, 1e-9);
+    }
+  };
+
+  ChromaDetector.prototype._decayRatio = function (tFire) {
+    var pk = 0, hasPk = false, tail = 0, nTail = 0;
+    for (var i = 0; i < this._elog.length; i++) {
+      var tt = this._elog[i][0], e = this._elog[i][1];
+      if (tt >= tFire - 0.12 && tt <= tFire) { if (e > pk) pk = e; hasPk = true; }
+      if (tt >= tFire + 0.15) { tail += e; nTail++; }
+    }
+    if (!hasPk || nTail === 0) return 0.0;
+    return (tail / nTail) / (pk + 1e-9);
+  };
+
+  ChromaDetector.prototype._resolvePending = function (mag, t, events) {
+    var p = this._pending;
+    if (t < p[1] + this.confirmDelay) return;
+    this._pending = null;
+    var letter = p[0];
+
+    var chroma = this._chroma(mag);
+    var same = false, i, nz = 0;
+    for (i = 0; i < 12; i++) nz += chroma[i] * chroma[i];
+    if (nz > 0) {
+      var scores = [];
+      for (i = 0; i < this.nTemplates; i++) {
+        var sc = 0;
+        for (var k = 0; k < 12; k++) sc += TEMPLATES[i][k] * chroma[k];
+        scores.push([sc, i]);
+      }
+      scores.sort(function (a, b) { return b[0] - a[0]; });
+      var roots = [];
+      for (i = 0; i < scores.length; i++) {
+        var r = pcToName(TEMPLATE_LABELS[scores[i][1]][1]);
+        if (roots.indexOf(r) === -1) roots.push(r);
+        if (roots.length >= Math.max(1, this.confirmTopk)) break;
+      }
+      same = roots.indexOf(letter) !== -1;
+      if (!same && this.confirmMinShare > 0) {
+        var mx = 0;
+        for (i = 0; i < 12; i++) if (chroma[i] > mx) mx = chroma[i];
+        same = chroma[nameToPc(letter)] / (mx + 1e-9) >= this.confirmMinShare;
+      }
+    }
+    var dr = this._decayRatio(p[1]);
+    var accept = same && dr <= this.confirmDecayMax;
+    if (accept) {
+      this.lastFiredKind = p[2];
+      this.lastFiredConf = p[3];
+      events.push(["trigger", letter, t]);
+      return;
+    }
+    this._lastFired = null;
+    this._armed = true;
+    this._rejectUntil = t + this.rejectLockout;
+  };
+
+  // ---- game vocabulary ---------------------------------------------------
+  // What Eldertone should do with a set of MIDI notes (used by the simulators
+  // and tests; the detector's own output is already just the letter).
+  function gameLabel(midis, minor) {              // minor: false = major chords only
+    var pcs = {};
+    for (var i = 0; i < midis.length; i++) pcs[((Math.round(midis[i]) % 12) + 12) % 12] = 1;
+    var list = Object.keys(pcs).map(Number);
+    if (list.length === 0) return null;
+    if (list.length === 1) {
+      var L = pcToName(list[0]);
+      return GAME_LETTERS[L] ? L : null;
+    }
+    for (var r = 0; r < list.length; r++) {
+      var root = list[r], match = list.length === 3;
+      if (!match) continue;
+      var ok = [4, 3].some(function (third) {
+        if (third === 3 && minor === false) return false;
+        var want = {}; want[root] = 1; want[(root + third) % 12] = 1; want[(root + 7) % 12] = 1;
+        return list.every(function (p) { return want[p]; });
+      });
+      if (ok) {
+        var L2 = pcToName(root);
+        return GAME_LETTERS[L2] ? L2 : null;
+      }
+    }
+    return null;
+  }
+
+  // ---- microphone glue ---------------------------------------------------
+  // Returns a handle at once; the browser then asks for permission. Call it from a click or tap.
+  //   handle.listen(on, detectorOptions)   pause / resume with a fresh detector (e.g. between battles)
+  //   handle.stop()                        give the microphone back
+  function attachMic(opts) {
+    opts = opts || {};
+    var STEP = 512;   // the detector wants small pieces: more than one hop at a time gets analysed twice
+    var active = opts.active !== false, detOpts = opts.detector || {};
+    var ctx = null, stream = null, proc = null, src = null, stopped = false;
+    var handle = { running: false, detector: null, error: null };
+    function fresh() {
+      handle.detector = ctx ? new ChromaDetector(Object.assign({ sampleRate: ctx.sampleRate }, detOpts)) : null;
+    }
+    handle.listen = function (on, options) {
+      if (options) detOpts = options;
+      active = !!on;
+      if (stream) stream.getTracks().forEach(function (tr) { tr.enabled = active; });
+      if (active) { fresh(); if (ctx && ctx.state === "suspended" && ctx.resume) ctx.resume(); }
+    };
+    handle.stop = function () {
+      stopped = true;
+      handle.running = false;
+      try { if (proc) proc.disconnect(); if (src) src.disconnect(); } catch (e) {}
+      if (stream) stream.getTracks().forEach(function (tr) { tr.stop(); });
+      if (ctx && !opts.audioContext && ctx.close && ctx.state !== "closed") ctx.close();
+      stream = proc = src = ctx = null;
+    };
+    function fail(err) {
+      handle.error = err;
+      handle.stop();
+      if (opts.onError) opts.onError(err);
+    }
+    var Ctx = typeof window !== "undefined" && (window.AudioContext || window.webkitAudioContext);
+    if (typeof navigator === "undefined" || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !Ctx) {
+      setTimeout(function () { fail({ name: "NotSupportedError", message: "no microphone API here" }); }, 0);
+      return handle;
+    }
+    ctx = opts.audioContext || new Ctx();            // made inside the tap, or iPhones keep it silent
+    if (ctx.state === "suspended" && ctx.resume) ctx.resume();
+    navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
+    }).then(function (st) {
+      if (stopped) { st.getTracks().forEach(function (tr) { tr.stop(); }); return; }
+      stream = st;
+      stream.getTracks().forEach(function (tr) {
+        tr.enabled = active;
+        tr.onended = function () { if (!stopped) fail({ name: "EndedError", message: "the microphone was disconnected" }); };
+      });
+      fresh();
+      src = ctx.createMediaStreamSource(stream);
+      proc = ctx.createScriptProcessor(1024, 1, 1);
+      var samples = 0;
+      proc.onaudioprocess = function (ev) {
+        if (!active || stopped) return;
+        var block = ev.inputBuffer.getChannelData(0), det = handle.detector;
+        for (var off = 0; off < block.length; off += STEP) {
+          var piece = block.slice(off, off + STEP);
+          samples += piece.length;
+          var evs = det.feed(piece, samples / ctx.sampleRate);
+          for (var i = 0; i < evs.length; i++) {
+            if (opts.onEvent) opts.onEvent(evs[i][1], det.lastFiredKind, det.lastFiredConf, evs[i][2]);
+            if (GAME_LETTERS[evs[i][1]] && opts.onAction) opts.onAction(evs[i][1], det.lastFiredKind);
+            if (stopped || !active || handle.detector !== det) return;   // a callback paused or stopped us
+          }
+        }
+        if (opts.onLevel) {
+          var pk = 0;
+          for (var j = 0; j < block.length; j++) { var a = Math.abs(block[j]); if (a > pk) pk = a; }
+          opts.onLevel(pk);
+        }
+      };
+      src.connect(proc);
+      proc.connect(ctx.destination);   // required by some browsers to run the node
+      handle.running = true;
+      if (opts.onReady) opts.onReady(handle);
+    }).catch(function (err) { if (!stopped) fail({ name: err && err.name || "Error", message: String(err && err.message || err) }); });
+    return handle;
+  }
+
+  return {
+    ChromaDetector: ChromaDetector,
+    attachMic: attachMic,
+    gameLabel: gameLabel,
+    pcToName: pcToName,
+    nameToPc: nameToPc,
+    NOTE_NAMES: NOTE_NAMES,
+    GAME_LETTERS: GAME_LETTERS,
+    MODES: MODES,
+    version: "1.3.0 (minor chords, ported from detectors.py, Dec 23 2026)"
+  };
+}));
+// Does this card do something different depending on which enemy is picked? Played out on copies with the same dice, so it holds for every card.
+function chordPlayable(b, c) {
+    const xm = xmeta(c.name, c.lv);
+    const stageIdx = (xm || c.stages.length === 1) ? (c.charge >= c.max ? 0 : -1) : Math.min(c.charge, c.stages.length) - 1;
+    const noTgt = b.noTarget && stageIdx >= 0 && !xm && /"damage|"dmg_|"drain_all_dmg"/.test(JSON.stringify(c.stages[Math.min(stageIdx, c.stages.length - 1)]));
+    return !b.over && !b.heroStunned && !b.choice && !c.locked && c.charge >= 1 && stageIdx >= 0 && !noTgt;
+}
+function cardNeedsTarget(g, idx) {
+    const foes = alive(g.battle);
+    if (foes.length < 2) return false;
+    const dice = Math.random, uid = UID, src = JSON.stringify(g);
+    let chooses = false;
+    try {
+        const seen = new Set(foes.map((e) => {
+            let s = 7;
+            Math.random = () => (s = (s * 16807) % 2147483647) / 2147483647;
+            const c = JSON.parse(src);
+            c.battle.target = e.id;
+            UID = uid;
+            playChord(c.battle, c, idx);
+            if (c.battle.choice && c.battle.choice.subs) chooses = true;   // "Choose one": the pick may be an attack
+            return JSON.stringify(c.battle.enemies.map((x) => [x.id, x.hp, x.shield, !!x.dead, x.st]));
+        }));
+        return chooses || seen.size > 1;
+    }
+    catch (e) { return true; }
+    finally { Math.random = dice; UID = uid; }
+}
+const MIC_ERRORS = {
+    NotAllowedError: "The microphone is blocked. Allow it for this page in your browser, then press Listen again.",
+    SecurityError: "This page isn't allowed to use the microphone. Try the game's own web page.",
+    NotFoundError: "No microphone found.",
+    NotReadableError: "Another app is using the microphone.",
+    NotSupportedError: "This browser can't use a microphone here.",
+    EndedError: "The microphone was disconnected."
+};
+// MINOR CHORDS (Dec 22 2026, user: an option to use minor instead of major chords): the standard minor shapes, same notation. g.chordQuality "minor" picks them.
+const CHORD_SHAPES_MINOR = {
+    A: { f: "x02210", n: "  231 " }, B: { f: "x24432", n: " 1342 ", barre: [1, 5], at: 2 }, C: { f: "x35543", n: " 1342 ", barre: [1, 5], at: 3 }, D: { f: "xx0231", n: "   231" },
+    E: { f: "022000", n: " 23   " }, F: { f: "133111", n: "134   ", barre: [0, 5] }, G: { f: "355333", n: "134   ", barre: [0, 5], at: 3 }
+};
 // drawn sideways like the neck and guitar tabs (user, Dec 19 2026): nut on the left, low E string at the bottom; the strings are named e B G D A E from the top (user, Dec 20 2026)
-function ChordFingering({ L }) {
-    const S = CHORD_SHAPES[L], e = React.createElement, at = S.at || 1, Y = (i) => 41.5 - i * 7, X = (fr) => 19 + (fr - at) * 19 + 9.5, ink = "#23180f", out = [];
+function ChordFingering({ L, minor }) {
+    const S = (minor ? CHORD_SHAPES_MINOR : CHORD_SHAPES)[L], e = React.createElement, at = S.at || 1, Y = (i) => 41.5 - i * 7, X = (fr) => 19 + (fr - at) * 19 + 9.5, ink = "#23180f", out = [];
     for (let k = 0; k < 4; k++)
         out.push(e("line", { key: "f" + k, x1: 19 + k * 19, x2: 19 + k * 19, y1: 6.5, y2: 41.5, stroke: ink, strokeWidth: k === 0 && at === 1 ? 2.6 : 0.9, strokeLinecap: "square" }));
     for (let i = 0; i < 6; i++)
@@ -28750,8 +29456,8 @@ function ChordFingering({ L }) {
             out.push(e("circle", { key: "d" + i, cx: X(+f), cy: Y(i), r: 3.7, fill: "#14683a" }), e("text", { key: "n" + i, x: X(+f), y: Y(i) + 2.4, textAnchor: "middle", fill: "#fff" }, S.n[i]));
     });
     if (at > 1)
-        out.push(e("text", { key: "at", x: X(at), y: 48, textAnchor: "middle", fill: ink, className: "at" }, at + "fr"));
-    return e("svg", { className: "et-fingering", viewBox: "0 0 81 50", role: "img", "aria-label": L + " major guitar chord: " + S.f }, e("rect", { x: 0.75, y: 0.75, width: 79.5, height: 48.5, rx: 4, fill: "#f3ead6", stroke: "#4a3420", strokeWidth: 1.5 }), out);
+        out.push(e("text", { key: "at", x: X(at) + (S.barre && S.barre[0] === 0 ? 11 : 0), y: 48, textAnchor: "middle", fill: ink, className: "at" }, at + "fr"));
+    return e("svg", { className: "et-fingering", viewBox: "0 0 81 50", role: "img", "aria-label": L + (minor ? " minor" : " major") + " guitar chord: " + S.f }, e("rect", { x: 0.75, y: 0.75, width: 79.5, height: 48.5, rx: 4, fill: "#f3ead6", stroke: "#4a3420", strokeWidth: 1.5 }), out);
 }
 // PIANO MAJOR CHORDS (user, Dec 20 2026: "make another version with piano major chords"): root position, right hand 1-3-5. Eight white keys from C
 // (C D E F) or from G (G A B), so the black-key groups show where you are. Keys are semitones above that first key; the pressed ones are named below.
@@ -28759,42 +29465,71 @@ const PIANO_CHORDS = {
     C: { k: [0, 4, 7], n: ["C", "E", "G"] }, D: { k: [2, 6, 9], n: ["D", "F\u266f", "A"] }, E: { k: [4, 8, 11], n: ["E", "G\u266f", "B"] }, F: { k: [5, 9, 12], n: ["F", "A", "C"] },
     G: { from: "G", k: [0, 4, 7], n: ["G", "B", "D"] }, A: { from: "G", k: [2, 6, 9], n: ["A", "C\u266f", "E"] }, B: { from: "G", k: [4, 8, 11], n: ["B", "D\u266f", "F\u266f"] }
 };
+const PIANO_CHORDS_MINOR = {
+    C: { k: [0, 3, 7], n: ["C", "E\u266d", "G"] }, D: { k: [2, 5, 9], n: ["D", "F", "A"] }, E: { k: [4, 7, 11], n: ["E", "G", "B"] }, F: { k: [5, 8, 12], n: ["F", "A\u266d", "C"] },
+    G: { from: "G", k: [0, 3, 7], n: ["G", "B\u266d", "D"] }, A: { from: "G", k: [2, 5, 9], n: ["A", "C", "E"] }, B: { from: "G", k: [4, 7, 11], n: ["B", "D", "F\u266f"] }
+};
 const PIANO_WHITES = { C: [0, 2, 4, 5, 7, 9, 11, 12], G: [0, 2, 4, 5, 7, 9, 10, 12] };
-function PianoChord({ L }) {
-    const S = PIANO_CHORDS[L], e = React.createElement, W = PIANO_WHITES[S.from || "C"], w = 9.4, x0 = 2.9, ink = "#23180f", white = [], black = [], over = [];
+function PianoChord({ L, minor }) {
+    const S = (minor ? PIANO_CHORDS_MINOR : PIANO_CHORDS)[L], e = React.createElement, W = PIANO_WHITES[S.from || "C"], w = 9.4, x0 = 2.9, ink = "#23180f", white = [], black = [], over = [];
     for (let s = 0; s <= 12; s++) {
         const i = W.indexOf(s), hit = S.k.indexOf(s), isW = i >= 0, cx = x0 + w * (isW ? i + 0.5 : W.findIndex((v) => v > s));
         (isW ? white : black).push(e("rect", { key: "k" + s, x: cx - (isW ? w / 2 : 3.1), y: 3.6, width: isW ? w : 6.2, height: isW ? 35.4 : 21.5, rx: 0.8, fill: hit >= 0 ? (isW ? "#2f9a5c" : "#14683a") : isW ? "#fffdf6" : ink, stroke: ink, strokeWidth: 0.9 }));
         if (hit >= 0)
             over.push(e("text", { key: "n" + s, x: cx, y: isW ? 35.5 : 22, textAnchor: "middle", fill: "#fff" }, [1, 3, 5][hit]), e("text", { key: "t" + s, x: cx, y: 46.6, textAnchor: "middle", fill: ink }, S.n[hit]));
     }
-    return e("svg", { className: "et-fingering", viewBox: "0 0 81 50", role: "img", "aria-label": L + " major piano chord: " + S.n.join(" ") }, e("rect", { x: 0.75, y: 0.75, width: 79.5, height: 48.5, rx: 4, fill: "#f3ead6", stroke: "#4a3420", strokeWidth: 1.5 }), white, black, over);
+    return e("svg", { className: "et-fingering", viewBox: "0 0 81 50", role: "img", "aria-label": L + (minor ? " minor" : " major") + " piano chord: " + S.n.join(" ") }, e("rect", { x: 0.75, y: 0.75, width: 79.5, height: 48.5, rx: 4, fill: "#f3ead6", stroke: "#4a3420", strokeWidth: 1.5 }), white, black, over);
 }
 // SHEET MUSIC (user, Dec 20 2026: an option for the piano looks): the same root-position chords on a treble staff, note names beside them.
-// Notes: letter, octave, "#". TREBLE_CLEF = our own drawing (mockups/chord_sheet/make_clef.py) in staff spaces, 0,0 on the G line, so no music font is needed.
+// Notes: letter, octave, "#" or "b" (flat). TREBLE_CLEF = our own drawing (mockups/chord_sheet/make_clef.py) in staff spaces, 0,0 on the G line, so no music font is needed.
 const SHEET_CHORDS = { A: "A4 C5# E5", B: "B4 D5# F5#", C: "C4 E4 G4", D: "D4 F4# A4", E: "E4 G4# B4", F: "F4 A4 C5", G: "G4 B4 D5" };
+const SHEET_CHORDS_MINOR = { A: "A4 C5 E5", B: "B4 D5 F5#", C: "C4 E4b G4", D: "D4 F4 A4", E: "E4 G4 B4", F: "F4 A4b C5", G: "G4 B4b D5" };
 const TREBLE_CLEF = "M.03 .47L-.04 .43L-.14 .38L-.24 .31L-.29 .25L-.32 .17L-.34 .07L-.34 -.02L-.32 -.11L-.27 -.19L-.20 -.29L-.11 -.37L-.03 -.42L.06 -.44L.17 -.45L.29 -.43L.38 -.40L.48 -.33L.59 -.22L.69 -.11L.74 -.00L.76 .11L.77 .26L.74 .41L.69 .54L.60 .66L.46 .78L.29 .87L.11 .93L-.08 .93L-.28 .89L-.47 .82L-.63 .72L-.77 .60L-.89 .44L-.98 .27L-1.04 .10L-1.05 -.08L-1.04 -.29L-1.00 -.51L-.94 -.72L-.85 -.91L-.72 -1.11L-.57 -1.32L-.42 -1.53L-.26 -1.72L-.08 -1.91L.09 -2.10L.25 -2.31L.39 -2.52L.50 -2.73L.60 -2.94L.67 -3.15L.71 -3.36L.72 -3.56L.70 -3.76L.66 -3.93L.60 -4.09L.50 -4.24L.40 -4.35L.28 -4.41L.15 -4.38L.02 -4.28L-.11 -4.16L-.21 -4.00L-.28 -3.83L-.32 -3.64L-.35 -3.43L-.35 -3.20L-.34 -2.95L-.30 -2.68L-.25 -2.40L-.19 -2.09L-.13 -1.74L-.05 -1.37L.02 -.98L.10 -.59L.17 -.19L.25 .23L.32 .63L.38 .96L.42 1.22L.44 1.42L.46 1.59L.45 1.74L.42 1.90L.37 2.05L.31 2.18L.24 2.28L.15 2.33L.05 2.37L-.06 2.38L-.16 2.37L-.26 2.32L-.36 2.24L-.46 2.15L-.53 2.08L-.59 2.16L-.53 2.22L-.43 2.32L-.32 2.41L-.20 2.47L-.07 2.49L.07 2.48L.20 2.44L.32 2.36L.42 2.25L.49 2.10L.55 1.94L.59 1.76L.60 1.58L.58 1.40L.55 1.20L.50 .94L.45 .60L.38 .21L.30 -.21L.22 -.61L.15 -1.00L.08 -1.39L.01 -1.77L-.05 -2.11L-.10 -2.42L-.13 -2.71L-.16 -2.97L-.17 -3.20L-.15 -3.41L-.12 -3.60L-.08 -3.77L-.03 -3.92L.04 -4.06L.12 -4.19L.20 -4.28L.26 -4.31L.31 -4.27L.35 -4.16L.38 -4.01L.40 -3.87L.40 -3.73L.40 -3.58L.37 -3.41L.33 -3.25L.27 -3.08L.18 -2.90L.07 -2.71L-.05 -2.53L-.20 -2.36L-.37 -2.18L-.56 -1.99L-.74 -1.79L-.91 -1.59L-1.09 -1.37L-1.25 -1.14L-1.38 -.88L-1.46 -.61L-1.50 -.33L-1.50 -.05L-1.44 .22L-1.33 .46L-1.16 .66L-.97 .83L-.77 .96L-.55 1.04L-.32 1.08L-.08 1.09L.13 1.07L.34 1.03L.55 .95L.75 .84L.91 .70L1.02 .52L1.10 .32L1.12 .10L1.10 -.12L1.01 -.31L.87 -.48L.71 -.62L.54 -.72L.36 -.78L.17 -.79L-.01 -.76L-.17 -.70L-.31 -.60L-.42 -.46L-.51 -.32L-.56 -.17L-.57 -.03L-.55 .11L-.50 .24L-.43 .35L-.32 .43L-.19 .48L-.07 .51L.01 .53ZM-.68 2a.35 .35 0 1 0 .7 0a.35 .35 0 1 0-.7 0Z";
-function SheetChord({ L }) {
+function SheetChord({ L, minor }) {
     const e = React.createElement, s = 6.2, y0 = 36, cx = 47, ink = "#23180f", out = []; // y0 = the bottom line (E4)
     for (let i = 0; i < 5; i++)
         out.push(e("line", { key: "l" + i, x1: 5, x2: 76, y1: y0 - i * s, y2: y0 - i * s, stroke: ink, strokeWidth: 0.7 }));
     out.push(e("path", { key: "clef", d: TREBLE_CLEF, transform: "translate(14.6 " + (y0 - s) + ") scale(" + s + ")", fill: ink }));
     let sharps = 0;
-    SHEET_CHORDS[L].split(" ").reverse().forEach((n) => {
-        const step = "CDEFGAB".indexOf(n[0]) + 7 * (n[1] - 4) - 2, y = y0 - step * s / 2, sharp = n[2] === "#";
+    (minor ? SHEET_CHORDS_MINOR : SHEET_CHORDS)[L].split(" ").reverse().forEach((n) => {
+        const step = "CDEFGAB".indexOf(n[0]) + 7 * (n[1] - 4) - 2, y = y0 - step * s / 2, sharp = n[2] === "#", flat = n[2] === "b";
         if (step === -2) // C4 stands on a line of its own
             out.push(e("line", { key: "g" + n, x1: cx - 7.4, x2: cx + 7.4, y1: y, y2: y, stroke: ink, strokeWidth: 0.8 }));
         if (sharp) {
             const x = cx - 9.4 - 6 * sharps++;
             out.push(e("path", { key: "a" + n, d: "M" + (x - 1.3) + " " + (y - 6.5) + "v14M" + (x + 1.3) + " " + (y - 7.5) + "v14", stroke: ink, strokeWidth: 0.65 }), e("path", { key: "b" + n, d: "M" + (x - 2.8) + " " + (y - 1.7) + "l5.6-1.5m-5.6 6.4l5.6-1.5", stroke: ink, strokeWidth: 1.5 }));
         }
+        if (flat) {
+            const x = cx - 10.6;
+            out.push(e("path", { key: "a" + n, d: "M" + x + " " + (y - 9) + "V" + (y + 3.6) + "C" + (x + 3) + " " + (y + 1.6) + " " + (x + 4.8) + " " + (y - 0.4) + " " + (x + 3.9) + " " + (y - 2) + "C" + (x + 3) + " " + (y - 3.2) + " " + (x + 1.1) + " " + (y - 2.6) + " " + x + " " + (y - 1.1), fill: "none", stroke: ink, strokeWidth: 1, strokeLinejoin: "round" }));
+        }
         out.push(e("ellipse", { key: "n" + n, cx, cy: y, rx: 4.3, ry: 2.4, fill: "#f3ead6", stroke: "#14683a", strokeWidth: 1.9 }),
-            e("text", { key: "t" + n, x: cx + 10.6, y: y + 2.3, fill: ink, stroke: "#f3ead6", strokeWidth: 2.6, style: { paintOrder: "stroke" } }, n[0] + (sharp ? "\u266f" : "")));
+            e("text", { key: "t" + n, x: cx + 10.6, y: y + 2.3, fill: ink, stroke: "#f3ead6", strokeWidth: 2.6, style: { paintOrder: "stroke" } }, n[0] + (sharp ? "\u266f" : flat ? "\u266d" : "")));
     });
-    return e("svg", { className: "et-fingering", viewBox: "0 0 81 50", role: "img", "aria-label": L + " major sheet music: " + PIANO_CHORDS[L].n.join(" ") }, e("rect", { x: 0.75, y: 0.75, width: 79.5, height: 48.5, rx: 4, fill: "#f3ead6", stroke: "#4a3420", strokeWidth: 1.5 }), out);
+    return e("svg", { className: "et-fingering", viewBox: "0 0 81 50", role: "img", "aria-label": L + (minor ? " minor" : " major") + " sheet music: " + (minor ? PIANO_CHORDS_MINOR : PIANO_CHORDS)[L].n.join(" ") }, e("rect", { x: 0.75, y: 0.75, width: 79.5, height: 48.5, rx: 4, fill: "#f3ead6", stroke: "#4a3420", strokeWidth: 1.5 }), out);
 }
 // how a piano look shows its chords; picked beside the look, kept in g.chordGuide
 const CHORD_GUIDES = [{ id: "keys", name: "Piano Keys" }, { id: "sheet", name: "Sheet Music" }];
+// major or minor chords over the cards (looks with diagrams), kept in g.chordQuality; the letters and the rules are the same
+const CHORD_QUALITIES = [{ id: "major", name: "Major" }, { id: "minor", name: "Minor" }, { id: "mix", name: "Mix" }];
+// Mix (Dec 23 2026, user): one chord for every letter A-G, each either major or minor. Stored as "mix:" + the minor letters.
+const MIX_DEFAULT = "ADE"; // the three minors with the easiest guitar shapes
+function chordQualityOf(q) {
+    if (q === "minor") return "minor";
+    const m = /^mix:([A-G]*)$/.exec(q || "");
+    const ls = m ? SLOT_LETTERS.split("").filter((L) => m[1].includes(L)).join("") : "";
+    return ls.length === 7 ? "minor" : ls ? "mix:" + ls : undefined;
+}
+function isMinorChord(q, L) { return q === "minor" || (!!q && q.slice(0, 4) === "mix:" && q.indexOf(L, 4) >= 0); }
+// seven letters, each showing the chord it is set to; tap one to switch it between major and minor
+function ChordMix({ mix, onMix, skin, guide }) {
+    const Pic = skin === "guitar" ? ChordFingering : skin === "piano" ? (guide === "sheet" ? SheetChord : PianoChord) : null;
+    return React.createElement("div", { className: "et-mix", role: "group", "aria-label": "Major or minor for each letter" }, SLOT_LETTERS.split("").map((L) => {
+        const mn = mix.includes(L);
+        return React.createElement("button", { key: L, type: "button", className: "et-mix-b" + (mn ? " mn" : ""), "aria-label": L + (mn ? " minor" : " major") + ", tap to change", onClick: () => onMix(SLOT_LETTERS.split("").filter((x) => (x === L ? !mn : mix.includes(x))).join("")) },
+            React.createElement("b", null, L + (mn ? "m" : "")), Pic ? React.createElement(Pic, { L, minor: mn }) : null, React.createElement("i", null, mn ? "minor" : "major"));
+    }));
+}
 // which diagrams stand over the cards: the hero's look decides (guitar looks -> fingerings, keyboard looks -> piano keys or sheet music, any other look -> none)
 function chordDiagram(g) { return g.heroSkin === "guitar" ? ChordFingering : g.heroSkin === "piano" ? (g.chordGuide === "sheet" ? SheetChord : PianoChord) : null; }
 function SlotFrame({ L, empty, children, bare }) {
@@ -28826,7 +29561,10 @@ const TRAILERS = [
 const CS_HEROES = ["rogue", "necromancer", "iceknight", "random"];
 // Two steps, like the Unity build: "Select Your Hero" -> Continue -> "Choose A Playstyle" (one row per
 // starting kit). A row's Select button highlights that row and then reads Start; pressing it again starts the run.
-function CharSelect({ hero, onPick, maxHp, furyMax, deck, onKit, onBack, onProceed, skin, onSkin, guide, onGuide }) {
+function CharSelect({ hero, onPick, maxHp, furyMax, deck, onKit, onBack, onProceed, skin, onSkin, guide, onGuide, quality, onQuality, mix, onMix }) {
+    const [mixOpen, setMixOpen] = useState(false);
+    const chordQ = chordQualityOf(quality === "mix" ? "mix:" + mix : quality);
+    const pickQuality = (id) => { setMixOpen(id === "mix" && !(mixOpen && quality === "mix")); if (id !== quality) onQuality(id); };
     const [step, setStep] = useState(0);
     const hid = hero;
     const hd = HEROES[hid];
@@ -28849,6 +29587,11 @@ function CharSelect({ hero, onPick, maxHp, furyMax, deck, onKit, onBack, onProce
             const k = e.key.length === 1 ? e.key.toUpperCase() : e.key;
             const d = k === "ArrowLeft" || k === "ArrowUp" ? -1 : k === "ArrowRight" || k === "ArrowDown" ? 1 : 0;
             const run = (fn) => { e.preventDefault(); if (!e.repeat) fn(); }; // a held key must not skip a step
+            if (mixOpen) {   // the letters belong to the open Mix panel
+                if (k === "Escape" || k === "Enter" || k === "M") run(() => setMixOpen(false));
+                else if (k.length === 1 && SLOT_LETTERS.includes(k)) run(() => onMix(SLOT_LETTERS.split("").filter((x) => (x === k ? !mix.includes(x) : mix.includes(x))).join("")));
+                return;
+            }
             if (k === "Escape" || k === "G")
                 run(() => (step ? setStep(0) : onBack()));
             else if (!step) {
@@ -28856,6 +29599,7 @@ function CharSelect({ hero, onPick, maxHp, furyMax, deck, onKit, onBack, onProce
                 else if (k === "A" || k === "B") run(() => cycle(k === "A" ? -1 : 1));
                 else if (k === "Enter" || k === "E") run(next);
                 else if (k === "D" && looks && skin === "piano") run(() => onGuide(guide === "sheet" ? "keys" : "sheet"));
+                else if (k === "M" && (skin === "piano" || skin === "guitar")) run(() => pickQuality(quality === "major" ? "minor" : quality === "minor" ? "mix" : "major"));
                 else if (k === "C" && looks) run(() => { cycleLook(); setCsAtk((n) => n + 1); });
             }
             else if (d) {
@@ -28945,8 +29689,17 @@ function CharSelect({ hero, onPick, maxHp, furyMax, deck, onKit, onBack, onProce
             skin === "piano" ? React.createElement("div", { className: "et-cs-guide", role: "radiogroup", "aria-label": "Show chords as" }, React.createElement("span", null, "Show chords as"), CHORD_GUIDES.map((m) => {
                     const on = guide === m.id;
                     return React.createElement("button", { key: m.id, className: "et-cs-look" + (on ? " on" : ""), role: "radio", "aria-checked": on, title: on ? m.name + " (current)" : "Show the chords over your cards as " + m.name.toLowerCase() + " (D)", onClick: () => { if (!on) onGuide(m.id); } },
-                        React.createElement(m.id === "sheet" ? SheetChord : PianoChord, { L: "C" }), m.name);
+                        React.createElement(m.id === "sheet" ? SheetChord : PianoChord, { L: "C", minor: isMinorChord(chordQ, "C") }), m.name);
                 })) : null,
+            skin === "piano" || skin === "guitar" ? React.createElement("div", { className: "et-cs-guide qual" + (skin === "guitar" ? "" : " txt"), role: "radiogroup", "aria-label": "Chords" }, React.createElement("span", null, "Chords"), CHORD_QUALITIES.map((m) => {
+                    const on = quality === m.id;
+                    return React.createElement("button", { key: m.id, className: "et-cs-look" + (on ? " on" : ""), role: "radio", "aria-checked": on, title: m.id === "mix" ? "Choose major or minor for each letter (M)" : on ? m.name + " chords (current)" : "Show " + m.name.toLowerCase() + " chords over your cards (M)", onClick: () => pickQuality(m.id) },
+                        skin === "guitar" && m.id !== "mix" ? React.createElement(ChordFingering, { L: "A", minor: m.id === "minor" }) : null, m.name, m.id === "mix" && on ? React.createElement("small", null, SLOT_LETTERS.split("").map((L) => L + (mix.includes(L) ? "m" : "")).join(" ")) : null);
+                })) : null,
+            mixOpen && quality === "mix" && (skin === "piano" || skin === "guitar") ? React.createElement("div", { className: "et-mix-pop", role: "dialog", "aria-label": "Mix major and minor chords" },
+                React.createElement("p", null, "One chord for each letter. Tap a letter to switch it."),
+                React.createElement(ChordMix, { mix, onMix, skin, guide }),
+                React.createElement("button", { type: "button", className: "et-mix-ok", onClick: () => setMixOpen(false) }, "Done")) : null,
             React.createElement("button", { className: "et-cs-btn go", onClick: next }, rune("E"), "Continue")));
 }
 // ---- Title screen: logo background, Trailer / Play (or Continue + New Run) / Test Options ----
@@ -33047,6 +33800,7 @@ function EldertoneInner() {
     const setGame = (g) => { gref.current = g; setGameRaw(g); tickSet((t) => t + 1); };
     const mut = (fn) => {
         const g = gref.current;
+        if (!g) return; // a delayed step (the pause after a win) can land after Menu closed the run
         // "Loadout full" Go back (Sep 29 2026): outside battle, remember the state before this action so a
         // pick that raises the make-room screen can be undone exactly (gold refunded, reward/store/event back)
         let snap = null;
@@ -33138,6 +33892,9 @@ function EldertoneInner() {
     const [showMap, setShowMap] = useState(false);
     const [heroSel, setHeroSel] = useState("rogue");
     const [guideSel, setGuideSel] = useState("keys"); // piano looks: "keys" or "sheet" (one choice for every hero)
+    const [qualitySel, setQualitySel] = useState("major"); // "major", "minor" or "mix" chords (one choice for every hero)
+    const [mixSel, setMixSel] = useState(MIX_DEFAULT); // which letters are minor in a mix
+    const chordQSel = qualitySel === "mix" ? "mix:" + mixSel : qualitySel;
     const [skinSel, setSkinSel] = useState({}); // hero -> look id (Dec 9 2026), e.g. { iceknight: "piano" }
     const [csOpen, setCsOpen] = useState(false); // Character Selection screen (opens from "Begin the run")
     const [menuTest, setMenuTest] = useState(false); // false = title screen, true = the full Test Options menu
@@ -33292,7 +34049,7 @@ function EldertoneInner() {
             window.__eldertoneTestOpts = (testBiome > 0 || testArena || anySlot || tt.length) ? { biome: testBiome, arena: testArena, arenaMore: testArena ? testArenaMore.filter(Boolean) : [], slots: sl, totems: tt } : null;
     }
     const botCfgRef = useRef({});
-    botCfgRef.current = { maxHp, furyMax, deck: [d1, d2, d3], gameMode: LOCKED_MODE || gameModeSel, hero: heroSel, heroSkin: skinSel[heroSel] || undefined, chordGuide: guideSel };
+    botCfgRef.current = { maxHp, furyMax, deck: [d1, d2, d3], gameMode: LOCKED_MODE || gameModeSel, hero: heroSel, heroSkin: skinSel[heroSel] || undefined, chordGuide: guideSel, chordQuality: chordQSel };
     const botStateRef = useRef({ mode: "off", step: false, speed: 350, runs: 0, wins: 0, losses: 0, lastNode: 0, actions: 0, timer: null });
     useEffect(() => {
         if (!botEnabled)
@@ -33304,7 +34061,7 @@ function EldertoneInner() {
             // start / loop new runs automatically
             if (!g) {
                 const cf = botCfgRef.current;
-                const ng = newGame({ maxHp: cf.maxHp, furyMax: cf.furyMax, deck: cf.deck, gameMode: cf.gameMode, hero: cf.hero, heroSkin: cf.heroSkin, chordGuide: cf.chordGuide });
+                const ng = newGame({ maxHp: cf.maxHp, furyMax: cf.furyMax, deck: cf.deck, gameMode: cf.gameMode, hero: cf.hero, heroSkin: cf.heroSkin, chordGuide: cf.chordGuide, chordQuality: cf.chordQuality });
                 logDecision(ng, "run_start", { deck: cf.deck, maxHp: cf.maxHp, furyMax: cf.furyMax, gameMode: ng.gameMode });
                 S.actions = 0;
                 setGame(ng);
@@ -33975,6 +34732,97 @@ function EldertoneInner() {
         if (gg && (gg.screen === "gameover" || gg.screen === "victory"))
             archiveRun();
     }, [game && game.screen]);
+    // ---- LISTENING (Dec 23 2026, user): play your cards on a real instrument. Battles only. ----
+    // A letter plays its card; if the card needs an enemy and several stand, the next letter picks one. G# ends the turn.
+    const [mic, setMic] = useState({ on: false, text: "", bad: false });
+    const micRef = useRef(null), aimRef = useRef(null), micMsg = useRef(null);
+    const micSay = (text, bad, keep) => {
+        clearTimeout(micMsg.current);
+        setMic((m) => ({ ...m, text, bad: !!bad }));
+        if (!keep) micMsg.current = setTimeout(() => setMic((m) => ({ ...m, text: "", bad: false })), 4000);
+    };
+    const micStop = (text) => {
+        if (micRef.current) micRef.current.stop();
+        micRef.current = aimRef.current = null;
+        clearTimeout(micMsg.current);
+        setMic({ on: false, text: text || "", bad: !!text });
+        if (text) micMsg.current = setTimeout(() => setMic((m) => (m.on ? m : { ...m, text: "", bad: false })), 9000);
+    };
+    // all-major games listen a little better without the minor chords; a look without chord pictures takes either
+    const micDet = (g) => ({ minor: !chordDiagram(g) || !!g.chordQuality });
+    const micStart = () => {
+        const g = gref.current;
+        aimRef.current = null;
+        setMic({ on: true, text: "Waiting for the microphone\u2026", bad: false });
+        micRef.current = self.EldertoneNotes.attachMic({
+            detector: micDet(g),
+            onAction: (letter, kind) => hearRef.current(letter, kind),
+            onReady: () => { const g2 = gref.current; micSay(g2 && chordDiagram(g2) ? "Listening. Play a card's chord or note." : "Listening. Play a card's letter as a note or chord."); },
+            onError: (err) => micStop(MIC_ERRORS[err.name] || "The microphone didn't start: " + err.message)
+        });
+    };
+    const heardNote = (letter, kind) => {
+        const g = gref.current, b = g && g.battle;
+        if (!b || g.screen !== "battle" || b.over)
+            return;
+        const said = letter.replace("#", "\u266F") + (kind === "note" ? "" : " " + kind);
+        const foes = b.enemies.map((e, i) => ({ e, L: foeLetter(b, e, i) })).filter((x) => !x.e.dead);
+        const names = foes.map((x) => x.L).join(", ").replace(/, ([^,]*)$/, " or $1");
+        if (uiBusy(b))
+            return micSay("Heard " + said + ". Wait for the turn to finish.");
+        if (letter === "G#") {
+            if (kind === "minor") return;
+            if (aimRef.current) { aimRef.current = null; return micSay("Card put back."); }
+            if (b.choice) return micSay("Choose one first.");
+            micSay("Heard G\u266F. Turn ended.");
+            return mut((g2) => { logDecision(g2, "end_turn", { via: "mic" }); endTurn(g2.battle, g2); afterActionUI(g2); logAfter(g2); saveNow(true); });
+        }
+        if (b.choice) {
+            const btn = document.querySelectorAll(".et-choice .et-btn")["ABCDEFG".indexOf(letter)];
+            if (btn) { micSay("Heard " + said + "."); btn.click(); }
+            return;
+        }
+        const play = (i) => {
+            const c = b.chords[i];
+            aimRef.current = null;
+            micSay("Heard " + said + ". " + c.name + "!");
+            mut((g2) => { logDecision(g2, "play", { chord: c.name, slot: c.slot, via: "mic" }); playChord(g2.battle, g2, i); afterActionUI(g2); logAfter(g2); });
+        };
+        const wantOf = (L) => (isMinorChord(g.chordQuality, L) ? "minor" : "major");
+        const fits = (c) => !!c && chordPlayable(b, c) && (kind === "note" || !chordDiagram(g) || kind === wantOf(letter));
+        if (aimRef.current) {   // any note or chord will do for picking an enemy
+            const i = b.chords.findIndex((c) => c.slot === aimRef.current), foe = foes.find((x) => x.L === letter);
+            if (i < 0) aimRef.current = null;
+            else if (!foe && fits(b.chords.find((c) => c.slot === letter))) aimRef.current = null; // another card instead
+            else if (!foe) return micSay("Heard " + said + ". Which enemy: " + names + "? (G\u266F puts the card back)", true, true);
+            else { mut((g2) => { g2.battle.target = foe.e.id; dropText(g2.battle); }); return play(i); }
+        }
+        const i = b.chords.findIndex((c) => c.slot === letter), c = b.chords[i];
+        if (!c)
+            return micSay("Heard " + said + ". You have no " + letter + " card.", true);
+        if (kind !== "note" && chordDiagram(g)) {
+            const want = wantOf(letter);
+            if (kind !== want) return micSay("Heard " + said + ". " + c.name + " needs " + letter + " " + want + ".", true);
+        }
+        if (!chordPlayable(b, c))
+            return micSay("Heard " + said + ". " + c.name + (b.heroStunned ? " can't be played while stunned." : c.locked ? " is locked." : c.charge < c.max ? " isn't charged yet." : " can't be played now."), true);
+        if (cardNeedsTarget(g, i)) {
+            aimRef.current = letter;
+            return micSay(c.name + ": play the letter of an enemy (" + names + ")", false, true);
+        }
+        play(i);
+    };
+    const hearRef = useRef(null);
+    hearRef.current = heardNote;
+    const micBattle = !!(game && game.screen === "battle" && game.battle && !game.battle.over);
+    const micKey = micBattle ? game.battle : null;
+    useEffect(() => {   // off outside battles, and a fresh start in each one
+        aimRef.current = null;
+        if (micRef.current) micRef.current.listen(micBattle, gref.current ? micDet(gref.current) : undefined);
+        if (!gref.current && micRef.current) micStop();
+    }, [micBattle, !!game]);
+    useEffect(() => { if (aimRef.current) { aimRef.current = null; micSay(""); } }, [micKey && micKey.turn, micKey && micKey.chords.reduce((n, c) => n + c.charge, 0)]);
+    useEffect(() => () => { if (micRef.current) micRef.current.stop(); }, []);
     const saveNow = async (silent, force) => {
         const g = gref.current;
         if (!g)
@@ -34075,13 +34923,13 @@ function EldertoneInner() {
         if (csOpen) {
             const beginRun = () => {
                 setCsOpen(false);
-                const ng = newGame({ maxHp, furyMax, deck: [d1, d2, d3], gameMode: LOCKED_MODE || gameModeSel, hero: heroSel, heroSkin: skinSel[heroSel] || undefined, chordGuide: guideSel });
+                const ng = newGame({ maxHp, furyMax, deck: [d1, d2, d3], gameMode: LOCKED_MODE || gameModeSel, hero: heroSel, heroSkin: skinSel[heroSel] || undefined, chordGuide: guideSel, chordQuality: chordQSel });
                 logDecision(ng, "run_start", { deck: [d1, d2, d3], maxHp, furyMax, gameMode: ng.gameMode, hero: heroSel });
                 setGame(ng);
             };
             return React.createElement("div", { className: "et-root" },
                 React.createElement("style", null, CSS),
-                React.createElement(CharSelect, { hero: heroSel, onPick: pickHero, maxHp, furyMax, deck: [d1, d2, d3], onKit: pickKit, onBack: () => setCsOpen(false), onProceed: beginRun, skin: skinSel[heroSel] || null, onSkin: (id) => setSkinSel((m) => ({ ...m, [heroSel]: id })), guide: guideSel, onGuide: setGuideSel }));
+                React.createElement(CharSelect, { hero: heroSel, onPick: pickHero, maxHp, furyMax, deck: [d1, d2, d3], onKit: pickKit, onBack: () => setCsOpen(false), onProceed: beginRun, skin: skinSel[heroSel] || null, onSkin: (id) => setSkinSel((m) => ({ ...m, [heroSel]: id })), guide: guideSel, onGuide: setGuideSel, quality: qualitySel, onQuality: setQualitySel, mix: mixSel, onMix: setMixSel }));
         }
         if (!menuTest) {
             return React.createElement("div", { className: "et-root" },
@@ -34108,6 +34956,9 @@ function EldertoneInner() {
                 skinSel[heroSel] === "piano" ? React.createElement("div", { className: "et-field" },
                     React.createElement("label", null, "Show chords as"),
                     React.createElement("select", { value: guideSel, "aria-label": "Show chords as", onChange: (e) => setGuideSel(e.target.value) }, CHORD_GUIDES.map((m) => React.createElement("option", { key: m.id, value: m.id }, m.name)))) : null,
+                skinSel[heroSel] === "piano" || skinSel[heroSel] === "guitar" ? React.createElement("div", { className: "et-field" },
+                    React.createElement("label", null, "Chords"),
+                    React.createElement("select", { value: qualitySel, "aria-label": "Chords", onChange: (e) => setQualitySel(e.target.value) }, CHORD_QUALITIES.map((m) => React.createElement("option", { key: m.id, value: m.id }, m.name))), qualitySel === "mix" ? React.createElement(ChordMix, { mix: mixSel, onMix: setMixSel, skin: skinSel[heroSel], guide: guideSel }) : null) : null,
                 React.createElement("div", { className: "et-note", style: { fontSize: 11.5, margin: "2px 0 6px" } }, heroSelDef.furyDesc),
                 React.createElement("div", { className: "et-note", style: { fontSize: 11.5, margin: "2px 0 6px" } }, "Chords are FOUND at Level 1\u20133 (deeper biomes find higher levels) and are never upgraded."),
                 React.createElement("div", { className: "et-field" },
@@ -34392,6 +35243,7 @@ function EldertoneInner() {
             "Gold ",
             React.createElement("b", null, g.gold)),
         React.createElement("span", { className: "et-stat" },
+            g.screen === "battle" && !g.tutorial ? React.createElement("button", { className: "et-btn et-micbtn" + (mic.on ? " on" : ""), "aria-pressed": mic.on, style: { padding: "2px 10px", fontSize: 12, marginRight: 4 }, title: mic.on ? "Stop listening to your instrument" : "Play your cards on a real guitar or piano", onClick: () => (mic.on ? micStop() : micStart()) }, "\u{1F3A4} ", mic.on ? "Listening" : "Listen") : null,
             React.createElement("button", { className: "et-btn", style: { padding: "2px 10px", fontSize: 12 }, onClick: () => saveNow(false) }, "Save"),
             React.createElement("button", { className: "et-btn", style: { padding: "2px 10px", fontSize: 12, marginLeft: 4 }, title: "Save this run and return to the title screen", onClick: async () => {
                     await archiveRun();
@@ -34559,7 +35411,7 @@ function EldertoneInner() {
     if (g.screen === "battle") {
         const b = g.battle;
         const tgt = targetEnemy(b);
-        return (React.createElement("div", { className: "et-root et-battle" },
+        return (React.createElement("div", { className: "et-root et-battle" + (mic.on ? " micon" : "") },
             React.createElement("style", null, CSS),
             React.createElement(TopBar, null),
             React.createElement(DeckOverlay, null),
@@ -34567,10 +35419,11 @@ function EldertoneInner() {
                 React.createElement("div", { className: "et-turnline", style: { textAlign: "center", color: "#9d9078", marginBottom: 8 } },
                     "Turn ",
                     b.turn,
-                    React.createElement("span", { className: "et-keyhelp" }, " \u00B7 A\u2013G targets an enemy \u00B7 1\u20137 plays chord A\u2013G \u00B7 Space ends the turn (G\u266F)"),
+                    React.createElement("span", { className: "et-keyhelp" }, mic.on ? " \u00B7 Play a card\u2019s chord on your instrument \u00B7 G\u266F ends the turn" : " \u00B7 A\u2013G targets an enemy \u00B7 1\u20137 plays chord A\u2013G \u00B7 Space ends the turn (G\u266F)"),
                     b.heroStunned ? " · YOU ARE STUNNED" : ""),
                 React.createElement("div", { className: "et-log" + tutGlow(g, "log"), ref: logRef }, b.log.map((l, i) => React.createElement("div", { key: i }, l)))),
             React.createElement("div", { className: "et-scene et-biome-" + biome + (BATTLE_BG[biome] ? " has-bgart" : "") + (chordDiagram(g) ? "" : " nodiag") },
+                mic.text ? React.createElement("div", { className: "et-heard" + (mic.bad ? " bad" : ""), role: "status" }, mic.text) : null,
                 g.tutorial && TUT_STEPS[g.tutorial.step] && (() => {
                     const st = TUT_STEPS[g.tutorial.step];
                     return React.createElement(React.Fragment, null,
@@ -34889,7 +35742,7 @@ function EldertoneInner() {
                 if (!itemMode(g)) return b.chords.map(renderChord);
                 // V2: seven fixed slot frames A-G, each tinted its letter colour with the letter orb over it
                 const cells = "ABCDEFG".split("").map((L, li) => React.createElement("div", { key: "slot" + L, className: "et-slot" + (b.chords.some((c) => c.slot === L) ? "" : " empty"), style: { gridColumn: li + 1 } },
-                    b.chords.map((c, i) => c.slot === L ? renderChord(c, i) : null), chordDiagram(g) && b.chords.some((c) => c.slot === L) ? React.createElement(chordDiagram(g), { key: "fing", L }) : null));
+                    b.chords.map((c, i) => c.slot === L ? renderChord(c, i) : null), chordDiagram(g) && b.chords.some((c) => c.slot === L) ? React.createElement(chordDiagram(g), { key: "fing", L, minor: isMinorChord(g.chordQuality, L) }) : null));
                 return cells.concat(b.chords.map((c, i) => "ABCDEFG".includes(c.slot) ? null : renderChord(c, i)));
                 })()))));
     }
