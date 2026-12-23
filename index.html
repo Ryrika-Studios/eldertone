@@ -29325,8 +29325,20 @@ const CHORD_SHAPES = {
       if (stream) stream.getTracks().forEach(function (tr) { tr.enabled = active; });
       if (active) { fresh(); if (ctx && ctx.state === "suspended" && ctx.resume) ctx.resume(); }
     };
+    // a phone that was locked, or a tab that was away, comes back with the sound paused
+    function wake() {
+      if (!stopped && ctx && ctx.state !== "running" && ctx.state !== "closed" && !document.hidden && ctx.resume) ctx.resume().catch(function () {});
+    }
+    if (typeof document !== "undefined") {
+      document.addEventListener("visibilitychange", wake);
+      document.addEventListener("pointerdown", wake);
+    }
     handle.stop = function () {
       stopped = true;
+      if (typeof document !== "undefined") {
+        document.removeEventListener("visibilitychange", wake);
+        document.removeEventListener("pointerdown", wake);
+      }
       handle.running = false;
       try { if (proc) proc.disconnect(); if (src) src.disconnect(); } catch (e) {}
       if (stream) stream.getTracks().forEach(function (tr) { tr.stop(); });
@@ -29394,7 +29406,7 @@ const CHORD_SHAPES = {
     NOTE_NAMES: NOTE_NAMES,
     GAME_LETTERS: GAME_LETTERS,
     MODES: MODES,
-    version: "1.3.0 (minor chords, ported from detectors.py, Dec 23 2026)"
+    version: "1.3.1 (minor chords, ported from detectors.py, Dec 23 2026)"
   };
 }));
 // Does this card do something different depending on which enemy is picked? Played out on copies with the same dice, so it holds for every card.
@@ -29578,7 +29590,8 @@ function CharSelect({ hero, onPick, maxHp, furyMax, deck, onKit, onBack, onProce
     const kits = (START_KITS[hid] || []).concat(custom ? [{ name: "Custom", deck: custom, txt: "The chords you picked in Test Options." }] : []);
     const rowOn = kitOn < 0 ? kits.length - 1 : kitOn;
     const cycle = (d) => onPick(CS_HEROES[(CS_HEROES.indexOf(hid) + d + CS_HEROES.length) % CS_HEROES.length]);
-    const next = () => { if (hd) setStep(1); else onProceed(); }; // a random hero brings its own deck
+    const mixShown = mixOpen && quality === "mix" && !step && (skin === "piano" || skin === "guitar");
+    const next = () => { setMixOpen(false); if (hd) setStep(1); else onProceed(); }; // a random hero brings its own deck
     const choose = (i) => { if (i === rowOn) onProceed(); else onKit(kits[i].deck); };
     useEffect(() => {
         const onKey = (e) => {
@@ -29587,7 +29600,7 @@ function CharSelect({ hero, onPick, maxHp, furyMax, deck, onKit, onBack, onProce
             const k = e.key.length === 1 ? e.key.toUpperCase() : e.key;
             const d = k === "ArrowLeft" || k === "ArrowUp" ? -1 : k === "ArrowRight" || k === "ArrowDown" ? 1 : 0;
             const run = (fn) => { e.preventDefault(); if (!e.repeat) fn(); }; // a held key must not skip a step
-            if (mixOpen) {   // the letters belong to the open Mix panel
+            if (mixShown) {   // the letters belong to the open Mix panel
                 if (k === "Escape" || k === "Enter" || k === "M") run(() => setMixOpen(false));
                 else if (k.length === 1 && SLOT_LETTERS.includes(k)) run(() => onMix(SLOT_LETTERS.split("").filter((x) => (x === k ? !mix.includes(x) : mix.includes(x))).join("")));
                 return;
@@ -29696,7 +29709,7 @@ function CharSelect({ hero, onPick, maxHp, furyMax, deck, onKit, onBack, onProce
                     return React.createElement("button", { key: m.id, className: "et-cs-look" + (on ? " on" : ""), role: "radio", "aria-checked": on, title: m.id === "mix" ? "Choose major or minor for each letter (M)" : on ? m.name + " chords (current)" : "Show " + m.name.toLowerCase() + " chords over your cards (M)", onClick: () => pickQuality(m.id) },
                         skin === "guitar" && m.id !== "mix" ? React.createElement(ChordFingering, { L: "A", minor: m.id === "minor" }) : null, m.name, m.id === "mix" && on ? React.createElement("small", null, SLOT_LETTERS.split("").map((L) => L + (mix.includes(L) ? "m" : "")).join(" ")) : null);
                 })) : null,
-            mixOpen && quality === "mix" && (skin === "piano" || skin === "guitar") ? React.createElement("div", { className: "et-mix-pop", role: "dialog", "aria-label": "Mix major and minor chords" },
+            mixShown ? React.createElement("div", { className: "et-mix-pop", role: "dialog", "aria-label": "Mix major and minor chords" },
                 React.createElement("p", null, "One chord for each letter. Tap a letter to switch it."),
                 React.createElement(ChordMix, { mix, onMix, skin, guide }),
                 React.createElement("button", { type: "button", className: "et-mix-ok", onClick: () => setMixOpen(false) }, "Done")) : null,
@@ -34805,7 +34818,7 @@ function EldertoneInner() {
             if (kind !== want) return micSay("Heard " + said + ". " + c.name + " needs " + letter + " " + want + ".", true);
         }
         if (!chordPlayable(b, c))
-            return micSay("Heard " + said + ". " + c.name + (b.heroStunned ? " can't be played while stunned." : c.locked ? " is locked." : c.charge < c.max ? " isn't charged yet." : " can't be played now."), true);
+            return micSay("Heard " + said + ". " + c.name + (b.heroStunned ? " can't be played while stunned." : c.locked ? " is locked." : b.noTarget && c.charge >= 1 ? " can't target enemies this turn." : c.charge < c.max ? " isn't charged yet." : " can't be played now."), true);
         if (cardNeedsTarget(g, i)) {
             aimRef.current = letter;
             return micSay(c.name + ": play the letter of an enemy (" + names + ")", false, true);
