@@ -18287,14 +18287,14 @@ const START_KITS = {
     necromancer: [
         { name: "Standard", deck: HEROES.necromancer.deck, txt: "Expose an enemy, then finish it off. Execute hits hardest on low health." },
         { name: "Lifesteal", deck: ["Amber wand", "Defend", "Fully committed"], txt: "Weaken and expose every enemy, and heal from the damage your wand deals." },
-        { name: "Darkness", deck: ["Boom", "Chop", "Fortitude"], txt: "Gather Darkness to summon a growing entity that debuffs every enemy each turn." },
+        { name: "Darkness", deck: ["Boom", "Chop", "Fortitude"], txt: "Gather Darkness to call a growing Shadow that strikes or curses your enemies every turn." },
         { name: "Skeleton", deck: ["Defensive formation", "Egg", "Gateway to the Underworld"], txt: "Summon skeletons that attack every turn and add to your shield." },
     ],
     iceknight: [
         { name: "Standard", deck: HEROES.iceknight.deck, txt: "A simple deck with one big attack, one that hits every enemy, and a shield." },
         { name: "Fire Starter", deck: ["Downgrade", "Electric shield", "Fireblast"], txt: "Build a Firewall that burns your attackers, and lower an enemy's Strength." },
         { name: "Icy Veins", deck: ["Bitter Cold", "Cheat code", "Gale"], txt: "Stack Chilled to weaken your enemies, then expose and hit them all." },
-        { name: "Spellbound", deck: ["Armadillo", "Chain lightning", "Frost Shield"], txt: "Build Spellbound to turn your enemies on each other while an armadillo helps shield you." },
+        { name: "Spellbound", deck: ["Armadillo", "Chain lightning", "Frost Shield"], txt: "Build Spellbound to make your enemies hurt themselves while an armadillo helps shield you." },
     ],
 };
 // which kit a deck is (any order); -1 = chords picked by hand in Test Options
@@ -19490,7 +19490,7 @@ function heroDmgRedPct(b) {
 }
 function intentLabel(b, en) {
     const L = intentLabelBase(b, en);
-    return L && en.confused && !((en.st.stun || 0) > 0) ? L + " \u2753" : L;
+    return L && en.confused && !((en.st.stun || 0) > 0) ? L + " \u{1F501}" : L; // Spellbound: it lands on both
 }
 function intentLabelBase(b, en) {
     if (!en.intent)
@@ -19551,7 +19551,7 @@ function intentLabelBase(b, en) {
 function intentTipLines(b, en) {
     const L = intentTipLinesBase(b, en);
     if (en.confused && en.intent && !((en.st.stun || 0) > 0))
-        L.unshift("\u2753 Spellbound: this move goes to a random target \u2014 you, itself or one of its allies.");
+        L.unshift("\u{1F501} Spellbound: this move lands on both you and itself, at full strength (summons and special moves are unchanged).");
     return L;
 }
 function intentTipLinesBase(b, en) {
@@ -21512,7 +21512,7 @@ function runOps(b, g, ops, ctx) {
                 runOps(b, g, [["damage", op[1], false, darkLv(b)]], ctx);
         }
         else if (k === "skel_trigger") { // Band in Darkness: every Skeleton attacks once, if Darkness has risen
-            if (!darkLv(b))
+            if (!darkRisen(b))
                 log(b, "Darkness has not risen \u2014 your skeletons hold still.");
             else if (!b.over) {
                 const pd = b.__hitDelay || 0;
@@ -21531,7 +21531,7 @@ function runOps(b, g, ops, ctx) {
                 log(b, "Your shield swells with dark power (" + h.shield + ").");
             }
             else if (!darkLv(b))
-                log(b, "Nothing happens — Darkness is not summoned.");
+                log(b, "Nothing happens — you have no Shadow yet.");
         }
         else if (k === "charge_random") {
             const others = b.chords.filter((c2) => c2 !== ctx.chord && !c2.locked);
@@ -22387,12 +22387,12 @@ function checkStealth(b, g) {
         b.stealthDepth -= 1;
     }
 }
-// SPELLBOUND (Dec 1 2026, user): "make all enemies choose their next target randomly", then "sorcerer form should now be gone".
+// SPELLBOUND (Dec 23 2026, user: "make spellbound enemies use their effects on both the hero and themselves", full strength).
 // Every 10 Spellbound the Ice Knight gathers (or Abracadabra) puts Spellbound on every enemy that doesn't have it yet
-// (en.confused): a bewitching wind sweeps the field and each of them picks its NEXT action's target at random among the hero
-// and every living enemy, itself included (bewitchTarget): attacks may hit itself or an ally, its curses may land on its own
-// side, its shields / buffs / heals may go to the hero. Moves without a target (summons, buff-all, charge strips...) are
-// unchanged. It wears off after that action (a stunned enemy loses it). With every enemy already Spellbound, the 10 stay banked.
+// (en.confused). Its next move then lands on BOTH the hero and itself: attacks hit both for full damage (every hit of a
+// multi-hit attack), curses stick to both, its Shield / Firewall / buffs / heals are shared with the hero (bwAttack, bwMirror).
+// Moves meant for an ally go to itself and the hero. Summons and special moves are unchanged. It wears off after that action
+// (a stunned enemy loses it). With every enemy already Spellbound, the 10 stay banked.
 // Display: wind gusts (SpellWind), then a halo of orbiting magic around each Spellbound head (SpellHalo) and battlefield text.
 const SPELL_HALO_MS = 1100; // ms into the wind: the halos settle on the heads
 function checkSpellbound(b, g) {
@@ -22409,9 +22409,9 @@ function spellbindAll(b, g) {
         log(b, "Every enemy is already Spellbound.");
         return false;
     }
-    log(b, "SPELLBOUND! A bewitching wind sweeps the battlefield: " + (foes.length === alive(b).length ? "every enemy" : foes.map((e) => e.name).join(", ")) + " will pick its next target at random.");
+    log(b, "SPELLBOUND! A bewitching wind sweeps the battlefield: " + (foes.length === alive(b).length ? "every enemy" : foes.map((e) => e.name).join(", ")) + " will feel its own next move too.");
     const at = showBanner(b, "spell", { title: "Spellbound",
-        text: "Every enemy picks its next target at random. It may attack itself or an ally, curse its own side, or shield and strengthen you." });
+        text: "Every enemy's next move lands on both you and itself: its attacks and curses, but also its shields and buffs." });
     b.spellFx = { seq: ((b.spellFx && b.spellFx.seq) || 0) + 1, at, sid: TEXT_SID };
     foes.forEach((e) => { e.confused = true; e.haloAt = at + SPELL_HALO_MS; e.haloUntil = 0; });
     const sh = TOTEM_FX.sorcShield[totemLv(g, "Spellbound")] || 0;
@@ -22421,92 +22421,105 @@ function spellbindAll(b, g) {
     }
     return true;
 }
-// a Spellbound enemy's target for this action (null = the hero), picked once per action
-// fresh = a later hit of a multi-hit attack: it picks its own target (user, Dec 2 2026: a Spellbound enemy attacking several
-// times can hit several different targets); the move's first pick is still shared by its shield / curse / buff parts
-function bewitchTarget(b, en, fresh) {
-    if (!en.__bw)
-        return null;
-    if (en.__bwT === undefined || fresh) {
-        const t = pick([null].concat(alive(b)));
-        if (en.__bwT === undefined)
-            en.__bwT = t;
-        log(b, en.name + (fresh ? " strikes again and turns on " : " is Spellbound and turns on ") + (t === null ? "you" : t === en ? "itself" : t.name) + "!");
-        return t;
-    }
-    return en.__bwT && en.__bwT.dead ? null : en.__bwT;
-}
-// a bewitched attack: on the hero as usual, or on an enemy (itself or an ally)
+// a Spellbound enemy's attack: the hero as usual, then the enemy itself for the same full strength
 function bwAttack(b, g, en, v, lifesteal, tier) {
-    const t = en.__bw ? bewitchTarget(b, en, (en.__bwAtk = (en.__bwAtk || 0) + 1) > 1) : null;
-    if (!t)
-        return tier ? tierAttack(b, g, en, v, lifesteal, tier) : enemyAttackHero(b, g, en, v, lifesteal);
+    const r = tier ? tierAttack(b, g, en, v, lifesteal, tier) : enemyAttackHero(b, g, en, v, lifesteal);
+    if (!en.__bw || b.over || en.dead || (en.flags && en.flags.boom)) // boom: it is blowing itself up anyway
+        return r;
     let n = v + (en.st.strength || 0);
     n = Math.round(n * (1 - 0.1 * Math.min(10, en.st.weaken || 0)));
-    const s0 = b.__actStart || 0, hd = s0 + enemyStrikeMs(en) + (en.__bwHitN = (en.__bwHitN || 0) + 1) * MELEE_GAP - MELEE_GAP; // hits on enemies land one after another
-    if (!(en.__bwSwung)) {
-        en.__bwSwung = true;
-        en.animAtk = (en.animAtk || 0) + 1;
-        en.animAtkDelay = s0;
-        en.animAtkK = lifesteal ? "bite" : null;
-    }
-    dispMark(b, hd + 500);
-    if ((en.st.blind || 0) > 0 && Math.random() < 0.1 * Math.min(10, en.st.blind)) {
-        log(b, en.name + " swings blindly and misses " + (t === en ? "itself" : t.name) + ".");
-        return 0;
-    }
-    n = Math.round(n * (1 + 0.1 * ((t.st.exposed || 0) + (t.st.acid || 0))));
-    if (t.special === "ten_hits")
+    n = Math.round(n * (1 + 0.1 * ((en.st.exposed || 0) + (en.st.acid || 0))));
+    if (en.special === "ten_hits")
         n = Math.min(n, 1);
-    const soak = Math.min(t.shield || 0, n);
-    holdBar(t, t, { hp: t.hp - (n - soak), shield: t.shield - soak }, hd);
-    t.shield -= soak;
-    const hpD = Math.min(t.hp, n - soak);
-    t.hp -= n - soak;
-    fxPush(b, "slash", t.id, hd);
-    t.animHit = (t.animHit || 0) + 1;
-    t.animHitDelay = hd;
-    log(b, en.name + " hits " + (t === en ? "itself" : t.name) + " for " + n + (soak ? " (" + soak + " on its Shield)" : "") + "!");
-    if (lifesteal && hpD > 0 && !en.dead && t !== en)
-        en.hp = Math.min(en.maxHp, en.hp + hpD);
-    t._slainBy = (t === en ? "its own Spellbound attack" : en.name + " (Spellbound)");
-    zombieBreakOff(b, t);
-    if (t.hp <= 0) {
-        t.__dieD = hd;
-        t.__dieT = Date.now();
-        killEnemy(b, g, t);
+    if (n <= 0)
+        return r;
+    const hd = (b.__actStart || 0) + enemyStrikeMs(en) + (en.__bwHitN = (en.__bwHitN || 0) + 1) * MELEE_GAP - MELEE_GAP; // one after another
+    dispMark(b, hd + 500);
+    const soak = Math.min(en.shield || 0, n);
+    holdBar(en, en, { hp: en.hp - (n - soak), shield: en.shield - soak }, hd);
+    en.shield -= soak;
+    en.hp -= n - soak;
+    fxPush(b, "slash", en.id, hd);
+    en.animHit = (en.animHit || 0) + 1;
+    en.animHitDelay = hd;
+    log(b, en.name + " is Spellbound and hits itself for " + n + (soak ? " (" + soak + " on its Shield)" : "") + "!");
+    en._slainBy = "its own Spellbound attack";
+    zombieBreakOff(b, en);
+    if (en.hp <= 0) {
+        en.__dieD = hd;
+        en.__dieT = Date.now();
+        killEnemy(b, g, en);
     }
-    return n;
+    return r;
 }
-// DARKNESS (Nov 30 2026, user; replaces Dark Lord Form): every 10 Darkness the Necromancer gathers summons the
-// Darkness or raises it one level, for the rest of the battle. It is its own entity, not a minion: it acts once at the
-// start of every turn right after the minions, and minion cards / totems / scares never touch it.
-//   Each level adds ONE thing. Every 3rd level (L3, L6, L9…): 5 more AOE damage per turn, and no extra stack (user,
-// Nov 30 2026). The others: L2, L4 and L7 one more debuff kind (all 4 from L7), the rest one more stack. So L1 is
-// 3 stacks of 1 random debuff · L2 3 of 2 · L3 3 of 2 + 5 damage · L4 3 of 3 + 5 · L5 4 of 3 + 5 · L6 4 of 3 + 10.
-const DARK_DEBUFFS = ["weaken", "exposed", "blind", "poison"];
-const DARK_DMG = 5, DARK_DMG_EVERY = 3, DARK_KIND_LV = [2, 4, 7];
-function darknessStats(lv) {
-    const S = { kinds: 1, stacks: 3, dmg: 0 };
-    for (let l = 2; l <= lv; l++) {
-        if (l % DARK_DMG_EVERY === 0)
-            S.dmg += DARK_DMG;
-        else if (DARK_KIND_LV.includes(l))
-            S.kinds += 1;
-        else
-            S.stacks += 1;
+// the other half of a Spellbound enemy's move p: what the hero shares (Shield, Firewall, buffs, heals), or the curse it puts on itself
+function bwMirror(b, g, en, p) {
+    const k = p[0], nm = (s2) => (ST_META[s2] && ST_META[s2][0]) || s2;
+    if (k === "deb" && p[1] !== "burn") {
+        en.st[p[1]] = (en.st[p[1]] || 0) + p[2];
+        if (["weaken", "blind", "exposed"].includes(p[1])) // these would wear off before they bite: they last until its next turn is over
+            (en.__curse = en.__curse || {})[p[1]] = (en.__curse[p[1]] || 0) + p[2];
+        fxPush(b, p[1], en.id);
+        log(b, en.name + " is Spellbound and curses itself: " + p[2] + " " + nm(p[1]) + ".");
     }
-    return S;
+    else if (k === "deb") {
+        b.hero.st.burn = (b.hero.st.burn || 0) + p[2];
+        fxPush(b, "burn", "hero");
+        log(b, en.name + "'s Spellbound Firewall rises around you too (+" + p[2] + ").");
+    }
+    else if (k === "S" || k === "shield_ally" || k === "shield_all") {
+        const n = k === "S" ? p[1] : rollTier("S", en.biome, p[1]);
+        gainShield(b, g, n);
+        log(b, en.name + "'s Spellbound shield wraps around you too (+" + n + ").");
+    }
+    else if (k === "buff" || k === "buff_ally" || k === "buff_all") {
+        b.hero.st[p[1]] = (b.hero.st[p[1]] || 0) + p[2];
+        fxPush(b, "buff", "hero");
+        log(b, en.name + "'s Spellbound power flows into you too: +" + p[2] + " " + nm(p[1]) + ".");
+    }
+    else if (k === "heal_ally" || k === "heal_all") {
+        heroHeal(g, p[1], b);
+        log(b, en.name + "'s Spellbound healing mends you too (+" + p[1] + ").");
+    }
 }
-function darknessText(lv) {
-    const S = darknessStats(lv);
-    return "Applies " + S.stacks + " AOE stacks of " + (S.kinds === 1 ? "a random debuff" : S.kinds >= DARK_DEBUFFS.length ? "all " + S.kinds + " debuffs" : S.kinds + " random debuffs")
-        + (S.dmg ? " and deals " + S.dmg + " AOE damage" : "") + " each turn";
+// DARKNESS = THE SHADOW (Dec 23 2026, user; replaces the AOE levels): the first Darkness of a battle calls a Shadow that stands
+// in front of the hero. It has no health: nothing can hit it and it blocks nothing. It is not one of the minions (cards, totems,
+// scares and Fury never touch it). Like an enemy it telegraphs one of three moves (never the same one three times running) and
+// does it at the start of your turn, after the minions: Weakened on every enemy, Exposed on every enemy, or damage to the front
+// enemy. L1 = 2 stacks or D1 damage of this biome; every 10 Darkness raises it a level (+1 stack, next damage tier) up to L5;
+// at L5 every further 10 makes it act again at once.
+const SHADOW_MAX = 5, SHADOW_MOVES = ["weaken", "exposed", "D"];
+function shadowStacks(lv) { return lv + 1; }
+function shadowBiome(g) { return (g && BIOMES[g.biomeIdx]) || "N"; }
+function darknessText(lv, g) {
+    const [lo, hi] = TIER.D[shadowBiome(g)][lv], n = shadowStacks(lv);
+    return "applies " + n + " Weakened or " + n + " Exposed to every enemy, or deals " + (lo === hi ? lo : lo + "\u2013" + hi) + " damage to the front enemy";
 }
-function darkLv(b) { return (b && b.dark && b.dark.lv) || 0; }
+function darkLv(b) { return Math.min(SHADOW_MAX, (b && b.dark && b.dark.lv) || 0); }
+function darkRisen(b) { return darkLv(b) > 1; } // it has gained at least one level
+function shadowVal(b, g, k) { return k === "D" ? rollTier("D", shadowBiome(g), darkLv(b)) : shadowStacks(darkLv(b)); }
+function shadowRoll(b, g) {
+    const D = b.dark, k = pick(SHADOW_MOVES.filter((m) => !(D.last === m && D.rep >= 2)));
+    D.rep = D.last === k ? (D.rep || 1) + 1 : 1;
+    D.last = k;
+    D.move = { k, v: shadowVal(b, g, k) };
+}
+function shadowTip(b) {
+    const M = b.dark && b.dark.move;
+    return !M ? "" : M.k === "D" ? "Next turn it deals " + M.v + " damage to the front enemy." : "Next turn it applies " + M.v + " " + STATUS_INFO[M.k][0] + " to every enemy.";
+}
+function summonShadow(b, g) {
+    if (b.over || b.dark)
+        return;
+    b.dark = { lv: 1, at: [], born: Date.now() + (b.__hitDelay || 0) };
+    shadowRoll(b, g);
+    log(b, "A Shadow rises in front of you (L1). Every turn it " + darknessText(1, g) + ".");
+}
 function checkDarkness(b, g) {
     const h = b.hero, need = g.darknessMax || 10;
     resSeen(b, "darkness");
+    if ((h.st.darkness || 0) > 0)
+        summonShadow(b, g);
     const n = Math.floor((h.st.darkness || 0) / need);
     if (n < 1 || b.over)
         return;
@@ -22516,37 +22529,51 @@ function checkDarkness(b, g) {
 function raiseDarkness(b, g, n) {
     if (b.over)
         return;
-    const D = b.dark = b.dark || { lv: 0, at: [] };
-    D.lv += n;
-    log(b, "Darkness Rises - L" + D.lv + "! " + darknessText(D.lv) + ".");
-    const at = showBanner(b, "dark", { title: "Darkness Rises", lv: D.lv });
-    for (let i = 0; i < n; i++)
-        D.at.push(at); // display: when each fog layer rolls in
+    summonShadow(b, g);
+    const D = b.dark, ups = Math.min(n, SHADOW_MAX - darkLv(b));
+    D.lv = darkLv(b) + ups;
+    if (ups > 0) {
+        if (D.move)
+            D.move.v = shadowVal(b, g, D.move.k); // the move it already planned grows with it
+        log(b, "Darkness Rises - L" + D.lv + "! Every turn your Shadow " + darknessText(D.lv, g) + ".");
+        D.at.push(showBanner(b, "dark", { title: "Darkness Rises", lv: D.lv })); // display: the night falls / pulses
+    }
     const times = TOTEM_FX.darkSkel[totemLv(g, "Dark Lord")] || 0;
     if (times)
         skeletonStrike(b, g, times * n);
+    for (let i = ups; i < n && !b.over; i++) {
+        log(b, "Your Shadow is at full power: the Darkness makes it act at once!");
+        const pd = b.__hitDelay || 0;
+        if (!b.__minionAct && !b.__enemyPhase) // display: the card's own hits land first
+            b.__hitDelay = pd + (HERO_STRIKE_MS[heroAnimKey(g)] || 0) + 350 + (i - ups) * 600;
+        darknessAct(b, g);
+        b.__hitDelay = pd;
+    }
 }
-// its action (heroTurnStart, after the minions): damage first, then the same random debuffs on every enemy
+// it does the move it telegraphed, then plans the next one
 function darknessAct(b, g) {
     if (!darkLv(b) || b.over || !alive(b).length)
         return;
-    const D = b.dark, S = darknessStats(D.lv), pd = b.__hitDelay || 0, pr = b.__applyRatio;
+    const D = b.dark, pd = b.__hitDelay || 0, pr = b.__applyRatio, pm = b.__minionAct;
+    if (!D.move) // a fight saved before the Shadow existed
+        shadowRoll(b, g);
+    const M = D.move;
     D.actSeq = (D.actSeq || 0) + 1;
-    D.actAt = Date.now() + pd; // display: a wave of fog rolls over the enemies; the hits and debuffs land under it
+    D.actAt = Date.now() + pd; // display: it lunges; the hit or the curse lands DARK_WAVE_HIT later
     b.__hitDelay = pd + DARK_WAVE_HIT;
-    const pool = DARK_DEBUFFS.slice(), kinds = [];
-    while (kinds.length < S.kinds)
-        kinds.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
-    log(b, "Darkness (L" + D.lv + ") " + (S.dmg ? "deals " + S.dmg + " AOE damage and " : "") + "spreads "
-        + kinds.map((k) => S.stacks + " " + STATUS_INFO[k][0]).join(", ") + " to every enemy.");
-    if (S.dmg)
-        alive(b).forEach((e) => { if (!b.over) damageEnemy(b, g, e, S.dmg, { flat: true, minion: true, src: "Darkness" }); });
-    if (!b.over) {
+    b.__minionAct = true; // it never charges Fury
+    if (M.k === "D") {
+        damageEnemy(b, g, frontEnemy(b), M.v, { flat: true, minion: true, src: "Shadow" });
+    }
+    else {
+        log(b, "Your Shadow (L" + darkLv(b) + ") applies " + M.v + " " + STATUS_INFO[M.k][0] + " to every enemy.");
         b.__applyRatio = 1;
-        alive(b).forEach((e) => kinds.forEach((k) => applyStatusEnemy(b, g, e, k, S.stacks)));
+        alive(b).forEach((e) => applyStatusEnemy(b, g, e, M.k, M.v));
         b.__applyRatio = pr;
     }
+    b.__minionAct = pm;
     b.__hitDelay = pd;
+    shadowRoll(b, g);
 }
 // V2 Dark Lord totem (L2+): every standing Skeleton swings the moment Darkness
 // rises (twice at L4). Only m_attack ops fire — grants/auras stay untouched.
@@ -23111,7 +23138,7 @@ function heroTurnStart(b, g) {
                     break;
             }
         });
-    darknessAct(b, g); // the Darkness acts like a minion: every turn, and it never charges Fury
+    darknessAct(b, g); // the Shadow acts like a minion: every turn, and it never charges Fury
     b.__minionAct = false;
     if (g.relics.includes("Spicy Treats") && b.minions.length) {
         const t = alive(b).length ? pick(alive(b)) : null;
@@ -23668,12 +23695,9 @@ function enemyPhase(b, g) {
         b.__hitDelay = b.__actStart;
         b.__actor = en;
         en.__shot = 0;
-        en.__bw = !!en.confused; // Spellbound: this action picks a random target, then the spell is spent
+        en.__bw = !!en.confused; // Spellbound: this action lands on the hero and on itself, then the spell is spent
         en.confused = false;
-        en.__bwT = undefined;
-        en.__bwAtk = 0;
         en.__bwHitN = 0;
-        en.__bwSwung = false;
         if (en.__bw)
             en.haloUntil = Date.now() + (b.__actStart || 0) + enemyStrikeMs(en) + 500; // display: its halo fades once the action shows
         if (en.name === "Butterfly" && ((b.playsThisTurn || 0) >= 4 || (en.intent && en.intent.kind === "flee"))) {
@@ -23908,48 +23932,17 @@ function enemyPhase(b, g) {
             log(b, "Linked by rays of light, " + en.name + " strikes!");
         // execute intent
         const parts = (en.intent && en.intent.parts) || [];
+        const bwName = en.name;
         for (const p of parts) {
-            if (b.over)
+            if (b.over || (en.__bw && (en.dead || en.name !== bwName))) // its own Spellbound hit felled it (a Phoenix is an egg now)
                 break;
             const k = p[0];
-            const bwT = en.__bw && ["S", "deb", "buff", "buff_ally", "heal_ally"].includes(k) ? bewitchTarget(b, en) : undefined;
             if (k === "D")
                 bwAttack(b, g, en, p[1], false, p[2]);
             else if (k === "LD")
                 bwAttack(b, g, en, p[1], true, p[2]);
-            else if (bwT === null && k === "S") { // bewitched: its shield wraps around you
-                gainShield(b, g, p[1]);
-                log(b, en.name + "'s bewitched shield wraps around you (+" + p[1] + ").");
-            }
-            else if (bwT && bwT !== en && k === "S")
-                enemyAllyShield(b, g, en, bwT, p[1], true);
             else if (k === "S")
                 enemyGainShield(b, g, en, p[1]);
-            else if (bwT === null && k === "deb" && p[1] === "burn") { // its Firewall rises around you instead
-                b.hero.st.burn = (b.hero.st.burn || 0) + p[2];
-                fxPush(b, "burn", "hero");
-                log(b, en.name + "'s bewitched Firewall rises around you (+" + p[2] + ").");
-            }
-            else if (bwT && k === "deb" && (p[1] === "burn" ? bwT !== en : true)) { // its curse lands on its own side
-                bwT.st[p[1]] = (bwT.st[p[1]] || 0) + p[2];
-                if (["weaken", "blind", "exposed"].includes(p[1])) // these would wear off before they bite: they last until its next turn is over
-                    (bwT.__curse = bwT.__curse || {})[p[1]] = (bwT.__curse[p[1]] || 0) + p[2];
-                fxPush(b, p[1], bwT.id);
-                log(b, en.name + " curses " + (bwT === en ? "itself" : bwT.name) + ": " + p[2] + " " + ((ST_META[p[1]] && ST_META[p[1]][0]) || p[1]) + ".");
-            }
-            else if (bwT === null && (k === "buff" || k === "buff_ally")) {
-                b.hero.st[p[1]] = (b.hero.st[p[1]] || 0) + p[2];
-                fxPush(b, "buff", "hero");
-                log(b, en.name + "'s bewitched power flows into you: +" + p[2] + " " + ((ST_META[p[1]] && ST_META[p[1]][0]) || p[1]) + ".");
-            }
-            else if (bwT && (k === "buff" || k === "buff_ally"))
-                bwT.st[p[1]] = (bwT.st[p[1]] || 0) + p[2];
-            else if (bwT === null && k === "heal_ally") {
-                heroHeal(g, p[1], b);
-                log(b, en.name + "'s bewitched healing mends you (+" + p[1] + ").");
-            }
-            else if (bwT && k === "heal_ally")
-                bwT.hp = Math.min(bwT.maxHp, bwT.hp + p[1]);
             else if (k === "CD") {
                 en.charging = { tier: p[1], t: p[2], v: rollTier("D", en.biome, p[1]) };
                 log(b, en.name + " is charging up…");
@@ -23983,7 +23976,7 @@ function enemyPhase(b, g) {
             else if (k === "buff")
                 en.st[p[1]] = (en.st[p[1]] || 0) + p[2];
             else if (k === "buff_ally") {
-                const a = alive(b).filter((e) => e !== en);
+                const a = en.__bw ? [] : alive(b).filter((e) => e !== en); // Spellbound: itself (and the hero, bwMirror)
                 const t = a.length ? pick(a) : en;
                 t.st[p[1]] = (t.st[p[1]] || 0) + p[2];
                 enemyAnimEv(en, "horn", b); // Ice Troll Chieftain blows his horn to rally an ally
@@ -23995,11 +23988,13 @@ function enemyPhase(b, g) {
                     if (!tg.length)
                         tg = [en];
                 }
+                if (en.__bw && !tg.includes(en))
+                    tg.push(en);
                 tg.forEach((e) => (e.st[p[1]] = (e.st[p[1]] || 0) + p[2]));
                 enemyAnimEv(en, "horn", b);
             }
             else if (k === "heal_ally") {
-                const a = alive(b).filter((e) => e !== en);
+                const a = en.__bw ? [] : alive(b).filter((e) => e !== en); // Spellbound: itself (and the hero, bwMirror)
                 const t = a.length ? pick(a) : en; // a random ally; itself only when alone
                 t.hp = Math.min(t.maxHp, t.hp + p[1]);
                 enemyAnimEv(en, "horn", b); // Ice Troll Chieftain's horn also rallies on heals
@@ -24119,7 +24114,7 @@ function enemyPhase(b, g) {
                 }
             }
             else if (k === "shield_ally") {
-                const a = alive(b).filter((e) => e !== en);
+                const a = en.__bw ? [] : alive(b).filter((e) => e !== en); // Spellbound: itself (and the hero, bwMirror)
                 const t = a.length ? pick(a) : en;
                 enemyAllyShield(b, g, en, t, rollTier("S", en.biome, p[1]));
             }
@@ -24129,6 +24124,8 @@ function enemyPhase(b, g) {
                 en.charging = { tier: 4, t: 2, v: rollTier("D", en.biome, 4) }; // pre-rolled so the ⚡ intent shows the number
                 log(b, en.name + " is winding up…");
             }
+            if (en.__bw && !b.over && !en.dead)
+                bwMirror(b, g, en, p);
         }
         // the Butterfly stays two rounds: after its 2nd action it telegraphs
         // its exit (↪) and flutters off at its next turn (user design Aug 2026)
@@ -25796,7 +25793,22 @@ html body .et-encmeet .et-esprite.et-eanim{font-size:140px}
 .cf-art{height:22px;display:flex;align-items:center;justify-content:center;font-size:15px;line-height:1;border-bottom:1px solid rgba(0,0,0,.3);text-shadow:0 2px 5px rgba(0,0,0,.5)}
 .et-formtint{position:absolute;left:0;top:0;bottom:0;width:54%;z-index:1;pointer-events:none;border-radius:12px 0 0 12px}
 .et-formtint.frost{background:linear-gradient(90deg,rgba(40,110,160,.5),rgba(90,180,230,.22) 60%,rgba(90,180,230,0))}
-/* Darkness (Nov 30 2026): one ankle-high fog layer per level, over everyone's feet; the bars and badges stay clear of it */
+/* Darkness (Dec 23 2026): the Shadow in front of the hero */
+.et-shadow{position:absolute;left:calc(50% + 74px);bottom:24px;width:78px;height:109px;z-index:3;line-height:0;pointer-events:none;transform:scale(var(--sl,1));transform-origin:50% 100%;animation:shadowIn .9s ease-out var(--in,0ms) backwards}
+.et-shadow-act{display:block;width:100%;height:100%;filter:drop-shadow(0 0 6px rgba(160,80,240,.75))}
+.et-shadow-act.go{animation:shadowAct .8s ease-in-out}
+.et-shadow svg{display:block;width:100%;height:100%;overflow:visible;animation:shadowBob 3.2s ease-in-out infinite}
+.et-shadow-wisp{transform-origin:50px 74px;animation:shadowWisp 2.4s ease-in-out infinite}
+.et-shadow-eyes{filter:drop-shadow(0 0 3px #d58cff)}
+.et-shadow-pill{position:absolute;z-index:2;left:50%;bottom:calc(100% + 2px);transform:translateX(-50%) scale(calc(1 / var(--sl,1)));transform-origin:50% 100%;line-height:1.3;font-size:14px;white-space:nowrap;pointer-events:auto;cursor:help}
+.et-shadow-pill .pill{position:relative;display:inline-block;background:rgba(28,12,46,.8);border:1px solid #8a4fc4;border-radius:6px;padding:0 6px;color:#efd9ff}
+.et-shadow-tip{display:none;position:absolute;top:calc(100% + 6px);left:50%;transform:translateX(-50%);width:190px;white-space:normal;text-align:left;background:rgba(30,22,13,.97);color:#e8dfc8;border:1px solid #8a744c;border-radius:8px;padding:7px 9px;font-size:12px;line-height:1.4;z-index:60}
+.et-shadow-pill:hover .et-shadow-tip{display:block}
+.et-hero:has(.et-shadow-pill:hover) .et-chartip{display:none}
+@keyframes shadowIn{from{opacity:0;transform:translateY(24px) scale(.3)}}
+@keyframes shadowAct{0%,100%{transform:none}25%{transform:translateX(-8px) scale(1.04)}45%{transform:translateX(34px) scale(1.12)}}
+@keyframes shadowBob{50%{transform:translateY(-4px)}}
+@keyframes shadowWisp{50%{transform:skewX(5deg) scaleY(1.04)}}
 .et-darkbadge{background:#1c0f2b !important;border-color:#8a4fc4 !important;color:#e2c8ff !important}
 /* battlefield text: part of the background, between the scenery and the fighters, never in the way of the mouse */
 .et-btext{position:absolute;z-index:-1;left:20%;top:6px;width:60%;zoom:calc(1 / var(--etstage,1));container-type:inline-size;pointer-events:none;text-align:center;--bc:#b9f5c9;--bg:#06301a}
@@ -28233,7 +28245,7 @@ function AttackFxItem({ fx }) {
 const DARK_GRADE = "0.515 -0.030 -0.261 0 -0.009  0.062 0.356 -0.301 0 0.006  0.133 0.637 -0.405 0 -0.001  0 0 0 1 0";
 const DARK_GRADE_N = "0.354 0.109 -0.238 0 -0.006  0.060 0.316 -0.258 0 0.005  0.128 0.589 -0.350 0 -0.000  0 0 0 1 0"; // Nature: refitted Dec 20 2026 for the more vivid nature.webp?v=2, same purple result
 function BattleBg({ src, biome, b }) {
-    const ref = useRef(null), dref = useRef(null), lv = darkLv(b), D = lv ? b.dark : null, now = Date.now();
+    const ref = useRef(null), dref = useRef(null), lv = darkRisen(b), D = lv ? b.dark : null, now = Date.now(); // the night falls at the first rise (L2)
     const [darkIn] = useState(() => ({ at: 0 }));
     if (lv && !darkIn.at) darkIn.at = (D.at && D.at[0]) || now;
     const pulses = D ? (D.at || []).slice(1).map((t, i) => ["r" + i, t]).concat(D.actAt ? [["a" + (D.actSeq || 0), D.actAt]] : []) : [];
@@ -28437,6 +28449,31 @@ function ResourceBars({ g, b }) {
             React.createElement("span", null, name + " " + n + "/" + max));
     })) : null;
 }
+// THE SHADOW (Dec 23 2026, user): drawn in code until there is finished art. It stands in front of the hero, on the same ground,
+// grows a little with each level, shows its next move above its head like an enemy, and lunges when it acts.
+function ShadowFigure({ b, g }) {
+    const D = b.dark, lv = darkLv(b), M = D.move;
+    const born = useMemo(() => (D.born || 0) - Date.now(), []);
+    const wait = useMemo(() => (D.actAt || 0) - Date.now(), [D.actSeq]);
+    const label = !M ? "" : M.k === "D" ? "\u2694" + M.v : "\u2063" + M.k + ":" + M.v + "\u2063";
+    return React.createElement("span", { className: "et-shadow", style: { "--sl": (0.84 + 0.08 * lv).toFixed(2), "--in": born + "ms" } },
+        React.createElement("span", { className: "et-shadow-pill" }, React.createElement("span", { className: "pill" }, iconizeLabel(label),
+            React.createElement("span", { className: "et-shadow-tip" }, React.createElement("b", null, "Shadow L" + lv), " \u2014 " + shadowTip(b)))),
+        React.createElement("span", { key: "a" + (D.actSeq || 0), className: "et-shadow-act" + (D.actSeq ? " go" : ""), style: { animationDelay: wait + "ms" } },
+            React.createElement("svg", { viewBox: "0 0 100 140", "aria-hidden": "true" },
+                React.createElement("defs", null,
+                    React.createElement("linearGradient", { id: "shg", x1: 0, y1: 0, x2: 0, y2: 1 },
+                        React.createElement("stop", { offset: 0, stopColor: "#2b1046" }), React.createElement("stop", { offset: 0.6, stopColor: "#150824" }), React.createElement("stop", { offset: 1, stopColor: "#150824", stopOpacity: 0 }))),
+                React.createElement("ellipse", { cx: 50, cy: 134, rx: 30, ry: 5, fill: "#0c0416", opacity: 0.55 }),
+                React.createElement("g", { className: "et-shadow-wisp" },
+                    React.createElement("path", { d: "M30 74 Q12 96 20 134 Q27 118 33 134 Q39 116 47 136 Q54 118 61 135 Q67 116 73 134 Q88 104 68 74 Z", fill: "url(#shg)" })),
+                React.createElement("path", { d: "M50 8 Q30 12 29 36 Q15 46 17 74 Q30 92 50 92 Q71 92 83 72 Q84 46 71 36 Q70 12 50 8 Z", fill: "#1d0b31", stroke: "#9a55e0", strokeWidth: 1.8, strokeOpacity: 0.75, strokeLinejoin: "round" }),
+                React.createElement("path", { d: "M74 52 Q92 56 95 74 L99 82 L92 79 L92 88 L87 80 L82 86 L84 74 Q79 66 68 66 Z", fill: "#1d0b31", stroke: "#9a55e0", strokeWidth: 1.6, strokeOpacity: 0.75, strokeLinejoin: "round" }),
+                React.createElement("path", { d: "M24 54 Q10 64 12 82 L7 90 L14 87 L16 95 L20 87 L25 91 L22 79 Q24 70 32 66 Z", fill: "#1d0b31", stroke: "#9a55e0", strokeWidth: 1.6, strokeOpacity: 0.75, strokeLinejoin: "round" }),
+                React.createElement("path", { d: "M50 17 Q37 20 37 34 Q40 47 53 47 Q66 45 66 33 Q63 19 50 17 Z", fill: "#07020d" }),
+                React.createElement("g", { className: "et-shadow-eyes", fill: "#f0d4ff" },
+                    React.createElement("path", { d: "M44 30 L52 34 L45 36 Z" }), React.createElement("path", { d: "M64 29 L57 34 L63 36 Z" })))));
+}
 function HeroFigure({ g, b }) {
     const heroBar = shownBar(b.hero, { hp: g.hp, shield: b.hero.shield }); // waits for the blow to land on screen
     // per-hero sprite palette: the Necromancer wears a black cloak and carries a wand
@@ -28506,9 +28543,9 @@ function HeroFigure({ g, b }) {
             }
             const dk = darkLv(b);
             return (es.length || fl.length || dk) ? (React.createElement("div", { className: "et-chartip" }, dk ? React.createElement("div", { key: "dark" },
-                React.createElement("b", null, "Darkness L" + dk),
+                React.createElement("b", null, "Shadow L" + dk),
                 " \u2014 ",
-                darknessText(dk) + ". Next level: " + darknessText(dk + 1).replace(/^A/, "a") + ".") : null, fl.map((r) => React.createElement("div", { key: "fm" + r.name },
+                "Every turn it " + darknessText(dk, g) + ". " + (dk < SHADOW_MAX ? "Next level: " + darknessText(dk + 1, g) + "." : "Every 10 Darkness makes it act at once.")) : null, fl.map((r) => React.createElement("div", { key: "fm" + r.name },
                 React.createElement("b", null, r.name + (r.n > 1 ? " ×" + r.n : "")),
                 " — ",
                 minionTipLines(r.m, g, b).join(" "),
@@ -28542,6 +28579,7 @@ function HeroFigure({ g, b }) {
                             MINION_ON_RING ? null
                                 : React.createElement(MinionWall, { g, b, groups, stroke, x: A.cx * sc + FURY_AURA_R * HERO_DRAW_H_ANIM * MW_BAND_OUT, y: A.cy * sc - FURY_AURA_R * HERO_DRAW_H_ANIM * MW_LIFT }));
                     })() : React.createElement("img", { className: "et-hero-img et-hero-ringimg" + (full ? " full" : ""), src: HERO_ART[hid].ring, alt: "", style: { opacity: furyRingAlpha(hid, frac) } }),
+                    darkLv(b) > 0 && React.createElement(ShadowFigure, { b, g }),
                     isV3(g) && React.createElement(FirewallRing, HERO_ANIM[hid] ? { n: b.hero.st.burn || 0, w: FW_RING_HERO_W, feetBottom: HERO_ANIM_BOTTOM } : { n: b.hero.st.burn || 0, w: FW_RING_HERO_W, feetTop: HERO_FEET[hid] * 200 })) : React.createElement("svg", { width: "68", height: "108", viewBox: "0 0 60 100" },
                     React.createElement("ellipse", { cx: "30", cy: "97", rx: "18", ry: "3", fill: "rgba(0,0,0,.35)" }),
                     React.createElement("rect", { x: "21.5", y: "66", width: "7.5", height: "27", rx: "3.2", fill: ice ? "#8fc2dc" : "#4a3226" }),
@@ -28608,7 +28646,7 @@ function HeroFigure({ g, b }) {
                 null)),
         React.createElement("div", { className: "et-badgerow", style: { marginTop: 5 } },
             React.createElement(Badges, { st: Object.assign({}, b.hero.st, Object.fromEntries(RES_BARS.map(([k]) => [k, 0]))) }), // those three have their own bars
-            darkLv(b) > 0 && React.createElement("span", { className: "et-badge et-darkbadge", title: "Darkness L" + darkLv(b) + " \u2014 " + darknessText(darkLv(b)) }, "Darkness L" + darkLv(b)),
+            darkLv(b) > 0 && React.createElement("span", { className: "et-badge et-darkbadge", title: "Shadow L" + darkLv(b) + " \u2014 every turn it " + darknessText(darkLv(b), g) }, "Shadow L" + darkLv(b)),
             // the fury minions also show as buffs with a count (Nov 11 2026, user) — the ring draws 8 at most
             ["Skeleton", "Ice Shard"].map((nm) => {
                 const n = furyMins.filter((m) => m.name === nm).length;
@@ -30123,10 +30161,6 @@ const BOT = {
     canGrow(c, si) { const n = BOT.nStages(c); return n > 1 && c.charge < c.max && si < n - 1; },
     intent(e, b) {
         const o = BOT.intentBase(e, b);
-        if (e && e.confused && b) {
-            const n = alive(b).length + 1;
-            o.attack = Math.round(o.attack / n);
-        }
         return o;
     },
     intentBase(e, b) {
@@ -30324,8 +30358,8 @@ const BOT = {
                 const dMax = (ctx && ctx.g && ctx.g.darknessMax) || 10;
                 let dv = (o[2] || 0) * 1.0;
                 const ups = Math.floor(((b.hero.st.darkness || 0) + (o[2] || 0)) / dMax);
-                if ((o[2] || 0) > 0 && ups > 0) {
-                    dv += BOT.darkLevelVal(b, ups, ec);
+                if ((o[2] || 0) > 0 && (ups > 0 || !darkLv(b))) { // the first Darkness calls the Shadow
+                    dv += BOT.darkLevelVal(b, ups, ec, ctx && ctx.g);
                 }
                 return dv;
             }
@@ -30489,13 +30523,12 @@ const BOT = {
             if (k === "self_damage_per_minion")
                 return -(o[1] || 1) * b.minions.length * 0.35;
             if (k === "ascend")
-                return BOT.darkLevelVal(b, o[1] || 1, ec);
-            if (k === "spellbind_all" || k === "enter_sorcerer") { // each enemy's attack reaches us 1 time in (enemies + 1)
-                const A = alive(b), n = A.length + 1;
-                return 1 + A.filter((e) => !e.confused).reduce((t, e) => t + BOT.intentBase(e, b).attack * (n - 1) / n, 0);
+                return BOT.darkLevelVal(b, o[1] || 1, ec, ctx && ctx.g);
+            if (k === "spellbind_all" || k === "enter_sorcerer") { // each enemy's attack also hits itself
+                return 1 + alive(b).filter((e) => !e.confused).reduce((t, e) => t + Math.min(e.hp, BOT.intentBase(e, b).attack) * 0.9, 0);
             }
             if (k === "skel_trigger")
-                return darkLv(b) ? b.minions.filter((m2) => m2.name === "Skeleton").length * SKELETON_ATK * 0.9 : 0;
+                return darkRisen(b) ? b.minions.filter((m2) => m2.name === "Skeleton").length * SKELETON_ATK * 0.9 : 0;
             if (k === "dl_double_shield")
                 return darkLv(b) && b.hero.shield > 0 ? b.hero.shield * 0.9 : 0.1;
             if (k === "charge_random")
@@ -30774,11 +30807,17 @@ const BOT = {
     },
     WALL_W: 1,
     STATUS_WAIT: 1.35, // hold a growing status card for a next stage this much stronger (safe turns only)
-    // what n more Darkness levels are worth now: the extra debuff stacks and AOE damage per turn, over the next few turns
+    // what the Shadow's next n levels are worth now: its average move, over the next few turns; past L5 each one is an extra move
     DARK_TURNS: 2.5,
-    darkLevelVal(b, n, ec) {
-        const A = darknessStats(darkLv(b) + n), B0 = darkLv(b) ? darknessStats(darkLv(b)) : { kinds: 0, stacks: 0, dmg: 0 };
-        return ((A.kinds * A.stacks - B0.kinds * B0.stacks) * 0.9 + (A.dmg - B0.dmg)) * ec * BOT.DARK_TURNS;
+    shadowMoveVal(g, lv, ec) {
+        if (!lv)
+            return 0;
+        const [lo, hi] = TIER.D[shadowBiome(g)][lv];
+        return (2 * shadowStacks(lv) * ec * 0.9 + (lo + hi) / 2) / 3;
+    },
+    darkLevelVal(b, n, ec, g) {
+        const l0 = darkLv(b), l1 = Math.min(SHADOW_MAX, (l0 || 1) + n), over = (l0 || 1) + n - l1;
+        return (BOT.shadowMoveVal(g, l1, ec) - BOT.shadowMoveVal(g, l0, ec)) * BOT.DARK_TURNS + over * BOT.shadowMoveVal(g, l1, ec);
     },
     SKIP_FURY_BUY: 0, // A/B knob: 1 = never buy the 350g furyMax-reduction daily deal
     BURN_W: 1, // firewall-value multiplier (apply-burn weight, burn persistence, burn_str)
@@ -35700,7 +35739,7 @@ function EldertoneInner() {
                                     if (spd && !(en.flags && en.flags.tkRage && spd[0] === "Enraged"))
                                         es.unshift(["\u2726 " + spd[0], spd[1]]);
                                     if (en.confused)
-                                        es.unshift(["Spellbound", "Its next move goes to a random target: you, itself or one of its allies."]);
+                                        es.unshift(["Spellbound", "Its next move lands on both you and itself, at full strength."]);
                                 }
                                 return es.length ? (React.createElement("div", { className: "et-chartip" }, es.map(([t, d], k2) => React.createElement("div", { key: k2 },
                                     React.createElement("b", null, t),
@@ -36692,12 +36731,12 @@ const STATUS_INFO = {
     stun: ["Stunned", "Skips its action while stunned."],
     enraged: ["Enraged", "Gain this much Fury at the start of each turn."],
     discipline: ["Discipline", "Builds toward Stealth Form: at 10, shurikens deal 5 AOE damage — permanently +2 whenever the volley kills an enemy."],
-    darkness: ["Darkness", "Every 10 summons Darkness or raises it 1 level for the battle. It acts every turn. L1: 3 AOE stacks of a random debuff. L2: 3 stacks of 2 debuffs. L3: 3 of 2 and 5 AOE damage. L4: 3 of 3. L5: 4 of 3. It keeps growing, and every 3rd level adds 5 more AOE damage."],
+    darkness: ["Darkness", "Your first Darkness calls a Shadow. It can't be hit. Every turn it applies Weakened or Exposed to all enemies, or strikes the front one. Every 10 Darkness raises it 1 level (up to L5): 1 more stack and stronger damage. At L5, every 10 makes it act at once."],
     acid: ["Corroded", "Like Exposed — take 10% more damage per stack — but it never wears off."],
     block: ["Block", "Completely negates the next instance of damage taken."],
     debuff_block: ["Debuff Block", "Prevents the next debuff applied to you."],
     chilled: ["Chilled", "Never thaws. At the start of each of its turns, a chilled enemy gains 1 Weakened per 10 stacks of Chilled."],
-    spellbound: ["Spellbound", "At 10, a bewitching wind puts Spellbound on every enemy: each picks its next target at random (itself, an ally or you)."],
+    spellbound: ["Spellbound", "At 10, a bewitching wind puts Spellbound on every enemy: its next move lands on both you and itself, at full strength."],
 };
 const KEYWORD_TO_STATUS = [
     [/\bstrength\b/i, "strength"], [/\bweaken(ed)?\b/i, "weaken"], [/\bblind(ed)?\b/i, "blind"],
