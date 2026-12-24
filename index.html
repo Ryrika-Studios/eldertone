@@ -22536,7 +22536,7 @@ function raiseDarkness(b, g, n) {
         if (D.move)
             D.move.v = shadowVal(b, g, D.move.k); // the move it already planned grows with it
         log(b, "Darkness Rises - L" + D.lv + "! Every turn your Shadow " + darknessText(D.lv, g) + ".");
-        D.at.push(showBanner(b, "dark", { title: "Darkness Rises", lv: D.lv })); // display: the night falls / pulses
+        D.at.push(showBanner(b, "dark", { title: "Darkness Rises", lv: D.lv })); // display: the text on the battlefield
     }
     const times = TOTEM_FX.darkSkel[totemLv(g, "Dark Lord")] || 0;
     if (times)
@@ -25815,11 +25815,6 @@ html body .et-encmeet .et-esprite.et-eanim{font-size:140px}
 .et-btext.dark{--bc:#e3c8ff;--bg:#230a3d}
 .et-btext.sigil .et-dsigil{display:block;width:clamp(46px,15cqw,96px);height:auto;margin:0 auto 4px;filter:drop-shadow(0 0 8px #b46cff) drop-shadow(0 0 20px #6a1fb0)}
 .et-btext.sigil .et-btext-x{font-size:clamp(14px,3.8cqw,24px);letter-spacing:.06em;margin-top:2px}
-.et-darkdefs{position:absolute;width:0;height:0;overflow:hidden}
-.et-scenebg-img.dark{filter:url(#et-darkgrade);opacity:0;animation:darkScreenIn 1.6s ease-in-out forwards}
-@keyframes darkScreenIn{to{opacity:1}}
-.et-darkpulse{position:absolute;inset:0;z-index:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse 75% 45% at 55% 72%,rgba(170,80,255,.55),rgba(90,20,160,.25) 55%,transparent 80%);mix-blend-mode:screen;animation:darkPulse 1.2s ease-out both}
-@keyframes darkPulse{0%{opacity:0}25%{opacity:1}100%{opacity:0}}
 .et-btext.spell{--bc:#c8f0ff;--bg:#0a2440}
 .et-spellwind{position:absolute;inset:0;z-index:5;pointer-events:none;overflow:hidden}
 .et-gust{position:absolute;opacity:0;animation:spellGust var(--dur) cubic-bezier(.35,.1,.35,1) var(--del) both;filter:drop-shadow(0 0 6px rgba(150,220,255,.9))}
@@ -28237,19 +28232,8 @@ function AttackFxItem({ fx }) {
 // The battle background, sized and placed so the fighters' feet (the hero's idle-pose box bottom = the line every enemy
 // stands on too) land on the picture's arena floor (BG_FLOOR range, as little zoom as possible) while it still covers the
 // whole scene. Re-fits on every render and on resize.
-// DARKNESS SCREEN (Dec 5 2026, user: "remove the darkness fog animation; replace it with a purple screen like this when darkness
-// ascends" + a picture of the Nature battlefield at night): once Darkness has risen, a copy of the battlefield graded by
-// DARK_GRADE fades in over it for the rest of the battle. DARK_GRADE = a colour matrix fitted from backgrounds/nature.webp to the
-// user's picture (trailer_build/darkness_screen/user_purple_screen.jpg, mean error 2%), so every biome turns the same purple night.
-// Every later rise and every Darkness action flash a purple pulse over the ground (it replaces the old fog wave).
-const DARK_GRADE = "0.515 -0.030 -0.261 0 -0.009  0.062 0.356 -0.301 0 0.006  0.133 0.637 -0.405 0 -0.001  0 0 0 1 0";
-const DARK_GRADE_N = "0.354 0.109 -0.238 0 -0.006  0.060 0.316 -0.258 0 0.005  0.128 0.589 -0.350 0 -0.000  0 0 0 1 0"; // Nature: refitted Dec 20 2026 for the more vivid nature.webp?v=2, same purple result
 function BattleBg({ src, biome, b }) {
-    const ref = useRef(null), dref = useRef(null), lv = darkRisen(b), D = lv ? b.dark : null, now = Date.now(); // the night falls at the first rise (L2)
-    const [darkIn] = useState(() => ({ at: 0 }));
-    if (lv && !darkIn.at) darkIn.at = (D.at && D.at[0]) || now;
-    const pulses = D ? (D.at || []).slice(1).map((t, i) => ["r" + i, t]).concat(D.actAt ? [["a" + (D.actSeq || 0), D.actAt]] : []) : [];
-    const pulse = pulses.filter((p) => now - p[1] < 1600).sort((x, y) => x[1] - y[1]).pop();
+    const ref = useRef(null);
     React.useLayoutEffect(() => {
         const img = ref.current;
         if (!img)
@@ -28284,12 +28268,7 @@ function BattleBg({ src, biome, b }) {
             const w = H * nw / nh;
             Object.assign(img.style, { width: w.toFixed(1) + "px", height: H.toFixed(1) + "px", left: ((W - w) / 2).toFixed(1) + "px", top: (feet - f * H).toFixed(1) + "px", right: "auto", bottom: "auto" });
         };
-        const run = () => { // the dark copy stands exactly on the picture
-            place();
-            const d = dref.current;
-            if (d)
-                ["width", "height", "left", "top", "right", "bottom"].forEach((k) => { if (d.style[k] !== img.style[k]) d.style[k] = img.style[k]; });
-        };
+        const run = place;
         run();
         img.addEventListener("load", run);
         const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(run) : null;
@@ -28297,13 +28276,7 @@ function BattleBg({ src, biome, b }) {
             ro.observe(img.parentElement);
         return () => { img.removeEventListener("load", run); if (ro) ro.disconnect(); };
     });
-    return React.createElement(React.Fragment, null,
-        React.createElement("img", { ref, className: "et-scenebg-img", src, alt: "" }),
-        lv ? React.createElement(React.Fragment, null,
-            React.createElement("svg", { className: "et-darkdefs", width: 0, height: 0, "aria-hidden": "true" },
-                React.createElement("filter", { id: "et-darkgrade", colorInterpolationFilters: "sRGB" }, React.createElement("feColorMatrix", { type: "matrix", values: biome === "N" ? DARK_GRADE_N : DARK_GRADE }))),
-            React.createElement("img", { ref: dref, className: "et-scenebg-img dark", src, alt: "", style: { animationDelay: (darkIn.at - now) + "ms" } }),
-            pulse ? React.createElement("span", { key: pulse[0], className: "et-darkpulse", "aria-hidden": "true", style: { animationDelay: (pulse[1] - now) + "ms" } }) : null) : null);
+    return React.createElement("img", { ref, className: "et-scenebg-img", src, alt: "" });
 }
 // SHIELD (Nov 13 2026, user: "make it the same as the unity"): Unity's own shield badge (Shield Intent.png). While a character
 // holds Shield its health bar turns cyan with this badge + the amount at its left end (a heart otherwise), and every Shield
