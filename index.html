@@ -29280,6 +29280,10 @@ const CHORD_SHAPES = {
         same = chroma[nameToPc(letter)] / (mx + 1e-9) >= this.confirmMinShare;
       }
     }
+    if (this.minor && p[2] !== "note") {   // the strike is noisy: settle major or minor by the third now
+      var pr = nameToPc(letter);
+      p[2] = chroma[(pr + 3) % 12] > chroma[(pr + 4) % 12] ? "minor" : "major";
+    }
     var dr = this._decayRatio(p[1]);
     var accept = same && dr <= this.confirmDecayMax;
     if (same && !accept && p[2] !== "note" && this._retries < this.confirmRetries) {
@@ -29426,7 +29430,7 @@ const CHORD_SHAPES = {
     NOTE_NAMES: NOTE_NAMES,
     GAME_LETTERS: GAME_LETTERS,
     MODES: MODES,
-    version: "1.4.0 (minor chords, ported from detectors.py, Dec 23 2026)"
+    version: "1.4.1 (minor chords, ported from detectors.py, Dec 23 2026)"
   };
 }));
 // Does this card do something different depending on which enemy is picked? Played out on copies with the same dice, so it holds for every card.
