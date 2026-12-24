@@ -28873,6 +28873,10 @@ const CHORD_SHAPES = {
     this.nTemplates = this.minor ? 36 : 24;
     // Am / C and C / Em share two notes; the lower chord's own root decides.
     this.relativeCheck = o("relativeCheck", 0.30);
+    this.minorThirdBalance = o("minorThirdBalance", 0.20);   // a softly ringing third is fine
+    this.minorThirdRaw = o("minorThirdRaw", 0.20);           // ...if it really sounds
+    this.confirmRetries = o("confirmRetries", 1);            // slow strums: look once more
+    this._retries = 0;
     this._raw = new Float64Array(12);
     this.window = o("window", 8192);
     this.hop = o("hop", 1024);
@@ -29196,7 +29200,7 @@ const CHORD_SHAPES = {
     this.lastIntrusion = outsMax / (insSum / insN + 1e-9);
     if (this.lastIntrusion > this.maxIntrusion) { this._stableCount = 0; return; }
     this.lastBalance = insMin / (insMax + 1e-9);
-    if (insN > 1 && this.lastBalance < this.minBalance) { this._stableCount = 0; return; }
+    if (insN > 1 && this.lastBalance < this.minBalance && !this._softThird(best, chroma)) { this._stableCount = 0; return; }
 
     if (letter === this._stableLabel) this._stableCount++;
     else { this._stableLabel = letter; this._stableCount = 1; }
@@ -29211,6 +29215,7 @@ const CHORD_SHAPES = {
           events.push(["trigger", this._pending[0], t]);
         }
         this._pending = [letter, t, kind, conf];
+        this._retries = 0;
         this._onsetSincePending = false;
       } else {
         this.lastFiredKind = kind;
@@ -29233,6 +29238,16 @@ const CHORD_SHAPES = {
     }
     if (!hasPk || nTail === 0) return 0.0;
     return (tail / nTail) / (pk + 1e-9);
+  };
+
+  // A minor chord whose only quiet note is its third.
+  ChromaDetector.prototype._softThird = function (best, ch) {
+    if (TEMPLATE_LABELS[best][0] !== "minor") return false;
+    var root = TEMPLATE_LABELS[best][1], third = (root + 3) % 12, fifth = (root + 7) % 12, raw = this._raw;
+    var top = Math.max(ch[root], ch[third], ch[fifth]) + 1e-9;
+    return Math.min(ch[root], ch[fifth]) >= this.minBalance * top &&
+      ch[third] >= this.minorThirdBalance * top &&
+      raw[third] >= this.minorThirdRaw * 0.5 * (raw[root] + raw[fifth]);
   };
 
   ChromaDetector.prototype._resolvePending = function (mag, t, events) {
@@ -29267,6 +29282,11 @@ const CHORD_SHAPES = {
     }
     var dr = this._decayRatio(p[1]);
     var accept = same && dr <= this.confirmDecayMax;
+    if (same && !accept && p[2] !== "note" && this._retries < this.confirmRetries) {
+      this._retries++;
+      this._pending = [letter, t, p[2], p[3]];
+      return;
+    }
     if (accept) {
       this.lastFiredKind = p[2];
       this.lastFiredConf = p[3];
@@ -29406,7 +29426,7 @@ const CHORD_SHAPES = {
     NOTE_NAMES: NOTE_NAMES,
     GAME_LETTERS: GAME_LETTERS,
     MODES: MODES,
-    version: "1.3.1 (minor chords, ported from detectors.py, Dec 23 2026)"
+    version: "1.4.0 (minor chords, ported from detectors.py, Dec 23 2026)"
   };
 }));
 // Does this card do something different depending on which enemy is picked? Played out on copies with the same dice, so it holds for every card.
