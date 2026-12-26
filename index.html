@@ -25364,6 +25364,14 @@ html body .et-foe.chim .et-foename{white-space:nowrap}
 .et-chimwhole{position:relative;display:inline-block}
 html body .et-foes{container-type:inline-size}
 html body .et-foe.sized{--u:min(1px, calc(100cqw / var(--fs)));--h:calc(var(--ehn) * var(--u));width:max(calc(104 * var(--u)), calc(var(--h) * var(--ea)));flex:0 0 auto}
+/* the Hydra (Dec 26 2026): HydraSize sets --hyh (one height for every head) and the distances; the intent and the target letter sit on the neck */
+html body .et-foes.hydra{flex-wrap:nowrap;gap:0}
+html body .et-foes.hydra .et-foe.sized{--u:1px;--h:var(--hyh,170px);width:calc(var(--h) * var(--ea));min-width:0}
+html body .et-foes.hydra .et-foe .et-eslot,html body .et-foes.hydra .et-foe .et-intent-top{position:absolute;left:calc(50% + var(--h) * .075);transform:translateX(-50%);margin:0;z-index:4}
+html body .et-foes.hydra .et-foe.sized .et-espwrap{margin-top:calc(222px - var(--h))}/* the column keeps the height it always had, so a huge head never stretches the page */
+html body .et-foes.hydra .et-foe .et-intent-top{top:164px;white-space:nowrap;width:max-content}
+html body .et-foes.hydra .et-foe .et-eslot{top:188px}
+html body .et-foes.hydra .et-foename{white-space:nowrap;display:flex;justify-content:center}
 html body .et-foe.sized .et-eimg img{height:var(--h);max-width:none;width:auto}
 html body .et-foe.sized .et-esprite.et-eanim{font-size:var(--h)}
 html body .et-foe.sized .et-esprite:not(.et-eimg):not(.et-eanim):not(.et-ezomb){font-size:calc(var(--h) * .82);line-height:1}
@@ -26325,8 +26333,8 @@ const SG_BUBBLE = { w: 1.32, h: 1.18, bottom: -0.04 }; // the ward bubble around
 //   Nature: rage / attackrage / hurtrage = the artist's red glow once it is enraged    Root: bite = its lifesteal, red souls fly from the hero to it
 //   Ice: unleash = Ice Unleash + the ice ring, blast = its Weakened curse + ice shards  Canopy: laser = its charged strike   Fire: breath
 // ATTACK_FX kind "beam": a clip whose art point b sits on the head's mouth and a on the hero: stretched along (fire, laser) or evenly (even: souls, shards)
-Object.assign(ENEMY_ANIM, {"Hydra Nature Head": {"src": "sprites/hydra-nature.webp?v=1", "cw": 163, "ch": 160, "cols": 98, "rows": 3, "body": [28.5, 6.0, 110.4, 150], "a": {"idle": [0, 80, 33], "attack": [80, 24, 33], "hurt": [104, 20, 33], "rage": [124, 80, 33], "attackrage": [204, 24, 33], "hurtrage": [228, 20, 33]}, "hurtFor": {"rage": "hurtrage"}}, "Hydra Fire Head": {"src": "sprites/hydra-fire.webp?v=1", "cw": 160, "ch": 177, "cols": 100, "rows": 2, "body": [25.5, 14.9, 124.5, 150], "a": {"idle": [0, 80, 33], "attack": [80, 63, 33], "hurt": [143, 20, 33]}}, "Hydra Root Head": {"src": "sprites/hydra-root.webp?v=1", "cw": 387, "ch": 244, "cols": 41, "rows": 5, "body": [132.9, 25.5, 123.4, 150], "a": {"idle": [0, 80, 33], "attack": [80, 22, 33], "hurt": [102, 20, 33], "bite": [122, 60, 33]}}, "Hydra Ice Head": {"src": "sprites/hydra-ice.webp?v=1", "cw": 159, "ch": 167, "cols": 100, "rows": 3, "body": [23.6, 12.8, 111.9, 150], "a": {"idle": [0, 80, 33], "unleash": [80, 57, 33], "blast": [137, 50, 33], "hurt": [187, 20, 33]}}, "Hydra Canopy Head": {"src": "sprites/hydra-canopy.webp?v=1", "cw": 182, "ch": 187, "cols": 87, "rows": 3, "body": [38.0, 28.8, 124.8, 150], "a": {"idle": [0, 80, 33], "attack": [80, 23, 33], "hurt": [103, 20, 33], "laser": [123, 60, 33]}}});
-Object.assign(ATTACK_FX, {"Hydra Fire Head": {"attack": {"kind": "beam", "at": 561, "hitAt": 680, "hold": 1500, "sheet": {"src": "sprites/fx-hydra-fire.webp?v=1", "cw": 221, "ch": 89, "cols": 34, "rows": 1, "n": 34, "ms": 33, "res": 1.5}, "a": [20.4, 34.9], "b": [220.2, 31.0], "mouth": [1.9, 84.4]}}, "Hydra Canopy Head": {"laser": {"kind": "beam", "at": 462, "hitAt": 530, "hold": 1500, "sy": 0.85, "sheet": {"src": "sprites/fx-hydra-laser.webp?v=1", "cw": 407, "ch": 94, "cols": 37, "rows": 1, "n": 37, "ms": 33, "res": 1.644}, "a": [38.4, 46.8], "b": [367.8, 46.8], "mouth": [36.9, 94.5]}}, "Hydra Root Head": {"bite": {"kind": "beam", "at": 561, "hitAt": 640, "hold": 1900, "even": true, "sheet": {"src": "sprites/fx-hydra-souls.webp?v=1", "cw": 769, "ch": 236, "cols": 20, "rows": 3, "n": 56, "ms": 33, "res": 2.101}, "a": [189.6, 72.0], "b": [725.6, 136.0], "mouth": [180.1, 81.1]}}, "Hydra Ice Head": {"blast": {"kind": "beam", "at": 480, "hitAt": 960, "even": true, "sheet": {"src": "sprites/fx-hydra-shards.webp?v=1", "cw": 731, "ch": 193, "cols": 21, "rows": 2, "n": 27, "ms": 33, "res": 1.155}, "a": [186.4, 106.8], "b": [722.4, 112.8], "mouth": [20.8, 78.6]}, "ring": {"kind": "ring", "at": 363, "sheet": {"src": "sprites/fx-hydra-ring.webp?v=1", "cw": 424, "ch": 423, "cols": 36, "rows": 1, "n": 36, "ms": 33, "res": 1.155, "anchor": [211.6, 211.2]}, "from": [52.0, 72.1]}}});
+Object.assign(ENEMY_ANIM, {"Hydra Nature Head": {"src": "sprites/hydra-nature.webp?v=2", "cw": 244, "ch": 240, "cols": 65, "rows": 3, "body": [42.8, 9.1, 165.6, 225], "a": {"idle": [0, 40, 66], "attack": [40, 24, 33], "hurt": [64, 20, 33], "rage": [84, 40, 66], "attackrage": [124, 24, 33], "hurtrage": [148, 20, 33]}, "hurtFor": {"rage": "hurtrage"}}, "Hydra Fire Head": {"src": "sprites/hydra-fire.webp?v=2", "cw": 240, "ch": 265, "cols": 66, "rows": 2, "body": [38.3, 22.3, 186.7, 225], "a": {"idle": [0, 40, 66], "attack": [40, 63, 33], "hurt": [103, 20, 33]}}, "Hydra Root Head": {"src": "sprites/hydra-root.webp?v=2", "cw": 581, "ch": 366, "cols": 27, "rows": 5, "body": [199.3, 38.3, 185.0, 225], "a": {"idle": [0, 40, 66], "attack": [40, 22, 33], "hurt": [62, 20, 33], "bite": [82, 30, 66]}}, "Hydra Ice Head": {"src": "sprites/hydra-ice.webp?v=2", "cw": 239, "ch": 250, "cols": 66, "rows": 3, "body": [35.3, 19.2, 167.8, 225], "a": {"idle": [0, 40, 66], "unleash": [40, 57, 33], "blast": [97, 50, 33], "hurt": [147, 20, 33]}}, "Hydra Canopy Head": {"src": "sprites/hydra-canopy.webp?v=2", "cw": 274, "ch": 281, "cols": 58, "rows": 3, "body": [56.9, 43.2, 187.2, 225], "a": {"idle": [0, 40, 66], "attack": [40, 23, 33], "hurt": [63, 20, 33], "laser": [83, 60, 33]}}});
+Object.assign(ATTACK_FX, {"Hydra Fire Head": {"attack": {"kind": "beam", "at": 561, "hitAt": 680, "hold": 1500, "sheet": {"src": "sprites/fx-hydra-fire.webp?v=2", "cw": 221, "ch": 89, "cols": 34, "rows": 1, "n": 34, "ms": 33, "res": 1}, "a": [20.4, 34.9], "b": [220.2, 31.0], "mouth": [2.9, 126.6]}}, "Hydra Canopy Head": {"laser": {"kind": "beam", "at": 462, "hitAt": 530, "hold": 1500, "sy": 0.85, "sheet": {"src": "sprites/fx-hydra-laser.webp?v=2", "cw": 407, "ch": 94, "cols": 37, "rows": 1, "n": 37, "ms": 33, "res": 1.096}, "a": [38.4, 46.8], "b": [367.8, 46.8], "mouth": [55.3, 141.8]}}, "Hydra Root Head": {"bite": {"kind": "beam", "at": 561, "hitAt": 640, "hold": 1900, "even": true, "sheet": {"src": "sprites/fx-hydra-souls.webp?v=2", "cw": 769, "ch": 236, "cols": 20, "rows": 3, "n": 56, "ms": 33, "res": 1.401}, "a": [189.6, 72.0], "b": [725.6, 136.0], "mouth": [270.1, 121.6]}}, "Hydra Ice Head": {"blast": {"kind": "beam", "at": 480, "hitAt": 960, "even": true, "sheet": {"src": "sprites/fx-hydra-shards.webp?v=2", "cw": 731, "ch": 193, "cols": 21, "rows": 2, "n": 27, "ms": 33, "res": 0.77}, "a": [186.4, 106.8], "b": [722.4, 112.8], "mouth": [31.2, 118.0]}, "ring": {"kind": "ring", "at": 363, "sheet": {"src": "sprites/fx-hydra-ring.webp?v=2", "cw": 424, "ch": 423, "cols": 36, "rows": 1, "n": 36, "ms": 33, "res": 0.77, "anchor": [211.6, 211.2]}, "from": [77.9, 108.1]}}});
 function atkFxHitAt(F) { return F.kind === "beam" ? F.hitAt : F.kind === "missile" || F.kind === "web" ? F.at + F.fly : F.kind === "sled" ? F.hitAt : F.at + 50; }
 ATTACK_FX["Icy Shell"].attack.holdF = 15;
 // Dragon bite (user, Nov 18 2026): the Dire Wolf's red bite flash lands on the hero instead of the damage slash (no drain ribbon:
@@ -28178,7 +28186,7 @@ function AttackFxItem({ fx }) {
                 timers.push(setTimeout(() => el.remove(), F.fly + 60));
             });
         if (F.kind === "ring") // the Ice Hydra head's ring bursts out from its throat
-            later(F.at, () => { const G = geo(); if (G) sheetAt(F.sheet, G.k, ...G.at(F.from)); });
+            later(F.at, () => { const G = geo(); if (G) sheetAt(F.sheet, Math.min(G.k, 0.9), ...G.at(F.from)); }); // (the ring keeps to the field when the head is huge)
         if (F.kind === "beam")
             later(F.at + shot * MELEE_GAP, () => {
                 const G = geo();
@@ -28280,6 +28288,61 @@ function AttackFxItem({ fx }) {
 // The battle background, sized and placed so the fighters' feet (the hero's idle-pose box bottom = the line every enemy
 // stands on too) land on the picture's arena floor (BG_FLOOR range, as little zoom as possible) while it still covers the
 // whole scene. Re-fits on every render and on resize.
+// THE HYDRA'S SIZE (Dec 26 2026, user: "as big as they can be while still fitting and not overlapping each other"). All heads share one height --hyh, the biggest at
+// which the row fits between the hero and the End Turn button and the tallest rearing head stays under the top edge. HYDRA_FIT (trailer_build/deliver_dec26/
+// hydra_fit.py, in head heights): L / R = how far a head reaches left at rest / right in any move, T = its highest reach, d = how close two heads can stand (front head's
+// initial first) so that neither one's attacks touch the other. Their intent and letter sit on the neck, so the head can use the full height.
+const HYDRA_FIT = {"L": {"Nature": 0.438, "Fire": 0.5, "Root": 0.547, "Ice": 0.492, "Canopy": 0.555}, "R": {"Nature": 0.484, "Fire": 0.461, "Root": 0.641, "Ice": 0.508, "Canopy": 0.523}, "T": {"Nature": 1.0, "Fire": 1.078, "Root": 1.148, "Ice": 1.062, "Canopy": 1.156}, "neck": {"Nature": 0.095, "Fire": 0.028, "Root": 0.074, "Ice": 0.079, "Canopy": 0.098}, "d": {"NF": 1.004, "NR": 1.059, "NI": 0.997, "NC": 1.059, "FN": 0.981, "FR": 1.09, "FI": 0.95, "FC": 1.09, "RN": 1.082, "RF": 1.137, "RI": 1.137, "RC": 1.208, "IN": 0.942, "IF": 1.02, "IR": 1.067, "IC": 1.043, "CN": 0.965, "CF": 1.036, "CR": 1.106, "CI": 1.004}};
+function hydraRow(b) {
+    const shown = b.enemies.filter((e) => !e.dead || foeHolds(b, e));
+    return shown.length > 0 && shown.every((e) => /^Hydra \w+ Head$/.test(e.name)) ? shown : null;
+}
+function HydraSize({ b }) {
+    const ref = useRef(null);
+    React.useLayoutEffect(() => {
+        const row = ref.current && ref.current.parentElement, scene = row && row.closest(".et-scene");
+        if (!scene)
+            return;
+        const place = () => {
+            const heads = [...row.querySelectorAll(":scope > .et-foe")].filter((f) => f.dataset.hydra && !(f.classList.contains("et-dead") || (f.classList.contains("et-dying") && !f.classList.contains("stay"))));
+            const hero = scene.querySelector(".et-hero .et-eanim-box") || scene.querySelector(".et-hero-imgwrap"), end = scene.querySelector(".et-endturn");
+            if (!heads.length || !hero)
+                return;
+            const S = scene.getBoundingClientRect(), R = row.getBoundingClientRect(), H = hero.getBoundingClientRect(), z = R.width / (row.offsetWidth || 1) || 1;
+            const bar = document.querySelector(".et-battle > .et-topbar"), B = bar && bar.getBoundingClientRect(), F = HYDRA_FIT;
+            const top = Math.max(S.top + 6, B && B.bottom < H.bottom ? B.bottom + 3 : 0), feet = H.bottom; // enemies stand on the hero's feet line
+            const E = end && end.getBoundingClientRect(), left = H.right + H.width * (S.width < 560 ? 0.2 : 0.45);
+            const under = !!E && feet - E.bottom > 40; // upright phones: the button hangs above the heads, so they may also stand under it, up to its lower edge
+            let right = E ? Math.min(S.right - 6, E.left - 4) : S.right - 6;
+            const fit = (ns) => { // the biggest height for this line-up, in screen px
+                const wide0 = F.L[ns[0]] + ns.slice(1).reduce((t, n, i) => t + F.d[ns[i][0] + n[0]], 0) + F.R[ns[ns.length - 1]], hi = Math.max(...ns.map((n) => F.T[n]));
+                const beside = Math.min((right - left) / wide0, (feet - top) / hi), below = under ? Math.min((S.right - 6 - left) / wide0, (feet - E.bottom - 4) / hi) : 0;
+                return { h: Math.max(beside, below), under: below > beside };
+            };
+            const names = heads.map((f) => f.dataset.hydra), key = names.join(" ");
+            const seen = (b.__hyRows = b.__hyRows || []); // the heads never GROW within a battle (a kill used to resize the fighters): the tightest line-up so far decides
+            if (seen.indexOf(key) < 0)
+                seen.push(key);
+            const best = seen.map((k) => fit(k.split(" "))).reduce((a, c) => (c.h < a.h ? c : a)), h = Math.max(30, best.h);
+            if (best.under)
+                right = S.right - 6;
+            row.style.setProperty("--hyh", (h / z).toFixed(1) + "px");
+            // each column is as wide as its head's pose box; the last one ends so that its reach stops at the button, the others stand d apart
+            const half = (n) => (ENEMY_ASPECT["Hydra " + n + " Head"] || 0.8) / 2;
+            heads.forEach((f, i) => {
+                f.style.marginLeft = i ? ((F.d[names[i - 1][0] + names[i][0]] - half(names[i - 1]) - half(names[i])) * h / z).toFixed(1) + "px" : "0px";
+                f.style.marginRight = i === heads.length - 1 ? ((R.right - right + (F.R[names[i]] - half(names[i])) * h) / z).toFixed(1) + "px" : "0px";
+            });
+        };
+        place();
+        let t = null; // a moment later, not inside the observer: resizing there raises "ResizeObserver loop" (the game's red error bar)
+        const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => { clearTimeout(t); t = setTimeout(place, 30); }) : null;
+        if (ro)
+            ro.observe(scene);
+        return () => { clearTimeout(t); if (ro) ro.disconnect(); };
+    });
+    return React.createElement("span", { ref, style: { display: "none" } });
+}
 function BattleBg({ src, biome, b }) {
     const ref = useRef(null);
     React.useLayoutEffect(() => {
@@ -35651,7 +35714,7 @@ function EldertoneInner() {
                     React.createElement(BattleText, { b }),
                     React.createElement(SpellWind, { b, key: "sw" + ((b.spellFx && b.spellFx.seq) || 0) }),
                     React.createElement(AttackFxLayer, { b }),
-                    React.createElement("div", { className: "et-foes", style: { "--fs": (b.__fsMax = Math.max(b.__fsMax || 0, b.enemies.filter((e) => !e.dead || foeHolds(b, e) || (CHIMERA_PART[e.name] && b.enemies.some((x) => !x.dead && CHIMERA_PART[x.name]))).reduce((t, e) => { const bgF = blimpGroup(b); if (bgF && (e === bgF.bl || bgF.elves.includes(e))) return t + (e === bgF.bl ? 330 : 0); const vmF = vineGroup(b); if (vmF && e !== vmF && e.armSlot && e.summonerId === vmF.id) return t; const z = foeSize(e); return t + Math.max(FOE_MIN_W, z.h ? z.h * z.a : FOE_MIN_W) + FOE_GAP + (e === vmF ? z.h * 1.12 : 0); }, 0) + ((() => { const zF = zombieGroup(b); return zF ? (3 - b.enemies.filter((x) => !x.dead && x.zSlot && x.zOf === zF.id).length) * (FOE_MIN_W + FOE_GAP) : 0; })()) || 1)) } }, (() => { const vmG = vineGroup(b); const zG = zombieGroup(b); const renderFoe = (en, ei, armMode, asFill) => {
+                    React.createElement("div", { className: "et-foes" + (hydraRow(b) ? " hydra" : ""), style: { "--fs": (b.__fsMax = Math.max(b.__fsMax || 0, b.enemies.filter((e) => !e.dead || foeHolds(b, e) || (CHIMERA_PART[e.name] && b.enemies.some((x) => !x.dead && CHIMERA_PART[x.name]))).reduce((t, e) => { const bgF = blimpGroup(b); if (bgF && (e === bgF.bl || bgF.elves.includes(e))) return t + (e === bgF.bl ? 330 : 0); const vmF = vineGroup(b); if (vmF && e !== vmF && e.armSlot && e.summonerId === vmF.id) return t; const z = foeSize(e); return t + Math.max(FOE_MIN_W, z.h ? z.h * z.a : FOE_MIN_W) + FOE_GAP + (e === vmF ? z.h * 1.12 : 0); }, 0) + ((() => { const zF = zombieGroup(b); return zF ? (3 - b.enemies.filter((x) => !x.dead && x.zSlot && x.zOf === zF.id).length) * (FOE_MIN_W + FOE_GAP) : 0; })()) || 1)) } }, hydraRow(b) && React.createElement(HydraSize, { b }), (() => { const vmG = vineGroup(b); const zG = zombieGroup(b); const renderFoe = (en, ei, armMode, asFill) => {
                         if (en.spotTaken && !asFill) // a newcomer stands in its place now (takeSpot)
                             return null;
                         if (!en.dead && en.fillOf != null && en.arriveAt > Date.now()) { // ...but the corpse's smoke clears there first
@@ -35719,12 +35782,12 @@ function EldertoneInner() {
                             if (!foeHolds(b, en))
                                 return null;
                             const fzh = foeSize(en);
-                            return React.createElement("div", { key: en.id, className: "et-foe et-zhold" + (fzh.h ? " sized" : ""), style: fzh.h ? { "--ehn": fzh.h, "--ea": fzh.a } : undefined });
+                            return React.createElement("div", { key: en.id, "data-hydra": (/^Hydra (\w+) Head$/.exec(en.name) || [])[1], className: "et-foe et-zhold" + (fzh.h ? " sized" : ""), style: fzh.h ? { "--ehn": fzh.h, "--ea": fzh.a } : undefined });
                         }
                         const fz = foeSize(en);
                         const vineWrap = (el) => (!armMode && vmG && en === vmG) ? React.createElement("div", { key: "vg" + en.id, className: "et-vinegrp", style: { "--ehn": fz.h } }, el,
                             alive(b).filter((a) => a.armSlot && a.summonerId === en.id).map((a) => renderFoe(a, b.enemies.indexOf(a), true))) : el;
-                        const el = (React.createElement("div", { key: en.id, "data-eid": en.id, className: "et-foe" + (en.arriveAt && Date.now() - en.arriveAt < 1500 ? " et-arrive" : "") + (armMode ? " et-vinearm" : fz.h ? " sized" : "") + (CHIMERA_PART[en.name] ? " chim" : "") + (tgt && tgt.id === en.id ? " tgt" : "") + (dying && en.puff ? " et-dying" + (en.zOf != null || en.special === "zombie_parts" || asFill || foeHolds(b, en) ? " stay" : "") : "") + tutGlow(g, "foe"), style: Object.assign(armMode ? { left: "calc(var(--h) * " + (1.32 + VINE_HAND[en.armSlot]).toFixed(2) + " - 26px)" } : fz.h ? { "--ehn": fz.h, "--ea": fz.a } : {}, dying && en.puff ? { "--kd": (en.puffD || 0) + "ms", "--ks": ((fz.h || 90) / 90).toFixed(2) } : null), onClick: () => mut((g) => { logDecision(g, "target", { enemy: en.name, via: "click" }); g.battle.target = en.id; dropText(g.battle); logAfter(g); }) },
+                        const el = (React.createElement("div", { key: en.id, "data-eid": en.id, "data-hydra": (/^Hydra (\w+) Head$/.exec(en.name) || [])[1], className: "et-foe" + (en.arriveAt && Date.now() - en.arriveAt < 1500 ? " et-arrive" : "") + (armMode ? " et-vinearm" : fz.h ? " sized" : "") + (CHIMERA_PART[en.name] ? " chim" : "") + (tgt && tgt.id === en.id ? " tgt" : "") + (dying && en.puff ? " et-dying" + (en.zOf != null || en.special === "zombie_parts" || asFill || foeHolds(b, en) ? " stay" : "") : "") + tutGlow(g, "foe"), style: Object.assign(armMode ? { left: "calc(var(--h) * " + (1.32 + VINE_HAND[en.armSlot]).toFixed(2) + " - 26px)" } : fz.h ? { "--ehn": fz.h, "--ea": fz.a } : {}, dying && en.puff ? { "--kd": (en.puffD || 0) + "ms", "--ks": ((fz.h || 90) / 90).toFixed(2) } : null), onClick: () => mut((g) => { logDecision(g, "target", { enemy: en.name, via: "click" }); g.battle.target = en.id; dropText(g.battle); logAfter(g); }) },
                             React.createElement(FxHost, { b, tgt: en.id }),
                             !en.dead && (en.st.stun || 0) > 0 && React.createElement(StunBirds, null),
                             !en.dead && (en.confused || (en.haloUntil || 0) > Date.now()) && React.createElement(SpellHalo, { en }),
