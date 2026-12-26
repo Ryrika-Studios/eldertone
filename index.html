@@ -28289,10 +28289,12 @@ function AttackFxItem({ fx }) {
 // stands on too) land on the picture's arena floor (BG_FLOOR range, as little zoom as possible) while it still covers the
 // whole scene. Re-fits on every render and on resize.
 // THE HYDRA'S SIZE (Dec 26 2026, user: "as big as they can be while still fitting and not overlapping each other"). All heads share one height --hyh, the biggest at
-// which the row fits between the hero and the End Turn button and the tallest rearing head stays under the top edge. HYDRA_FIT (trailer_build/deliver_dec26/
+// which three of them fit between the hero and the End Turn button and the tallest rearing head stays under the top edge. HYDRA_FIT (trailer_build/deliver_dec26/
 // hydra_fit.py, in head heights): L / R = how far a head reaches left at rest / right in any move, T = its highest reach, d = how close two heads can stand (front head's
 // initial first) so that neither one's attacks touch the other. Their intent and letter sit on the neck, so the head can use the full height.
 const HYDRA_FIT = {"L": {"Nature": 0.438, "Fire": 0.5, "Root": 0.547, "Ice": 0.492, "Canopy": 0.555}, "R": {"Nature": 0.484, "Fire": 0.461, "Root": 0.641, "Ice": 0.508, "Canopy": 0.523}, "T": {"Nature": 1.0, "Fire": 1.078, "Root": 1.148, "Ice": 1.062, "Canopy": 1.156}, "neck": {"Nature": 0.095, "Fire": 0.028, "Root": 0.074, "Ice": 0.079, "Canopy": 0.098}, "d": {"NF": 1.004, "NR": 1.059, "NI": 0.997, "NC": 1.059, "FN": 0.981, "FR": 1.09, "FI": 0.95, "FC": 1.09, "RN": 1.082, "RF": 1.137, "RI": 1.137, "RC": 1.208, "IN": 0.942, "IF": 1.02, "IR": 1.067, "IC": 1.043, "CN": 0.965, "CF": 1.036, "CR": 1.106, "CI": 1.004}};
+// every order the last wave can stand in: the Root or Fire survivor with Ice and Canopy
+const HYDRA_LINES = ["Root", "Fire"].flatMap((x) => [[x, "Ice", "Canopy"], [x, "Canopy", "Ice"], ["Ice", x, "Canopy"], ["Canopy", x, "Ice"], ["Ice", "Canopy", x], ["Canopy", "Ice", x]]);
 function hydraRow(b) {
     const shown = b.enemies.filter((e) => !e.dead || foeHolds(b, e));
     return shown.length > 0 && shown.every((e) => /^Hydra \w+ Head$/.test(e.name)) ? shown : null;
@@ -28311,7 +28313,7 @@ function HydraSize({ b }) {
             const S = scene.getBoundingClientRect(), R = row.getBoundingClientRect(), H = hero.getBoundingClientRect(), z = R.width / (row.offsetWidth || 1) || 1;
             const bar = document.querySelector(".et-battle > .et-topbar"), B = bar && bar.getBoundingClientRect(), F = HYDRA_FIT;
             const top = Math.max(S.top + 6, B && B.bottom < H.bottom ? B.bottom + 3 : 0), feet = H.bottom; // enemies stand on the hero's feet line
-            const E = end && end.getBoundingClientRect(), left = H.right + H.width * (S.width < 560 ? 0.2 : 0.45);
+            const E = end && end.getBoundingClientRect(), left = H.right + H.width * (S.width < 560 ? 0.2 : 0.25);
             const under = !!E && feet - E.bottom > 40; // upright phones: the button hangs above the heads, so they may also stand under it, up to its lower edge
             let right = E ? Math.min(S.right - 6, E.left - 4) : S.right - 6;
             const fit = (ns) => { // the biggest height for this line-up, in screen px
@@ -28319,11 +28321,10 @@ function HydraSize({ b }) {
                 const beside = Math.min((right - left) / wide0, (feet - top) / hi), below = under ? Math.min((S.right - 6 - left) / wide0, (feet - E.bottom - 4) / hi) : 0;
                 return { h: Math.max(beside, below), under: below > beside };
             };
-            const names = heads.map((f) => f.dataset.hydra), key = names.join(" ");
-            const seen = (b.__hyRows = b.__hyRows || []); // the heads never GROW within a battle (a kill used to resize the fighters): the tightest line-up so far decides
-            if (seen.indexOf(key) < 0)
-                seen.push(key);
-            const best = seen.map((k) => fit(k.split(" "))).reduce((a, c) => (c.h < a.h ? c : a)), h = Math.max(30, best.h);
+            const names = heads.map((f) => f.dataset.hydra);
+            // ONE size for the whole fight (user, Dec 26: "the same size as each other, should not change size with other heads"): the tightest line-up that can
+            // ever stand here decides from the first turn on, however many heads are up
+            const best = HYDRA_LINES.map(fit).reduce((a, c) => (c.h < a.h ? c : a)), h = Math.max(30, best.h);
             if (best.under)
                 right = S.right - 6;
             row.style.setProperty("--hyh", (h / z).toFixed(1) + "px");
@@ -28339,7 +28340,8 @@ function HydraSize({ b }) {
         const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => { clearTimeout(t); t = setTimeout(place, 30); }) : null;
         if (ro)
             ro.observe(scene);
-        return () => { clearTimeout(t); if (ro) ro.disconnect(); };
+        const iv = setInterval(place, 400); // the hero is scaled a moment later on small screens, which no observer reports
+        return () => { clearInterval(iv); clearTimeout(t); if (ro) ro.disconnect(); };
     });
     return React.createElement("span", { ref, style: { display: "none" } });
 }
@@ -35714,7 +35716,7 @@ function EldertoneInner() {
                     React.createElement(BattleText, { b }),
                     React.createElement(SpellWind, { b, key: "sw" + ((b.spellFx && b.spellFx.seq) || 0) }),
                     React.createElement(AttackFxLayer, { b }),
-                    React.createElement("div", { className: "et-foes" + (hydraRow(b) ? " hydra" : ""), style: { "--fs": (b.__fsMax = Math.max(b.__fsMax || 0, b.enemies.filter((e) => !e.dead || foeHolds(b, e) || (CHIMERA_PART[e.name] && b.enemies.some((x) => !x.dead && CHIMERA_PART[x.name]))).reduce((t, e) => { const bgF = blimpGroup(b); if (bgF && (e === bgF.bl || bgF.elves.includes(e))) return t + (e === bgF.bl ? 330 : 0); const vmF = vineGroup(b); if (vmF && e !== vmF && e.armSlot && e.summonerId === vmF.id) return t; const z = foeSize(e); return t + Math.max(FOE_MIN_W, z.h ? z.h * z.a : FOE_MIN_W) + FOE_GAP + (e === vmF ? z.h * 1.12 : 0); }, 0) + ((() => { const zF = zombieGroup(b); return zF ? (3 - b.enemies.filter((x) => !x.dead && x.zSlot && x.zOf === zF.id).length) * (FOE_MIN_W + FOE_GAP) : 0; })()) || 1)) } }, hydraRow(b) && React.createElement(HydraSize, { b }), (() => { const vmG = vineGroup(b); const zG = zombieGroup(b); const renderFoe = (en, ei, armMode, asFill) => {
+                    React.createElement("div", { className: "et-foes" + (hydraRow(b) ? " hydra" : ""), style: { "--fs": hydraRow(b) ? 446 /* always as crowded as three heads: the hero keeps one size too */ : (b.__fsMax = Math.max(b.__fsMax || 0, b.enemies.filter((e) => !e.dead || foeHolds(b, e) || (CHIMERA_PART[e.name] && b.enemies.some((x) => !x.dead && CHIMERA_PART[x.name]))).reduce((t, e) => { const bgF = blimpGroup(b); if (bgF && (e === bgF.bl || bgF.elves.includes(e))) return t + (e === bgF.bl ? 330 : 0); const vmF = vineGroup(b); if (vmF && e !== vmF && e.armSlot && e.summonerId === vmF.id) return t; const z = foeSize(e); return t + Math.max(FOE_MIN_W, z.h ? z.h * z.a : FOE_MIN_W) + FOE_GAP + (e === vmF ? z.h * 1.12 : 0); }, 0) + ((() => { const zF = zombieGroup(b); return zF ? (3 - b.enemies.filter((x) => !x.dead && x.zSlot && x.zOf === zF.id).length) * (FOE_MIN_W + FOE_GAP) : 0; })()) || 1)) } }, hydraRow(b) && React.createElement(HydraSize, { b }), (() => { const vmG = vineGroup(b); const zG = zombieGroup(b); const renderFoe = (en, ei, armMode, asFill) => {
                         if (en.spotTaken && !asFill) // a newcomer stands in its place now (takeSpot)
                             return null;
                         if (!en.dead && en.fillOf != null && en.arriveAt > Date.now()) { // ...but the corpse's smoke clears there first
