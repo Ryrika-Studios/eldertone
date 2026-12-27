@@ -20064,7 +20064,7 @@ function holdBar(obj, pre, post, d) {
         return;
     const now = Date.now();
     const q = (obj.barQ || []).filter((x) => x.at > now - 100);
-    d = Math.max(d, q.length ? q[q.length - 1].at - now : 0); // in the order it happened: a quick card never shows before a minion laser still on its way
+    d = Math.max(d, q.length ? q[q.length - 1].at - now : 0); // in the order it happened: a quick card never shows before a minion still on its way
     q.push({ at: now + d, pre: { hp: pre.hp, shield: pre.shield }, post: { hp: post.hp, shield: post.shield } });
     q.sort((x, y) => x.at - y.at);
     obj.barQ = q.slice(-48);
@@ -20441,7 +20441,7 @@ function damageEnemy(b, g, en, raw, opts = {}) {
     if (en.flags.untargetable && !opts.force)
         return 0;
     if (opts.minion)
-        minionBeam(b, en);
+        minionDash(b, en);
     const h = b.hero;
     if (b.noTarget && !opts.flat) {
         log(b, "You cannot target enemies this turn.");
@@ -20519,18 +20519,18 @@ function damageEnemy(b, g, en, raw, opts = {}) {
     const hd = fxPush(b, "slash", en.id, (b.__hitDelay || 0) + (!opts.minion && !opts.volley && !b.__enemyPhase ? (HERO_STRIKE_MS[heroAnimKey(g)] || 0) : 0));
     if (!opts.minion && !opts.volley && !b.__enemyPhase && HERO_BOLT[heroAnimKey(g)] && b.fxQueue && b.fxQueue.length)
         b.fxQueue[b.fxQueue.length - 1].hide = true; // the bolt's impact burst replaces the slash (user, Dec 9 2026); the entry still times the flinch
-    const laser = opts.minion && b.__salvo && b.__salvo.cur ? b.__salvo : null;
-    if (laser && b.fxQueue && b.fxQueue.length)
-        b.fxQueue[b.fxQueue.length - 1].hide = true; // the laser's own burst replaces the slash
+    const dash = opts.minion && b.__salvo && b.__salvo.cur ? b.__salvo : null;
+    if (dash && b.fxQueue && b.fxQueue.length)
+        b.fxQueue[b.fxQueue.length - 1].hide = true; // the dash's own burst replaces the slash
     if (hpDmg > 0)
         pushShake(b, hpDmg, en.hp / (en.maxHp || 1), hd);
     if (raged) // display: "+1 Strength" rises over the enraged Troll King as the blow lands (user, Dec 6 2026)
         fxPush(b, "gain", en.id, hd, 1, "strength");
     holdBar(en, { hp: en.hp + hpDmg, shield: en.shield + abs }, en, hd); // its bar drops as the slash lands
     en.animHit = (en.animHit || 0) + 1; // display-only: EnemyAnim plays the hurt frames
-    if (!laser || en.__salvoId !== laser.id)
-        en.animHitDelay = hd; // a salvo: it flinches at the first laser
-    en.__salvoId = laser ? laser.id : 0;
+    if (!dash || en.__salvoId !== dash.id)
+        en.animHitDelay = hd; // a salvo: it flinches at the first bump
+    en.__salvoId = dash ? dash.id : 0;
     en.animHitSlow = opts.volley ? SHURIKEN_SLOW : 1;
     if (opts.volley && b.fxQueue && b.fxQueue.length)
         b.fxQueue[b.fxQueue.length - 1].slow = SLASH_SLOW_MS; // the ninja attack is in slow motion
@@ -20808,7 +20808,6 @@ function applyStatusEnemy(b, g, en, st, n, noMirror) {
         return;
     if (st === "poison" && g.perm.poisonBonus)
         n += Math.round(g.perm.poisonBonus * ar);
-    minionBeam(b, en); // (only while a minion is firing)
     en.st[st] = (en.st[st] || 0) + n;
     const fly = noMirror ? null : minionGift(b, st, n, en.id);
     if (fly != null)
@@ -22593,7 +22592,7 @@ function darknessAct(b, g) {
     if (!darkLv(b) || b.over || !alive(b).length)
         return;
     const D = b.dark, pd = b.__hitDelay || 0, pr = b.__applyRatio, pm = b.__minionAct, sv = b.__salvo;
-    b.__salvo = null; // the Shadow strikes by itself, it has no laser
+    b.__salvo = null; // the Shadow strikes by itself, it does not dash
     if (!D.move) // a fight saved before the Shadow existed
         shadowRoll(b, g);
     const M = D.move;
@@ -23186,7 +23185,7 @@ function heroTurnStart(b, g) {
             }
         }));
     const hd0 = b.__hitDelay || 0;
-    b.__hitDelay = hd0 + minionsShown; // display: it is the next in line after the minions' lasers
+    b.__hitDelay = hd0 + minionsShown; // display: it is the next in line after the minions
     darknessAct(b, g); // the Shadow acts like a minion: every turn, and it never charges Fury
     b.__hitDelay = hd0;
     b.__minionAct = false;
@@ -25789,10 +25788,7 @@ html body .et-encmeet .et-esprite.et-eanim{font-size:140px}
 @keyframes stunBirds{from{background-position:0% 0}to{background-position:100% 0}}
 .et-atkfx-sheet,.et-atkfx-missile,.et-atkfx-burst{position:absolute;pointer-events:none;background-repeat:no-repeat}
 .et-atkfx-missile{filter:drop-shadow(0 0 6px rgba(120,220,255,.8))}
-.et-laser-muzzle,.et-laser-burst{position:absolute;pointer-events:none;border-radius:50%;z-index:4;background:radial-gradient(circle,#fff 0,#fff 18%,var(--lc) 42%,transparent 70%)}
-.et-laser-muzzle{animation:laserMuzzle .48s ease-out both}
-.et-laser-burst{animation:atkBurst .36s ease-out both}
-@keyframes laserMuzzle{0%{transform:scale(.3);opacity:0}15%{transform:scale(1.1);opacity:1}70%{transform:scale(.9);opacity:.9}100%{transform:scale(.3);opacity:0}}
+.et-dash-burst{position:absolute;pointer-events:none;border-radius:50%;z-index:4;background:radial-gradient(circle,#fff 0,#fff 18%,var(--lc) 42%,transparent 70%);animation:atkBurst .36s ease-out both}
 .et-atkfx-burst{border-radius:50%;background:radial-gradient(circle,rgba(235,252,255,.95) 0,rgba(130,220,255,.75) 35%,rgba(60,170,255,0) 70%);animation:atkBurst .45s ease-out forwards}
 @keyframes atkBurst{0%{transform:scale(.25);opacity:1}100%{transform:scale(1.5);opacity:0}}
 .et-fx{position:absolute;inset:0;pointer-events:none;z-index:8;display:flex;align-items:center;justify-content:center;opacity:0}
@@ -26760,14 +26756,12 @@ function minionPulse(m) {
     m.actSeq = (m.actSeq || 0) + 1;
     m.actAt = 0; // display: when its glow shows (salvoShot moves it to its own shot)
 }
-// MINION LASERS (Dec 26 2026, user: the Canopy Hydra head's laser in pink for the Skeletons, in each minion's own colour for the rest; "all minions
-// fire in quick succession at the start of turns, so that attacks overlap"). Display only: the rules still resolve one minion after another at once.
-// A salvo gives every shot its own moment, SALVO_GAP apart (less with many minions), while each beam burns LASER_MS, so several are in the air together.
-// damageEnemy / applyStatusEnemy ask minionBeam for a beam at whatever the shot touches; its hit, bar, flinch and death land LASER_HIT after the beam leaves.
-// Art: trailer_build/deliver_dec26c/build_lasers.py (name -> [sheet row, colour]).
-const MINION_LASER = {"Skeleton": [0, "#ff2fd0"], "Ape": [1, "#a9683f"], "Apprentice": [2, "#2f62e0"], "Badger": [3, "#8d949e"], "Bat (vampire)": [4, "#d9532c"], "Bear": [5, "#c98132"], "Cat": [6, "#8c8fd0"], "Changeling": [7, "#9b45d6"], "Dino": [8, "#b98a4a"], "Donkey": [9, "#c77f7a"], "Dragon": [10, "#a8502f"], "Eagle": [11, "#c4600c"], "Elephant": [12, "#e3cd92"], "Ent": [13, "#b5673a"], "Firefox": [14, "#ff9d1c"], "Fly trap": [15, "#1f9a48"], "Gas Pixie": [16, "#77e877"], "Ghost": [17, "#b9c9dc"], "Fairy Friend": [18, "#2aaeff"], "Armadillo": [19, "#4f9c9a"], "Canary": [20, "#ffce3a"], "Decoy": [21, "#a9d4ee"]};
-const LASER_SHEET = { src: "sprites/fx-minion-lasers.webp?v=1", cw: 407, ch: 94, cols: 5, rows: Object.keys(MINION_LASER).length, a: [38.4, 46.8], b: [367.8, 46.8], h: 34 }; // a = the art's burst (on the enemy), b = its tail (on the minion), h = px tall
-const SALVO_LEAD = 120, SALVO_GAP = 120, SALVO_MAX = 1400, LASER_HIT = 110, LASER_MS = 480;
+// MINION DASHES (Dec 26 2026, user: "all minions fire in quick succession at the start of turns, so that attacks overlap", then "use the dash" instead of
+// lasers). Display only: the rules still resolve one minion after another at once. A salvo gives every minion its own moment, SALVO_GAP apart (less with many),
+// while a dash takes DASH_MS, so several are out together. damageEnemy asks minionDash for one at every enemy the attack hits; the hit, bar, flinch and death
+// land DASH_HIT after it sets off. A minion that only gives or curses stays on the ring: its icon flies (minionGift).
+const MINION_COLOUR = {"Skeleton": "#ff2fd0", "Ape": "#a9683f", "Apprentice": "#2f62e0", "Badger": "#8d949e", "Bat (vampire)": "#d9532c", "Bear": "#c98132", "Cat": "#8c8fd0", "Changeling": "#9b45d6", "Dino": "#b98a4a", "Donkey": "#c77f7a", "Dragon": "#a8502f", "Eagle": "#c4600c", "Elephant": "#e3cd92", "Ent": "#b5673a", "Firefox": "#ff9d1c", "Fly trap": "#1f9a48", "Gas Pixie": "#77e877", "Ghost": "#b9c9dc", "Fairy Friend": "#2aaeff", "Armadillo": "#4f9c9a", "Canary": "#ffce3a", "Decoy": "#a9d4ee"}; // its glow, trail and burst
+const SALVO_LEAD = 120, SALVO_GAP = 120, SALVO_MAX = 1400, DASH_HIT = 210, DASH_MS = 560, DASH_SIZE = 46;
 function salvo(b, count, fn) {
     const was = b.__salvo, pd = b.__hitDelay || 0;
     const S = b.__salvo = { id: b.salvoSeq = (b.salvoSeq || 0) + 1, base: pd, n: 0, gap: Math.min(SALVO_GAP, Math.round(SALVO_MAX / Math.max(1, count))), cur: null, m: null };
@@ -26794,14 +26788,14 @@ function salvoShot(b, m, attack) {
     }
     if (attack)
         S.cur.hit = true;
-    b.__hitDelay = S.cur.at + LASER_HIT;
+    b.__hitDelay = S.cur.at + (attack ? DASH_HIT : 0);
 }
-function minionBeam(b, en) {
+function minionDash(b, en) {
     const S = b.__salvo, c = S && S.cur;
     if (!c || c.to[en.id] || BOT.__simming)
         return;
     c.to[en.id] = 1;
-    b.atkFx = (b.atkFx || []).concat([{ id: b.fxSeq = (b.fxSeq || 0) + 1, laser: S.m.name, i: b.minions.filter((x) => x.name === S.m.name).indexOf(S.m), en: en.id, ts: Date.now(), d: c.at }]).slice(-48);
+    b.atkFx = (b.atkFx || []).concat([{ id: b.fxSeq = (b.fxSeq || 0) + 1, dash: S.m.name, i: b.minions.filter((x) => x.name === S.m.name).indexOf(S.m), of: b.minions.filter((x) => x.name === S.m.name).length, en: en.id, ts: Date.now(), d: c.at }]).slice(-48);
 }
 // MINION GIFTS (Dec 26 2026, user: "when a minion gives shield, have a shield come from the minion to the hero's shield bar with +x next to it. Do the same
 // for buffs and for debuffs on enemies"). Display only. minionGift queues the flying icon and returns when it lands (ms from now), or null when no minion is
@@ -26816,7 +26810,7 @@ function minionGift(b, k, n, to, m, wait) {
     if (!giver || !(n > 0) || BOT.__simming)
         return null;
     const S = b.__salvo, now = Date.now();
-    const d = m ? (b.__hitDelay || 0) + (wait || 0) : S.cur.at + (S.cur.hit ? LASER_HIT : 0), land = d + GIFT_FLY; // with an attack: as its laser hits
+    const d = m ? (b.__hitDelay || 0) + (wait || 0) : S.cur.at, land = d + GIFT_FLY; // with an attack: it leaves as the minion does and arrives after the hit
     const atBar = (x) => x === "shield" || x === "heal"; // these land on the health bar, the rest in the status row
     const near = (b.atkFx || []).filter((f) => f.gift && f.to === to && atBar(f.gift) === atBar(k) && Math.abs(f.ts + f.d - now - d) < GIFT_STAY).map((f) => f.slot);
     let slot = 0; // several landing together are stacked
@@ -28236,51 +28230,82 @@ function ShurikenStorm({ at }) {
     return React.createElement("div", { ref, className: "et-stars", "aria-hidden": "true" });
 }
 function AttackFxLayer({ b }) {
-    useEffect(() => { new Image().src = LASER_SHEET.src; }, []); // ready before the first shot
-    return React.createElement("div", { className: "et-atkfx" }, (b.atkFx || []).map((fx) => React.createElement(fx.hero ? HeroBoltItem : fx.laser ? MinionLaserItem : fx.gift ? MinionGiftItem : AttackFxItem, { key: fx.id, fx })));
+    return React.createElement("div", { className: "et-atkfx" }, (b.atkFx || []).map((fx) => React.createElement(fx.hero ? HeroBoltItem : fx.dash ? MinionDashItem : fx.gift ? MinionGiftItem : AttackFxItem, { key: fx.id, fx })));
 }
-// one minion's laser (see MINION LASERS): shoots out of its icon on the aura ring to the enemy's body, burns, thins out. Both ends are
-// measured again on every step, because the ring keeps turning and an enemy may flinch.
-function MinionLaserItem({ fx }) {
+// one minion's dash (see MINION DASHES): its icon leaves the ring, pulls back, shoots to the enemy with a fading trail, bumps it and springs back to its spot,
+// which has turned a little further by then. The real icon is hidden meanwhile (not when others of its kind share it).
+const dashAway = new WeakMap(); // icon -> how many dashes it is out on
+function MinionDashItem({ fx }) {
     const ref = useRef(null);
     useEffect(() => {
-        const layer = ref.current && ref.current.parentElement, age = Date.now() - (fx.ts || 0) - (fx.d || 0), S = LASER_SHEET, L0 = MINION_LASER[fx.laser] || MINION_LASER.Ghost;
-        if (!layer || age > LASER_MS)
+        const layer = ref.current && ref.current.parentElement, age = Date.now() - (fx.ts || 0) - (fx.d || 0), col = MINION_COLOUR[fx.dash] || "#b9c9dc";
+        if (!layer || age > DASH_MS)
             return;
         const timers = [], els = [];
-        const make = (cls) => { const e = document.createElement("div"); e.className = cls; layer.appendChild(e); els.push(e); return e; };
+        let home = null;
+        const back = () => {
+            if (!home)
+                return;
+            const n = (dashAway.get(home) || 1) - 1;
+            dashAway.set(home, n);
+            if (n <= 0)
+                home.style.visibility = "";
+            home = null;
+        };
         timers.push(setTimeout(() => {
             const scene = layer.parentElement, foe = scene.querySelector('[data-eid="' + fx.en + '"]');
-            if (!foe)
+            const from = minionSpot(scene, fx.dash, fx.i);
+            if (!foe || !from)
                 return;
-            const from = minionSpot(scene, fx.laser, fx.i);
-            const ends = () => {
-                const tb = foe.querySelector(".et-eanim-box") || foe.querySelector(".et-eimg") || foe.querySelector(".et-esprite") || foe;
-                const L = layer.getBoundingClientRect(), z = L.width / (layer.offsetWidth || 1) || 1, p = from.getBoundingClientRect(), q = tb.getBoundingClientRect();
-                return [(p.left + p.width / 2 - L.left) / z, (p.top + p.height / 2 - L.top) / z, (q.left + q.width * 0.42 - L.left) / z, (q.top + q.height * 0.45 - L.top) / z];
-            };
-            const u = S.h / S.ch, beam = make("et-atkfx-sheet"), glow = (cls, r) => { const e = make("et-laser-" + cls); e.style.setProperty("--lc", L0[1]); e.style.width = e.style.height = 2 * r + "px"; e.r = r; return e; };
-            Object.assign(beam.style, { width: S.cw * u + "px", height: S.ch * u + "px", left: "0px", top: "0px", zIndex: 3, backgroundImage: "url(" + S.src + ")", backgroundSize: S.cols * 100 + "% " + S.rows * 100 + "%",
-                transformOrigin: S.b[0] * u + "px " + S.b[1] * u + "px", filter: "drop-shadow(0 0 4px " + L0[1] + ")" });
-            const muzzle = glow("muzzle", 15), t0 = Date.now();
-            let burst = null;
-            const step = () => {
-                const t = Date.now() - t0;
-                if (t >= LASER_MS) { els.forEach((e) => e.remove()); return; }
-                const [x0, y0, x1, y1] = ends(), grow = Math.min(1, 0.12 + t / LASER_HIT), out = Math.max(0, (t - LASER_MS + 140) / 140);
-                const len = Math.hypot(x1 - x0, y1 - y0) / ((S.b[0] - S.a[0]) * u), aim = Math.atan2(y0 - y1, x0 - x1) * 180 / Math.PI;
-                beam.style.backgroundPosition = (Math.floor(t / 66) + fx.id) % S.cols / (S.cols - 1) * 100 + "% " + L0[0] / (S.rows - 1) * 100 + "%";
-                beam.style.transform = "translate(" + (x0 - S.b[0] * u).toFixed(1) + "px," + (y0 - S.b[1] * u).toFixed(1) + "px) rotate(" + aim.toFixed(2) + "deg) scale(" + (len * grow).toFixed(3) + "," + (1 - 0.85 * out).toFixed(3) + ")";
-                beam.style.opacity = (1 - 0.5 * out).toFixed(2);
-                muzzle.style.left = x0 - muzzle.r + "px"; muzzle.style.top = y0 - muzzle.r + "px";
-                if (!burst && t >= LASER_HIT)
-                    burst = glow("burst", 30);
-                if (burst) { burst.style.left = x1 - burst.r + "px"; burst.style.top = y1 - burst.r + "px"; }
-                timers.push(setTimeout(step, 33));
-            };
-            step();
+            const body = foe.querySelector(".et-eanim-box") || foe.querySelector(".et-eimg") || foe.querySelector(".et-esprite") || foe;
+            const L = layer.getBoundingClientRect(), z = L.width / (layer.offsetWidth || 1) || 1, W = DASH_SIZE;
+            const at = (r, fx1, fy1) => [(r.left + r.width * fx1 - L.left) / z, (r.top + r.height * fy1 - L.top) / z];
+            const [x0, y0] = at(from.getBoundingClientRect(), 0.5, 0.5), [x1, y1] = at(body.getBoundingClientRect(), 0.3, 0.45);
+            const hub = from.closest(".et-ringspin"), turn = 2 * Math.PI * DASH_MS / 14000; // heroRingSpin: 14 s a turn
+            let [x2, y2] = [x0, y0];
+            if (hub) {
+                const [cx, cy] = at(hub.getBoundingClientRect(), 0, 0), dx = x0 - cx, dy = y0 - cy;
+                x2 = cx + dx * Math.cos(turn) - dy * Math.sin(turn);
+                y2 = cy + dx * Math.sin(turn) + dy * Math.cos(turn);
+            }
+            const pic = from.querySelector(".et-mw-glow"), skull = from.classList.contains("fp-sprite"), emoji = from.querySelector(".et-mw-emoji");
+            if (skull || !(fx.of > 1)) {
+                home = from;
+                dashAway.set(home, (dashAway.get(home) || 0) + 1);
+                home.style.visibility = "hidden";
+            }
+            const ang = Math.atan2(y1 - y0, x1 - x0), ux = Math.cos(ang), uy = Math.sin(ang), h = DASH_HIT / DASH_MS;
+            const p = (x, y, s, deg) => "translate(" + (x - W / 2).toFixed(1) + "px," + (y - W / 2).toFixed(1) + "px) rotate(" + deg.toFixed(1) + "deg) scale(" + s + ")";
+            const path = [{ offset: 0, transform: p(x0, y0, 0.75, 0), easing: "ease-out" }, { offset: h * 0.4, transform: p(x0 - ux * 14, y0 - uy * 14, 0.95, -8), easing: "cubic-bezier(.6,0,.9,.5)" },
+                { offset: h, transform: p(x1, y1, 1.25, ang * 90 / Math.PI), easing: "ease-out" }, { offset: h + 0.1, transform: p(x1 - ux * 26, y1 - uy * 26 - 10, 1.1, -14), easing: "ease-in-out" }, { offset: 1, transform: p(x2, y2, 0.75, 0) }];
+            [1, 0.4, 0.25, 0.13].forEach((o, g) => { // itself + its trail
+                const w = document.createElement("div");
+                w.className = "et-atkfx-sheet";
+                Object.assign(w.style, { width: W + "px", height: W + "px", left: "0px", top: "0px", opacity: o, zIndex: 6 - g, filter: "drop-shadow(0 0 5px " + col + ")" });
+                if (emoji && !pic)
+                    w.appendChild(emoji.cloneNode(true));
+                else {
+                    const im = document.createElement("img");
+                    im.src = pic ? pic.src : MINION_ICON.Skeleton + ".webp?v=1";
+                    im.style.cssText = "width:100%;height:100%;object-fit:contain" + (MINION_FLIP[fx.dash] ? ";transform:scaleX(-1)" : "");
+                    w.appendChild(im);
+                }
+                layer.appendChild(w);
+                els.push(w);
+                w.animate(path, { duration: DASH_MS, delay: g * 26, fill: "both" });
+            });
+            timers.push(setTimeout(() => {
+                const e = document.createElement("div"), r = 34;
+                e.className = "et-dash-burst";
+                e.style.setProperty("--lc", col);
+                Object.assign(e.style, { width: 2 * r + "px", height: 2 * r + "px", left: x1 + 12 - r + "px", top: y1 - r + "px" });
+                layer.appendChild(e);
+                els.push(e);
+            }, DASH_HIT));
+            timers.push(setTimeout(() => { els[0].remove(); back(); }, DASH_MS));
+            timers.push(setTimeout(() => els.forEach((e) => e.remove()), DASH_MS + 90));
         }, Math.max(0, -age)));
-        return () => { timers.forEach(clearTimeout); els.forEach((e) => e.remove()); };
+        return () => { timers.forEach(clearTimeout); els.forEach((e) => e.remove()); back(); };
     }, []);
     return React.createElement("span", { ref, style: { display: "none" } });
 }
