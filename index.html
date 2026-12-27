@@ -27037,7 +27037,10 @@ function EnemyAnim({ name, atk, hit, cls, data, fitH, still, idle, ev, atkK, hit
 // the arm itself is drawn here. When the arms change in the authored order (A, then B, then C; lose C, then B, then
 // A) the hand-animated grow / wither / attack frames play; any other order uses the layers (the arm that was really
 // killed fades away, a swinging arm punches). Driven by the en.vmEv queue (vmPush) + en.animAtk / animHit.
-const VINE_ANIM = {"cw":623,"ch":541,"base":{"src":"sprites/vineman-base.webp?v=1","cols":25,"rows":4,"a":{"idle":[0,80,33],"hurt":[80,20,33]}},"A":{"src":"sprites/vineman-armA.webp?v=1","cols":25,"rows":4,"a":{"idle":[0,80,33],"hurt":[80,20,33]}},"B":{"src":"sprites/vineman-armB.webp?v=1","cols":25,"rows":4,"a":{"idle":[0,80,33],"hurt":[80,20,33]}},"C":{"src":"sprites/vineman-armC.webp?v=1","cols":25,"rows":4,"a":{"idle":[0,80,33],"hurt":[80,20,33]}},"attacks":{"src":"sprites/vineman-attacks.webp?v=1","cols":25,"rows":9,"a":{"atk0":[0,30,33],"atkA1":[30,30,33],"atkA2":[60,30,33],"atkAB1":[90,30,33],"atkAB2":[120,30,33],"atkABC1":[150,30,33],"atkABC2":[180,30,33]}},"moves":{"src":"sprites/vineman-moves.webp?v=1","cols":25,"rows":9,"a":{"growA":[0,33,33],"growB":[33,33,33],"growC":[66,33,33],"witherA":[99,40,33],"witherB":[139,40,33],"witherC":[179,40,33]}},"body":[360,282,150,150],"C2":{"src":"sprites/vineman-armC2.webp?v=1","cols":25,"rows":4,"a":{"idle":[0,80,33],"hurt":[80,20,33]}}};
+// Every sheet is trimmed to its art: box = [x, y, w, h] of its cell inside the 623x541 picture; full = one file per full-body animation (Dec 27 2026: the
+// untrimmed sheets unpacked to 1.3 GB in one fight, which crashed phone browsers; trailer_build/deliver_dec27)
+const VINE_ANIM = {"cw": 623, "ch": 541, "body": [360, 282, 150, 150], "idle": [0, 80], "hurt": [80, 20], "full": {"atk0": {"src": "sprites/vineman-atk0.webp?v=2", "cols": 10, "rows": 3, "n": 30, "box": [179, 148, 393, 390]}, "atkA1": {"src": "sprites/vineman-atkA1.webp?v=2", "cols": 10, "rows": 3, "n": 30, "box": [170, 170, 385, 270]}, "atkA2": {"src": "sprites/vineman-atkA2.webp?v=2", "cols": 9, "rows": 4, "n": 30, "box": [151, 147, 430, 293]}, "atkAB1": {"src": "sprites/vineman-atkAB1.webp?v=2", "cols": 9, "rows": 4, "n": 30, "box": [183, 150, 419, 306]}, "atkAB2": {"src": "sprites/vineman-atkAB2.webp?v=2", "cols": 10, "rows": 3, "n": 30, "box": [229, 142, 368, 305]}, "atkABC1": {"src": "sprites/vineman-atkABC1.webp?v=2", "cols": 6, "rows": 5, "n": 30, "box": [3, 3, 587, 437]}, "atkABC2": {"src": "sprites/vineman-atkABC2.webp?v=2", "cols": 9, "rows": 4, "n": 30, "box": [193, 113, 413, 338]}, "growA": {"src": "sprites/vineman-growA.webp?v=2", "cols": 12, "rows": 3, "n": 33, "box": [229, 208, 321, 226]}, "growB": {"src": "sprites/vineman-growB.webp?v=2", "cols": 11, "rows": 3, "n": 33, "box": [227, 208, 335, 226]}, "growC": {"src": "sprites/vineman-growC.webp?v=2", "cols": 12, "rows": 3, "n": 33, "box": [227, 208, 330, 226]}, "witherA": {"src": "sprites/vineman-witherA.webp?v=2", "cols": 14, "rows": 3, "n": 40, "box": [234, 281, 278, 154]}, "witherB": {"src": "sprites/vineman-witherB.webp?v=2", "cols": 12, "rows": 4, "n": 40, "box": [231, 252, 323, 183]}, "witherC": {"src": "sprites/vineman-witherC.webp?v=2", "cols": 12, "rows": 4, "n": 40, "box": [231, 247, 323, 188]}}, "base": {"src": "sprites/vineman-base.webp?v=2", "cols": 22, "rows": 5, "n": 100, "box": [358, 279, 181, 157]}, "A": {"src": "sprites/vineman-armA.webp?v=2", "cols": 22, "rows": 5, "n": 100, "box": [234, 297, 181, 189]}, "B": {"src": "sprites/vineman-armB.webp?v=2", "cols": 21, "rows": 5, "n": 100, "box": [431, 252, 189, 109]}, "C": {"src": "sprites/vineman-armC.webp?v=2", "cols": 15, "rows": 7, "n": 100, "box": [289, 199, 255, 144]}, "C2": {"src": "sprites/vineman-armC2.webp?v=2", "cols": 15, "rows": 7, "n": 100, "box": [289, 199, 255, 144]}};
+ENEMY_ANIM.Vineman = { src: VINE_ANIM.base.src, cw: 181, ch: 157, cols: 22, rows: 5, body: [2, 3, 150, 150], a: { idle: [0, 80, 33], hurt: [80, 20, 33] } }; // the pre-battle picture
 // BLIMP + ELVES AIRSHIP (Nov 25 2026, user: "add to github" = the Unity airship in the web game). The Blimp and its two
 // Elves stay three enemies (own health, own turns, own targeting), drawn as ONE airship: the blimp (BLIMP_ANIM.back),
 // the elves standing in the gondola, then the hull rail + ropes (front) over them. Elves face left at opposite ends,
@@ -27318,14 +27321,14 @@ function VineAnim({ en, b, cls }) {
         const key = () => ["A", "B", "C"].filter((L) => s.S.has(L)).join("");
         const draw = () => {
             if (s.full) {
-                const sh = V[s.full.sheet];
+                const sh = V.full[s.full.key];
                 R.full.style.display = "block";
-                at(R.full, sh, sh.a[s.full.key][0] + s.full.f);
+                at(R.full, sh, s.full.f);
                 ["base", "A", "B", "C"].forEach((L) => { if (R[L]) R[L].style.visibility = "hidden"; });
                 return;
             }
             R.full.style.display = "none";
-            const i = V.base.a[s.lanim][0] + s.f;
+            const i = V[s.lanim][0] + s.f;
             R.base.style.visibility = "visible";
             at(R.base, V.base, i);
             // arm C is drawn over A; where A covered C's shoulder the C layer has a hole, so without A
@@ -27349,11 +27352,11 @@ function VineAnim({ en, b, cls }) {
             Object.assign(el.style, to);
             later(ms + 40, () => { el.style.transition = ""; done && done(); });
         };
-        const full = (sheet, kk, after) => {
+        const full = (kk, after) => {
+            const sh = V.full[kk], [x, y, w, h] = sh.box;
             s.busy = true;
-            s.full = { sheet, key: kk, f: 0, after };
-            R.full.style.backgroundImage = "url(" + V[sheet].src + ")";
-            R.full.style.backgroundSize = (V[sheet].cols * 100) + "% " + (V[sheet].rows * 100) + "%";
+            s.full = { key: kk, f: 0, after };
+            Object.assign(R.full.style, { left: em(x - bx), top: em(y - by), width: em(w), height: em(h), backgroundImage: "url(" + sh.src + ")", backgroundSize: (sh.cols * 100) + "% " + (sh.rows * 100) + "%" });
         };
         const run = (e) => {
             const K = key(), X = e.slot;
@@ -27364,7 +27367,7 @@ function VineAnim({ en, b, cls }) {
                 if (s.S.has(X))
                     return;
                 if ({ A: "", B: "A", C: "AB" }[X] === K)
-                    full("moves", "grow" + X, () => s.S.add(X));
+                    full("grow" + X, () => s.S.add(X));
                 else {
                     s.S.add(X), s.busy = true;
                     tween(R[X], { opacity: 0, transform: "scale(.3)" }, { opacity: 1, transform: "none" }, 600, () => { s.busy = false; });
@@ -27374,7 +27377,7 @@ function VineAnim({ en, b, cls }) {
                 if (!s.S.has(X))
                     return;
                 if ({ A: "A", B: "AB", C: "ABC" }[X] === K)
-                    full("moves", "wither" + X, () => s.S.delete(X));
+                    full("wither" + X, () => s.S.delete(X));
                 else {
                     s.S.delete(X), s.fading = X, s.busy = true;
                     tween(R[X], { opacity: 1, transform: "none" }, { opacity: 0, transform: "scale(.3) rotate(25deg)" }, 650, () => {
@@ -27386,7 +27389,7 @@ function VineAnim({ en, b, cls }) {
             else if (e.k === "atk") {
                 const nat = X === "A" && K === "A" ? ["atkA1", "atkA2"] : X === "B" && K === "AB" ? ["atkAB1", "atkAB2"] : X === "C" && K === "ABC" ? ["atkABC1"] : null;
                 if (nat)
-                    full("attacks", nat[Math.floor(Math.random() * nat.length)]);
+                    full(nat[Math.floor(Math.random() * nat.length)]);
                 else if (s.S.has(X)) {
                     s.busy = true;
                     tween(R[X], {}, { transform: "translateX(-.12em) rotate(-6deg) scale(1.06)" }, 150, () =>
@@ -27395,7 +27398,7 @@ function VineAnim({ en, b, cls }) {
             }
             else if (e.k === "hook") {
                 if (K === "")
-                    full("attacks", "atk0");
+                    full("atk0");
                 else {
                     s.busy = true;
                     tween(R.box, {}, { transform: "translateX(-.08em)" }, 150, () =>
@@ -27421,7 +27424,7 @@ function VineAnim({ en, b, cls }) {
                 return;
             if (s.full) {
                 s.full.f += 1;
-                if (s.full.f >= V[s.full.sheet].a[s.full.key][1]) {
+                if (s.full.f >= V.full[s.full.key].n) {
                     const aft = s.full.after;
                     s.full = null, s.lanim = "idle", s.f = 0, s.busy = false;
                     aft && aft();
@@ -27429,7 +27432,7 @@ function VineAnim({ en, b, cls }) {
             }
             else {
                 s.f += 1;
-                if (s.f >= V.base.a[s.lanim][1]) {
+                if (s.f >= V[s.lanim][1]) {
                     if (s.lanim === "hurt")
                         s.busy = false;
                     s.f = 0, s.lanim = "idle";
@@ -27440,15 +27443,15 @@ function VineAnim({ en, b, cls }) {
             timer = setTimeout(tick, 33);
         };
         s.kick = () => { pump(); draw(); };
-        [V.C2, V.attacks, V.moves].forEach((x) => { new Image().src = x.src; }); // no blank frame on the first swap
+        [V.C2, ...Object.values(V.full)].forEach((x) => { new Image().src = x.src; }); // no blank frame on the first swap
         draw();
         timer = setTimeout(tick, 33);
         return () => { gone = true; clearTimeout(timer); s.kick = null; };
     }, [en.id]);
-    const lay = (L, src, sheet) => React.createElement("span", { key: L, ref: (el) => { refs.current[L] = el; }, className: "et-eanim-sheet", style: { left: em(-bx), top: em(-by), width: em(V.cw), height: em(V.ch), transformOrigin: em(bx + bw * 0.45) + " " + em(by + bh * 0.3), backgroundImage: src ? "url(" + src + ")" : undefined, backgroundSize: sheet ? (sheet.cols * 100) + "% " + (sheet.rows * 100) + "%" : undefined, display: L === "full" ? "none" : undefined } });
+    const lay = (L, sheet, [x, y, w, h]) => React.createElement("span", { key: L, ref: (el) => { refs.current[L] = el; }, className: "et-eanim-sheet", style: { left: em(x - bx), top: em(y - by), width: em(w), height: em(h), transformOrigin: em(bx + bw * 0.45 - x) + " " + em(by + bh * 0.3 - y), backgroundImage: sheet ? "url(" + sheet.src + ")" : undefined, backgroundSize: sheet ? (sheet.cols * 100) + "% " + (sheet.rows * 100) + "%" : undefined, display: L === "full" ? "none" : undefined } });
     return React.createElement("div", { className: "et-esprite et-eanim" + cls },
         React.createElement("span", { ref: (el) => { refs.current.box = el; }, className: "et-eanim-box", role: "img", "aria-label": "Vineman", style: { width: em(bw), height: em(bh) } },
-            lay("base", V.base.src, V.base), lay("A", V.A.src, V.A), lay("B", V.B.src, V.B), lay("C", V.C.src, V.C), lay("full", null, null)));
+            lay("base", V.base, V.base.box), lay("A", V.A, V.A.box), lay("B", V.B, V.B.box), lay("C", V.C, V.C.box), lay("full", null, [0, 0, V.cw, V.ch])));
 }
 // Growing Mass visibly swells: +15% size per growth (sheet), capped so it never swallows the scene
 // BATTLE SIZES (Oct 17 2026, user): every enemy is drawn relative to the hero's 140px idle pose —
