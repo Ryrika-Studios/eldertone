@@ -18058,10 +18058,15 @@ function scaleMinionOps(ops, mult, cap) {
         return o2;
     });
 }
+// a status a minion gives the hero; m + wait: a grant as it is summoned or grows (else the minion whose turn it is)
+function minionBuff(b, k, n, m, wait) {
+    b.hero.st[k] = (b.hero.st[k] || 0) + n;
+    const fly = minionGift(b, k, n, "hero", m, wait);
+    if (fly != null)
+        holdStat(b.hero, k, n, fly);
+}
 function grantMinionStat(b, g, m, mo) {
-    const h = b.hero;
-    const gk = String(mo[1]).toLowerCase();
-    h.st[gk] = (h.st[gk] || 0) + mo[2];
+    minionBuff(b, String(mo[1]).toLowerCase(), mo[2], m, 350);
     log(b, m.name + " grants " + mo[2] + " " + mo[1] + " while it stands.");
 }
 // ============================== V3 CARD ART (Sep 25 2026, user's MIDDLECARDART) ==============================
@@ -20119,18 +20124,33 @@ function targetEnemy(b) {
     const t = a.find((e) => e.id === b.target);
     return t || a[0];
 }
-function gainShield(b, g, n) {
+function gainShield(b, g, n, givers) {
     const h = b.hero;
     if (n > 0)
         h._shieldedThisTurn = true;
     if (n > 0)
         n += h.st.armored + (h.st._tempArm || 0);
-    if (g)
-        holdBar(h, { hp: g.hp, shield: h.shield }, { hp: g.hp, shield: Math.max(0, h.shield + n) }, b.__hitDelay || 0);
+    let own = n; // what shows as the hero's own gain; the rest arrives with the minions' icons
+    if (g && n > 0) {
+        const sent = [];
+        (givers || [[null, n]]).forEach(([m, v], i) => {
+            const w = Math.min(v, own), d = minionGift(b, "shield", w, "hero", m, SALVO_LEAD + i * SALVO_GAP);
+            if (d != null) {
+                sent.push([w, d]);
+                own -= w;
+            }
+        });
+        let up = h.shield;
+        [[own, b.__hitDelay || 0]].concat(sent).forEach(([v, d]) => {
+            if (v > 0)
+                holdBar(h, { hp: g.hp, shield: up }, { hp: g.hp, shield: up += v }, d);
+        });
+    }
     h.shield = Math.max(0, h.shield + n);
     if (n > 0) {
         b.curPlayShield = true;
-        fxPush(b, "shield", "hero", undefined, n);
+        if (own > 0)
+            fxPush(b, "shield", "hero", undefined, own);
         if (h.flags && h.flags.on_shield_strength_turn)
             h.st._tempStr = (h.st._tempStr || 0) + h.flags.on_shield_strength_turn;
         // V2 Firewall totem: every Shield gain also feeds the wall
@@ -20155,11 +20175,12 @@ function gainShield(b, g, n) {
 }
 function heroHeal(g, n, b) {
     const before = g.hp;
+    const fly = b && b.hero ? minionGift(b, "heal", Math.min(g.maxHp - g.hp, n), "hero") : null;
     if (b && b.hero)
-        holdBar(b.hero, { hp: before, shield: b.hero.shield }, { hp: Math.min(g.maxHp, g.hp + n), shield: b.hero.shield }, b.__hitDelay || 0);
+        holdBar(b.hero, { hp: before, shield: b.hero.shield }, { hp: Math.min(g.maxHp, g.hp + n), shield: b.hero.shield }, fly != null ? fly : b.__hitDelay || 0);
     g.hp = Math.min(g.maxHp, g.hp + n);
     const healed = g.hp - before;
-    if (b && healed > 0)
+    if (b && healed > 0 && fly == null)
         fxPush(b, "heal", "hero");
     if (b && healed > 0 && b.hero.flags.on_heal_damage) {
         const t = targetEnemy(b);
@@ -20775,7 +20796,11 @@ function applyStatusEnemy(b, g, en, st, n, noMirror) {
         if (g.perm.burnBonus)
             n += Math.round(g.perm.burnBonus * ar);
         b.hero.st.burn = (b.hero.st.burn || 0) + n;
-        fxPush(b, "burn", "hero");
+        const fly = minionGift(b, "burn", n, "hero");
+        if (fly != null)
+            holdStat(b.hero, "burn", n, fly);
+        else
+            fxPush(b, "burn", "hero");
         log(b, "Your Firewall rises to " + b.hero.st.burn + ".");
         return;
     }
@@ -20785,7 +20810,11 @@ function applyStatusEnemy(b, g, en, st, n, noMirror) {
         n += Math.round(g.perm.poisonBonus * ar);
     minionBeam(b, en); // (only while a minion is firing)
     en.st[st] = (en.st[st] || 0) + n;
-    fxPush(b, st, en.id);
+    const fly = noMirror ? null : minionGift(b, st, n, en.id);
+    if (fly != null)
+        holdStat(en, st, n, fly);
+    else
+        fxPush(b, st, en.id);
     if (st === "chilled" && b.hero.flags && b.hero.flags.frostburn_turn > 0) {
         const fbn = n * b.hero.flags.frostburn_turn; // Chords Final Sep 30 2026: N Firewall per Chilled stack
         b.hero.st.burn = (b.hero.st.burn || 0) + fbn;
@@ -22646,8 +22675,9 @@ function furyBurst(b, g, free) {
             b.hero.flags.unleash_mult = 0;
         }
         for (let si2 = 0; si2 < shards; si2++) {
-            b.minions.push({ name: "Ice Shard", ops: [["gain", ICE_SHARD_STAT, ICE_SHARD_ARMORED]], age: 0, procs: 1, rise: true, fury: true });
-            b.hero.st[ICE_SHARD_STAT] = (b.hero.st[ICE_SHARD_STAT] || 0) + ICE_SHARD_ARMORED;
+            const shard = { name: "Ice Shard", ops: [["gain", ICE_SHARD_STAT, ICE_SHARD_ARMORED]], age: 0, procs: 1, rise: true, fury: true };
+            b.minions.push(shard);
+            minionBuff(b, ICE_SHARD_STAT, ICE_SHARD_ARMORED, shard, 700 + si2 * 150);
         }
         log(b, (shards > 1 ? shards + " Ice Shards form" : "An Ice Shard forms") + " \u2014 +" + ICE_SHARD_ARMORED + " " + ICE_SHARD_STAT_NAME + " each while they stand!");
     }
@@ -23033,7 +23063,7 @@ function heroTurnStart(b, g) {
     h.shield = 0;
     h._shieldedThisTurn = false;
     if (h.st.entrenched > 0)
-        gainShield(b, g, h.st.entrenched);
+        gainShield(b, g, h.st.entrenched, b.minions.map((m) => [m, grantOf(m, "entrenched")]).filter((x) => x[1] > 0));
     // minions act at the start of your turn
     // hero minions act — b.__minionAct tells the fury hooks this is a minion's action, not the hero's
     b.__minionAct = true;
@@ -23137,7 +23167,7 @@ function heroTurnStart(b, g) {
                             heroHeal(g, mo[1], b);
                     }
                     else if (k === "m_dodge")
-                        h.st.dodge += mo[1];
+                        minionBuff(b, "dodge", mo[1]);
                     else if (k === "m_choice") {
                         const sub = pick(mo[1]);
                         log(b, m.name + " decides: " + opsLabel(sub) + ".");
@@ -25797,6 +25827,15 @@ html body .et-encmeet .et-esprite.et-eanim{font-size:140px}
 .et-shieldpop{position:absolute;left:50%;top:14%;z-index:9;pointer-events:none;display:flex;align-items:center;gap:3px;opacity:0;transform:translate(-50%,0) scale(.4);animation:shieldPop 1.5s ease-out forwards}
 .et-shieldpop img{width:30px;height:37px;filter:drop-shadow(0 0 6px rgba(127,246,255,.9))}
 .et-gainpop{white-space:nowrap}
+.et-gift{position:absolute;left:0;top:0;z-index:6;display:flex;align-items:center;gap:2px;white-space:nowrap;pointer-events:none;transform-origin:15px 50%}
+.et-gift img{width:30px;height:30px;object-fit:contain;filter:drop-shadow(0 0 3px #000) drop-shadow(0 0 6px rgba(120,255,140,.9))}
+.et-gift span{font:800 21px 'Alegreya Sans',sans-serif;color:#7dff8a;text-shadow:0 0 3px #000,0 0 3px #000,0 2px 2px #000}
+.et-gift.g-shield img{height:36px;filter:drop-shadow(0 0 3px #000) drop-shadow(0 0 6px rgba(127,246,255,.95))}
+.et-gift.g-shield span{color:#7ff6ff}
+.et-gift.g-burn span{color:#ffc04d}
+.et-gift.g-burn img{filter:drop-shadow(0 0 3px #000) drop-shadow(0 0 6px rgba(255,160,50,.95))}
+.et-gift.deb img{filter:drop-shadow(0 0 3px #000) drop-shadow(0 0 6px rgba(255,110,110,.95))}
+.et-gift.deb span{color:#ff9d8f}
 .et-shieldpop.et-gainpop img{width:30px;height:30px;filter:drop-shadow(0 0 5px rgba(120,255,140,.8))}
 .et-shieldpop.et-gainpop span{color:#7dff8a}
 .et-shieldpop span{font:800 20px 'Alegreya Sans',sans-serif;color:#7ff6ff;text-shadow:0 0 3px #000,0 0 3px #000,0 2px 2px #000}
@@ -26763,6 +26802,92 @@ function minionBeam(b, en) {
         return;
     c.to[en.id] = 1;
     b.atkFx = (b.atkFx || []).concat([{ id: b.fxSeq = (b.fxSeq || 0) + 1, laser: S.m.name, i: b.minions.filter((x) => x.name === S.m.name).indexOf(S.m), en: en.id, ts: Date.now(), d: c.at }]).slice(-48);
+}
+// MINION GIFTS (Dec 26 2026, user: "when a minion gives shield, have a shield come from the minion to the hero's shield bar with +x next to it. Do the same
+// for buffs and for debuffs on enemies"). Display only. minionGift queues the flying icon and returns when it lands (ms from now), or null when no minion is
+// giving (then the usual effect shows); the Shield / health bar (holdBar) and the status badge (holdStat) go up as it arrives. to = "hero" or an enemy id.
+const GIFT_FLY = 480, GIFT_STAY = 520;
+function giftGiver(b) { // the minion whose shot is being played
+    const S = b.__salvo;
+    return S && S.cur && !b.__fireOnShield ? S.m : null;
+}
+function minionGift(b, k, n, to, m, wait) {
+    const giver = m || giftGiver(b);
+    if (!giver || !(n > 0) || BOT.__simming)
+        return null;
+    const S = b.__salvo, now = Date.now();
+    const d = m ? (b.__hitDelay || 0) + (wait || 0) : S.cur.at + (S.cur.hit ? LASER_HIT : 0), land = d + GIFT_FLY; // with an attack: as its laser hits
+    const atBar = (x) => x === "shield" || x === "heal"; // these land on the health bar, the rest in the status row
+    const near = (b.atkFx || []).filter((f) => f.gift && f.to === to && atBar(f.gift) === atBar(k) && Math.abs(f.ts + f.d - now - d) < GIFT_STAY).map((f) => f.slot);
+    let slot = 0; // several landing together are stacked
+    while (near.includes(slot))
+        slot += 1;
+    b.atkFx = (b.atkFx || []).concat([{ id: b.fxSeq = (b.fxSeq || 0) + 1, gift: k, n, to, slot, name: giver.name, i: b.minions.filter((x) => x.name === giver.name).indexOf(giver), ts: now, d }]).slice(-48);
+    dispMark(b, land + 250);
+    return land;
+}
+// a status badge counts up when its icon arrives: shownSt = the statuses as drawn
+function holdStat(obj, k, n, d) {
+    const now = Date.now();
+    obj.stQ = (obj.stQ || []).filter((x) => x.at > now).concat([{ k, n, at: now + d }]);
+}
+function shownSt(obj) {
+    const now = Date.now(), q = ((obj && obj.stQ) || []).filter((x) => x.at > now);
+    if (!q.length)
+        return obj.st;
+    const st = Object.assign({}, obj.st);
+    q.forEach((x) => { if (st[x.k] > 0) st[x.k] = Math.max(0, st[x.k] - x.n); });
+    return st;
+}
+const grantOf = (m, k) => (m.ops || []).reduce((s, o) => s + ((o[0] === "gain" || o[0] === "m_grant") && String(o[1]).toLowerCase() === k ? o[2] : 0), 0);
+// where a minion is drawn: its icon on the ring, or its skull / shard
+function minionSpot(scene, name, i) {
+    const skulls = scene.querySelectorAll(".et-hero .et-furypieces:not(.et-minring) .fp-sprite");
+    return scene.querySelector('.et-hero [data-min="' + name + '"]') || skulls[Math.max(0, i) % (skulls.length || 1)] || scene.querySelector(".et-hero .et-heroanim .et-eanim-box") || scene.querySelector(".et-hero");
+}
+function MinionGiftItem({ fx }) {
+    const ref = useRef(null);
+    useEffect(() => {
+        const layer = ref.current && ref.current.parentElement, age = Date.now() - (fx.ts || 0) - (fx.d || 0);
+        if (!layer || age > GIFT_FLY)
+            return;
+        let el = null, end = null;
+        const start = setTimeout(() => {
+            const scene = layer.parentElement, who = fx.to === "hero" ? scene.querySelector(".et-hero") : scene.querySelector('[data-eid="' + fx.to + '"]');
+            const from = minionSpot(scene, fx.name, fx.i);
+            if (!who || !from)
+                return;
+            const bar = fx.gift === "shield" || fx.gift === "heal";
+            const to = (bar && who.querySelector(".et-hpicon")) || who.querySelector('.et-badge[data-st="' + fx.gift + '"]') || who.querySelector(".et-badgerow") || who;
+            const L = layer.getBoundingClientRect(), z = L.width / (layer.offsetWidth || 1) || 1, p = from.getBoundingClientRect(), q = to.getBoundingClientRect();
+            const mid = (r) => [(r.left + r.width / 2 - L.left) / z, (r.top + r.height / 2 - L.top) / z], [x0, y0] = mid(p), [x1, ym] = mid(q);
+            const y1 = ym + fx.slot * (bar ? -32 : 27); // up from the bar, down from the status row
+            el = document.createElement("div");
+            el.className = "et-gift g-" + fx.gift + (fx.to === "hero" ? "" : " deb");
+            const src = fx.gift === "shield" ? SHIELD_BADGE : fx.gift === "heal" ? HEART_ICON : STATUS_ICONS[fx.gift];
+            if (src) {
+                const im = document.createElement("img");
+                im.src = src;
+                el.appendChild(im);
+            }
+            const s = document.createElement("span");
+            s.textContent = "+" + fx.n + (src ? "" : " " + ((STATUS_INFO[fx.gift] || [fx.gift])[0]));
+            el.appendChild(s);
+            layer.appendChild(el);
+            const at = (x, y, k) => "translate(" + x.toFixed(1) + "px," + y.toFixed(1) + "px) translate(-15px,-50%) scale(" + k + ")"; // the icon's middle on the point, +N to its right
+            const lift = Math.min(46, 14 + 0.12 * Math.hypot(x1 - x0, y1 - y0)), T = GIFT_FLY + GIFT_STAY, f = GIFT_FLY / T, kf = [];
+            for (let i = 0; i <= 8; i++) {
+                const u = i / 8, e = u * u * (3 - 2 * u);
+                kf.push({ offset: u * f, opacity: i ? 1 : 0.2, transform: at(x0 + (x1 - x0) * e, y0 + (y1 - y0) * e - lift * 4 * e * (1 - e), (0.55 + 0.45 * Math.min(1, u * 2)).toFixed(2)) });
+            }
+            kf.push({ offset: f + 0.12 * (1 - f), opacity: 1, transform: at(x1, y1, 1.35) }, { offset: f + 0.35 * (1 - f), opacity: 1, transform: at(x1, y1, 1.05) },
+                { offset: f + 0.7 * (1 - f), opacity: 1, transform: at(x1, y1 - 3, 1.05) }, { offset: 1, opacity: 0, transform: at(x1, y1 - 14, 1) });
+            el.animate(kf, { duration: T, easing: "linear", fill: "both" });
+            end = setTimeout(() => el.remove(), T + 20);
+        }, Math.max(0, -age));
+        return () => { clearTimeout(start); clearTimeout(end); if (el) el.remove(); };
+    }, []);
+    return React.createElement("span", { ref, style: { display: "none" } });
 }
 // its icon swaps to the glow picture as its own shot leaves (the wait is fixed when it mounts, so a redraw can't shift it)
 function MinionPulse({ gr, stroke }) {
@@ -27777,7 +27902,7 @@ function procMinionsOnceInner(b, g) {
             else if (k === "m_heal")
                 heroHeal(g, mo[1], b);
             else if (k === "m_dodge")
-                h.st.dodge += mo[1];
+                minionBuff(b, "dodge", mo[1]);
         }
     }
 }
@@ -28112,7 +28237,7 @@ function ShurikenStorm({ at }) {
 }
 function AttackFxLayer({ b }) {
     useEffect(() => { new Image().src = LASER_SHEET.src; }, []); // ready before the first shot
-    return React.createElement("div", { className: "et-atkfx" }, (b.atkFx || []).map((fx) => React.createElement(fx.hero ? HeroBoltItem : fx.laser ? MinionLaserItem : AttackFxItem, { key: fx.id, fx })));
+    return React.createElement("div", { className: "et-atkfx" }, (b.atkFx || []).map((fx) => React.createElement(fx.hero ? HeroBoltItem : fx.laser ? MinionLaserItem : fx.gift ? MinionGiftItem : AttackFxItem, { key: fx.id, fx })));
 }
 // one minion's laser (see MINION LASERS): shoots out of its icon on the aura ring to the enemy's body, burns, thins out. Both ends are
 // measured again on every step, because the ring keeps turning and an enemy may flinch.
@@ -28128,8 +28253,7 @@ function MinionLaserItem({ fx }) {
             const scene = layer.parentElement, foe = scene.querySelector('[data-eid="' + fx.en + '"]');
             if (!foe)
                 return;
-            const icon = scene.querySelector('.et-hero [data-min="' + fx.laser + '"]'), skulls = scene.querySelectorAll(".et-hero .et-furypieces:not(.et-minring) .fp-sprite");
-            const from = icon || skulls[Math.max(0, fx.i) % (skulls.length || 1)] || scene.querySelector(".et-hero .et-heroanim .et-eanim-box") || scene.querySelector(".et-hero");
+            const from = minionSpot(scene, fx.laser, fx.i);
             const ends = () => {
                 const tb = foe.querySelector(".et-eanim-box") || foe.querySelector(".et-eimg") || foe.querySelector(".et-esprite") || foe;
                 const L = layer.getBoundingClientRect(), z = L.width / (layer.offsetWidth || 1) || 1, p = from.getBoundingClientRect(), q = tb.getBoundingClientRect();
@@ -28790,7 +28914,7 @@ function HeroFigure({ g, b }) {
                                 : React.createElement(MinionWall, { g, b, groups, stroke, x: A.cx * sc + FURY_AURA_R * HERO_DRAW_H_ANIM * MW_BAND_OUT, y: A.cy * sc - FURY_AURA_R * HERO_DRAW_H_ANIM * MW_LIFT }));
                     })() : React.createElement("img", { className: "et-hero-img et-hero-ringimg" + (full ? " full" : ""), src: HERO_ART[hid].ring, alt: "", style: { opacity: furyRingAlpha(hid, frac) } }),
                     darkLv(b) > 0 && React.createElement(ShadowFigure, { b, g }),
-                    isV3(g) && React.createElement(FirewallRing, HERO_ANIM[hid] ? { n: b.hero.st.burn || 0, w: FW_RING_HERO_W, feetBottom: HERO_ANIM_BOTTOM } : { n: b.hero.st.burn || 0, w: FW_RING_HERO_W, feetTop: HERO_FEET[hid] * 200 })) : React.createElement("svg", { width: "68", height: "108", viewBox: "0 0 60 100" },
+                    isV3(g) && React.createElement(FirewallRing, HERO_ANIM[hid] ? { n: shownSt(b.hero).burn || 0, w: FW_RING_HERO_W, feetBottom: HERO_ANIM_BOTTOM } : { n: shownSt(b.hero).burn || 0, w: FW_RING_HERO_W, feetTop: HERO_FEET[hid] * 200 })) : React.createElement("svg", { width: "68", height: "108", viewBox: "0 0 60 100" },
                     React.createElement("ellipse", { cx: "30", cy: "97", rx: "18", ry: "3", fill: "rgba(0,0,0,.35)" }),
                     React.createElement("rect", { x: "21.5", y: "66", width: "7.5", height: "27", rx: "3.2", fill: ice ? "#8fc2dc" : "#4a3226" }),
                     React.createElement("rect", { x: "31.5", y: "66", width: "7.5", height: "27", rx: "3.2", fill: ice ? "#8fc2dc" : "#4a3226" }),
@@ -28855,7 +28979,7 @@ function HeroFigure({ g, b }) {
                 React.createElement("div", { className: "et-fury-label", "aria-hidden": true }, "\u00a0"), // the word is gone (user, Dec 19 2026); its line stays so the hero's feet keep the enemies' level
                 null)),
         React.createElement("div", { className: "et-badgerow", style: { marginTop: 5 } },
-            React.createElement(Badges, { st: Object.assign({}, b.hero.st, Object.fromEntries(RES_BARS.map(([k]) => [k, 0]))) }), // those three have their own bars
+            React.createElement(Badges, { st: Object.assign({}, shownSt(b.hero), Object.fromEntries(RES_BARS.map(([k]) => [k, 0]))) }), // those three have their own bars
             darkLv(b) > 0 && React.createElement("span", { className: "et-badge et-darkbadge", title: "Shadow L" + darkLv(b) + " \u2014 every turn it " + darknessText(darkLv(b), g) }, "Shadow L" + darkLv(b)),
             // the fury minions also show as buffs with a count (Nov 11 2026, user) — the ring draws 8 at most
             ["Skeleton", "Ice Shard"].map((nm) => {
@@ -30285,7 +30409,7 @@ function Badges({ st }) {
         return null;
     return (React.createElement("div", { className: "et-badges" }, temps.map(([k, ic, lbl]) => React.createElement("span", { key: k, className: "et-badge temp" + (st[k] < 0 ? " deb" : ""), title: "Temporary " + (ic === "strength" ? "Strength" : "Armored") + " - gone at the end of this turn" },
         STATUS_ICONS[ic] ? React.createElement("img", { className: "st-ico", src: STATUS_ICONS[ic], alt: "" }) : lbl,
-        " ", (st[k] > 0 ? "+" : "") + st[k])).concat(items.map((k) => (React.createElement("span", { key: k, className: "et-badge " + (ST_META[k][1] === "deb" || st[k] < 0 ? "deb" : "") },
+        " ", (st[k] > 0 ? "+" : "") + st[k])).concat(items.map((k) => (React.createElement("span", { key: k, "data-st": k, className: "et-badge " + (ST_META[k][1] === "deb" || st[k] < 0 ? "deb" : "") },
         STATUS_ICONS[k] ? React.createElement("img", { className: "st-ico", src: STATUS_ICONS[k], alt: "" }) : ST_META[k][0],
         " ",
         st[k]))))));
@@ -34149,12 +34273,15 @@ function EldertoneInner() {
             for (const hq of e.barQ || []) // a held health bar's hit lands
                 if (hq.at > now)
                     next = Math.min(next, hq.at);
+            for (const sq of e.stQ || []) // a minion's debuff arrives
+                if (sq.at > now)
+                    next = Math.min(next, sq.at);
             if (e.leaveEnd > now) // the Butterfly's orb fades out, its replacement steps in
                 next = Math.min(next, e.leaveEnd);
             if (!e.dead && e.arriveAt > now) // a newcomer steps into a defeated enemy's place (takeSpot)
                 next = Math.min(next, e.arriveAt);
         }
-        for (const hq of (b.hero && b.hero.barQ) || [])
+        for (const hq of ((b.hero && b.hero.barQ) || []).concat((b.hero && b.hero.stQ) || []))
             if (hq.at > now)
                 next = Math.min(next, hq.at);
         if ((b.__busyUntil || 0) > now)
@@ -35959,7 +36086,7 @@ function EldertoneInner() {
                                     d)))) : null;
                             })(),
                             React.createElement("div", { className: "et-badgerow", style: { marginTop: 4 } },
-                                React.createElement(Badges, { st: en.st }))));
+                                React.createElement(Badges, { st: shownSt(en) }))));
                         return vineWrap(el);
                     }; const bG = blimpGroup(b); if (bG) { // the Blimp + its Elves: one airship, three narrow columns, one bar row
                         const showable = (e) => !e.dead || (e.puffAt && Date.now() < e.puffAt); // a fallen one's column goes when its last hit lands
@@ -35986,7 +36113,7 @@ function EldertoneInner() {
                                                 React.createElement("u", { style: { width: `${Math.max(0, (shownHp(en).hp / en.maxHp) * 100)}%` } }), React.createElement("i", { style: { width: `${Math.max(0, (shownHp(en).hp / en.maxHp) * 100)}%` } }),
                                                 React.createElement("span", null, shownHp(en).hp, "/", en.maxHp)))),
                                     es.length ? React.createElement("div", { className: "et-chartip" }, es.map(([t, d], k2) => React.createElement("div", { key: k2 }, React.createElement("b", null, t), " \u2014 ", d))) : null,
-                                    React.createElement("div", { className: "et-badgerow", style: { marginTop: 4 } }, React.createElement(Badges, { st: en.st }))));
+                                    React.createElement("div", { className: "et-badgerow", style: { marginTop: 4 } }, React.createElement(Badges, { st: shownSt(en) }))));
                         };
                         const cols = [bG.elves[0], bG.bl, bG.elves[1]].map((en, i) => en && showable(en) ? col(en, i) : null);
                         return [React.createElement(BlimpGroup, { key: "blimpgrp", b, grp: bG, tgtId: tgt ? tgt.id : null, cols })];
