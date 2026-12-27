@@ -157,7 +157,156 @@
 </head><body>
 <div id="root"><div style="padding:24px;text-align:center;color:#c9a24b">Loading Eldertone…</div></div>
 <div id="errbox"></div>
-<script>window.onerror=function(m,s,l,c){var b=document.getElementById('errbox');b.style.display='block';b.textContent+='Error: '+m+' (line '+l+':'+c+')\n';return false;};</script>
+<script>
+// CRASH RECORDER (Dec 27 2026, user: "Add the recorder"). While the game is open it keeps a small note on this device only
+// (localStorage, one key per open tab, nothing is ever sent): screen, hero, enemies, turn, last log lines, taps, pictures, errors.
+// A normal close removes the note; in the background it is marked "hidden" (phones close those pages on purpose). So a note still marked
+// "open" whose tab is gone = the page died: the next visit shows it with a Copy button. Notes with a script error are shown too.
+// The game reports in through window.__etNote (every draw) and __etErr. Everything is wrapped: the recorder must never break the game.
+(function () {
+  var PRE = "eldertone_crash_", ls = null;
+  try { ls = window.localStorage; ls.setItem(PRE + "probe", "1"); ls.removeItem(PRE + "probe"); } catch (e) { return; }
+  var id = Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36), key = PRE + id;
+  var n = { state: "open", start: Date.now(), t: Date.now(), at: "loading the page", taps: [], pics: [], missing: [], errors: [], bad: 0 }, lastAt = "", from = Date.now();
+  function safe(f) { return function () { try { return f.apply(this, arguments); } catch (e) { } }; }
+  function clock() { return new Date().toTimeString().slice(0, 8); }
+  function add(list, v, max) { list.push(v); if (list.length > max) list.shift(); }
+  var write = safe(function () {
+    n.t = Date.now();
+    var m = window.performance && performance.memory;
+    if (m) n.js = Math.round(m.usedJSHeapSize / 1048576);
+    ls.setItem(key, JSON.stringify(n));
+  });
+  n.device = navigator.userAgent;
+  n.app = !!(navigator.standalone || (window.matchMedia && matchMedia("(display-mode: standalone)").matches));
+  n.ram = navigator.deviceMemory || null;
+  n.build = document.lastModified;
+  function size() { n.size = innerWidth + "x" + innerHeight + " @" + (window.devicePixelRatio || 1); }
+  size();
+  write();
+  if (navigator.locks) safe(function () { navigator.locks.request(key, function () { return new Promise(function () { }); }).catch(function () { }); })(); // held while this tab lives
+  var beat = setInterval(function () { if (n.state === "open") write(); }, 5000);
+  function leave() { n.state = "closed"; if (n.bad) write(); else safe(function () { ls.removeItem(key); })(); }
+  function seen() { if (n.state === "closed") return; n.state = document.visibilityState === "hidden" ? "hidden" : "open"; write(); }
+  window.addEventListener("pagehide", leave);
+  window.addEventListener("pageshow", function (e) { if (e.persisted) { n.state = "open"; seen(); } });
+  document.addEventListener("visibilitychange", seen);
+  window.addEventListener("resize", size);
+  // the last taps: only what the button or card says, never anything typed
+  window.addEventListener("click", safe(function (e) {
+    var el = e.target.closest && e.target.closest("button,.cf,.et-foe,.et-endturn,select");
+    if (!el) return;
+    var s = el.tagName === "SELECT" ? "a menu" : (el.querySelector("h4,.v3-title") || el).textContent.replace(/\s+/g, " ").trim().slice(0, 40);
+    add(n.taps, clock() + " " + s, 10);
+    write();
+  }), true);
+  window.addEventListener("keydown", safe(function (e) {
+    if (/^(INPUT|TEXTAREA)$/.test(e.target.tagName || "") || e.repeat || e.key.length > 6) return;
+    add(n.taps, clock() + " key " + (e.key === " " ? "Space" : e.key), 10);
+    write();
+  }), true);
+  window.addEventListener("error", safe(function (e) { // a file that didn't load
+    var u = e.target && e.target !== window && (e.target.src || e.target.href);
+    if (u && u.slice(0, 5) !== "data:") { add(n.missing, u.split("/").pop(), 6); write(); }
+  }), true);
+  if (window.PerformanceObserver) safe(function () {
+    new PerformanceObserver(safe(function (l) {
+      l.getEntries().forEach(function (r) { if (/\.(webp|png|jpe?g)(\?|$)/.test(r.name)) add(n.pics, r.name.split("/").pop().split("?")[0], 12); });
+    })).observe({ type: "resource", buffered: true });
+  })();
+  // counts = the report is worth showing even if the page was then closed normally
+  window.__etErr = safe(function (what, err, counts) {
+    var txt = what + ": " + (err && err.message || err) + (err && err.stack ? "\n" + String(err.stack).split("\n").slice(0, 6).join("\n") : "");
+    if (n.errors[n.errors.length - 1] !== txt) add(n.errors, txt.slice(0, 900), 4);
+    if (counts && !/ResizeObserver loop/.test(txt)) n.bad = 1;
+    write();
+  });
+  window.addEventListener("unhandledrejection", function (e) { window.__etErr("promise", e.reason, false); });
+  // g = the live game or null, menu = which menu is up. Runs before the new screen is painted, so a screen that kills the page is on record.
+  window.__etNote = safe(function (g, menu) {
+    var o, b = g && g.battle;
+    if (!g) o = { at: menu };
+    else {
+      o = { at: g.screen, hero: g.heroId + (g.heroSkin ? " (" + g.heroSkin + ")" : ""), node: "biome " + ((g.biomeIdx || 0) + 1) + ", node " + g.node, hp: g.hp + "/" + g.maxHp };
+      if (g.tutorial) o.mode = "tutorial"; else if (g.arenaMode) o.mode = "test battle";
+      if (g.event && g.screen === "event") o.event = g.event.name || g.event.id;
+      if (b && g.screen === "battle") {
+        o.turn = b.turn;
+        o.enemies = b.enemies.map(function (e) { return e.name + " " + (e.dead ? "dead" : e.hp + "/" + e.maxHp); });
+        o.minions = (b.minions || []).map(function (m) { return m.name; });
+        o.log = (b.log || []).slice(-6).map(function (l) { return String(l && l.text || l).slice(0, 140); });
+      }
+    }
+    var s = JSON.stringify(o);
+    if (s === lastAt) return;
+    if (!n.game || n.game.at !== o.at) { n.was = n.game && n.game.at; from = Date.now(); }
+    n.since = from;
+    lastAt = s;
+    n.game = o;
+    write();
+  });
+
+  function report(r) {
+    var g = r.game || { at: r.at }, L = [];
+    function line(k, v) { if (v != null && v !== "" && !(v.length === 0)) L.push(k + ": " + (Array.isArray(v) ? v.join(", ") : v)); }
+    function when(t) { return new Date(t).toString().slice(0, 24); }
+    L.push(r.state === "open" ? "THE PAGE CLOSED BY ITSELF" : "SCRIPT ERROR (the page was then closed normally)");
+    line("Last sign of life", when(r.t));
+    line("Open for", Math.round((r.t - r.start) / 1000) + " s" + (r.since ? ", on this screen " + Math.round((r.t - r.since) / 1000) + " s" : ""));
+    line("Screen", g.at + (r.was ? " (before it: " + r.was + ")" : ""));
+    line("Mode", g.mode); line("Hero", g.hero); line("Place", g.node); line("Health", g.hp); line("Event", g.event); line("Turn", g.turn);
+    line("Enemies", g.enemies); line("Minions", g.minions);
+    if (g.log && g.log.length) L.push("Battle log:\n  " + g.log.join("\n  "));
+    if (r.taps.length) L.push("Last taps:\n  " + r.taps.join("\n  "));
+    if (r.errors.length) L.push("Errors:\n" + r.errors.join("\n"));
+    line("Files that didn't load", r.missing); line("Last pictures loaded", r.pics);
+    line("Script memory", r.js && r.js + " MB"); line("Device memory", r.ram && r.ram + " GB");
+    line("Window", r.size + (r.app ? ", installed app" : "")); line("Browser", r.device); line("Game version", r.build);
+    return L.join("\n");
+  }
+  function show(list) {
+    var died = list.some(function (x) { return x.r.state === "open"; }), text = list.map(function (x) { return report(x.r); }).join("\n\n----------\n\n");
+    var d = document.createElement("div");
+    d.id = "et-crash";
+    d.style.cssText = "position:fixed;inset:0;z-index:99998;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:12px;box-sizing:border-box";
+    d.innerHTML = '<div role="dialog" aria-label="Crash report" style="background:#1d150d;border:1px solid #8a744c;border-radius:12px;padding:14px 16px;width:100%;max-width:520px;max-height:100%;overflow:auto;box-sizing:border-box;color:#e8dfc8;font:15px/1.4 Georgia,serif">' +
+      '<b style="color:#f2b65a;font-size:19px"></b><div style="margin:6px 0 8px"></div>' +
+      '<textarea readonly style="width:100%;height:min(170px,34vh);box-sizing:border-box;background:#0e0a06;color:#cfc3a6;border:1px solid #4a3b26;border-radius:8px;padding:8px;font:12px/1.4 monospace"></textarea>' +
+      '<div style="display:flex;gap:10px;justify-content:flex-end;margin-top:10px"><button>Close</button><button>Copy report</button></div></div>';
+    d.querySelector("b").textContent = died ? "The game closed unexpectedly last time" : "The game hit an error last time";
+    d.querySelector("b + div").textContent = "Copy this report and send it to the developer, so it can be fixed. It is only stored on this device.";
+    var ta = d.querySelector("textarea"), bs = d.querySelectorAll("button");
+    ta.value = text;
+    bs.forEach(function (b, i) { b.style.cssText = "padding:9px 16px;border-radius:8px;border:1px solid #8a744c;font:15px Georgia,serif;cursor:pointer;" + (i ? "background:#c98a2e;color:#1a1208" : "background:none;color:#e8dfc8"); });
+    d.addEventListener("keydown", function (e) { e.stopPropagation(); if (e.key === "Escape") bs[0].click(); });
+    bs[0].onclick = function () { list.forEach(function (x) { try { ls.removeItem(x.k); } catch (e) { } }); d.remove(); };
+    bs[1].onclick = function () {
+      function done(ok) { bs[1].textContent = ok ? "Copied \u2713" : "Select the text and copy it"; }
+      function old() { ta.focus(); ta.select(); var ok = false; try { ok = document.execCommand("copy"); } catch (e) { } done(ok); }
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { done(true); }, old); else old();
+    };
+    document.body.appendChild(d);
+    bs[1].focus();
+  }
+  var look = safe(function (alive) {
+    var list = [], i, k, r;
+    for (i = 0; i < ls.length; i++) if ((k = ls.key(i)).indexOf(PRE) === 0 && k !== key) list.push({ k: k });
+    list = list.filter(function (x) {
+      try { x.r = JSON.parse(ls.getItem(x.k)); } catch (e) { }
+      if (alive[x.k] && !(x.r && x.r.state === "closed")) return false;
+      if (x.r && x.r.taps && (x.r.state === "open" || x.r.bad)) return true;
+      ls.removeItem(x.k); // hidden = the phone closed it in the background
+      return false;
+    }).sort(function (a, c) { return c.r.t - a.r.t; });
+    list.splice(3).forEach(function (x) { ls.removeItem(x.k); });
+    if (list.length) show(list);
+  });
+  // tabs that are still open hold their lock: leave their notes alone
+  if (navigator.locks && navigator.locks.query) navigator.locks.query().then(function (q) { var a = {}; q.held.forEach(function (l) { a[l.name] = 1; }); look(a); }, function () { look({}); });
+  else look({});
+})();
+</script>
+<script>window.onerror=function(m,s,l,c,e){if(window.__etErr)__etErr('error line '+l+':'+c,e||m,true);var b=document.getElementById('errbox');b.style.display='block';b.textContent+='Error: '+m+' (line '+l+':'+c+')\n';return false;};</script>
 <script>
 // --- inlined React runtime (react 19.2.6) ---
 (function(){
@@ -30445,6 +30594,7 @@ function Badges({ st }) {
 class ErrorShield extends React.Component {
     constructor(p) { super(p); this.state = { err: null }; }
     static getDerivedStateFromError(err) { return { err }; }
+    componentDidCatch(err) { if (window.__etErr) window.__etErr("screen broke", err, true); }
     render() {
         if (!this.state.err)
             return this.props.children;
@@ -34280,6 +34430,8 @@ function EldertoneInner() {
     // steady screen size: the head script fits each new screen before it is painted
     React.useLayoutEffect(() => {
         const g = gref.current;
+        if (window.__etNote) // the crash recorder's note of where we are
+            window.__etNote(g, csOpen ? "hero select" : menuTest ? "test options" : "title screen");
         if (window.__etFit)
             window.__etFit(g ? [g.screen, g.biomeIdx, g.node].join("|") : "", g && g.screen === "battle" ? g.battle : null);
     });
@@ -37342,6 +37494,6 @@ function advanceNode(g) {
 }
 
 try { ReactDOM.createRoot(document.getElementById("root")).render(React.createElement(Eldertone)); }
-catch(e){var b=document.getElementById('errbox');b.style.display='block';b.textContent+='Startup error: '+(e&&e.message)+'\n'+(e&&e.stack||'');}
+catch(e){if(window.__etErr)__etErr('startup',e,true);var b=document.getElementById('errbox');b.style.display='block';b.textContent+='Startup error: '+(e&&e.message)+'\n'+(e&&e.stack||'');}
 </script>
 </body></html>
