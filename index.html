@@ -20059,9 +20059,10 @@ function holdBar(obj, pre, post, d) {
         return;
     const now = Date.now();
     const q = (obj.barQ || []).filter((x) => x.at > now - 100);
+    d = Math.max(d, q.length ? q[q.length - 1].at - now : 0); // in the order it happened: a quick card never shows before a minion laser still on its way
     q.push({ at: now + d, pre: { hp: pre.hp, shield: pre.shield }, post: { hp: post.hp, shield: post.shield } });
     q.sort((x, y) => x.at - y.at);
-    obj.barQ = q.slice(-24);
+    obj.barQ = q.slice(-48);
 }
 function shownBar(obj, cur) {
     const q = obj && obj.barQ, now = Date.now();
@@ -20089,7 +20090,7 @@ function pushShake(b, dmg, ratio, delay) {
     const r = Math.max(0, Math.min(1, ratio || 0));
     const a = Math.pow(Math.min(1, dmg / SHAKE_FULL_DMG), SHAKE_CURVE) * SHAKE_MAX * (SHAKE_LOW_HP + (1 - SHAKE_LOW_HP) * r);
     b.shakeSeq = (b.shakeSeq || 0) + 1;
-    b.shakes = (b.shakes || []).concat([{ id: b.shakeSeq, at: Date.now() + (delay || 0), a }]).slice(-8);
+    b.shakes = (b.shakes || []).concat([{ id: b.shakeSeq, at: Date.now() + (delay || 0), a }]).slice(-24);
 }
 function fxPush(b, kind, tgt, delay, n, st) {
     const d0 = delay != null ? delay : ((b && b.__hitDelay) || 0);
@@ -20103,8 +20104,8 @@ function fxPush(b, kind, tgt, delay, n, st) {
     const d = d0 + stack * FX_STACK_MS; // returned so the flinch and the death land with this exact hit
     b.fxQueue.push({ id: b.fxSeq++, k: kind, t: tgt, d, n, st, base, lane }); // st: the status a "gain" pop names (e.g. "strength") // d: ms to wait (an attack FX in flight, a swing, the enemy's turn)
     dispMark(b, d + 400);
-    if (b.fxQueue.length > 30)
-        b.fxQueue.splice(0, b.fxQueue.length - 30);
+    if (b.fxQueue.length > 60)
+        b.fxQueue.splice(0, b.fxQueue.length - 60);
     return d;
 }
 function log(b, msg) { b.log.push(msg); if (b.log.length > 60)
@@ -20418,6 +20419,8 @@ function damageEnemy(b, g, en, raw, opts = {}) {
         raw = 1;
     if (en.flags.untargetable && !opts.force)
         return 0;
+    if (opts.minion)
+        minionBeam(b, en);
     const h = b.hero;
     if (b.noTarget && !opts.flat) {
         log(b, "You cannot target enemies this turn.");
@@ -20495,13 +20498,18 @@ function damageEnemy(b, g, en, raw, opts = {}) {
     const hd = fxPush(b, "slash", en.id, (b.__hitDelay || 0) + (!opts.minion && !opts.volley && !b.__enemyPhase ? (HERO_STRIKE_MS[heroAnimKey(g)] || 0) : 0));
     if (!opts.minion && !opts.volley && !b.__enemyPhase && HERO_BOLT[heroAnimKey(g)] && b.fxQueue && b.fxQueue.length)
         b.fxQueue[b.fxQueue.length - 1].hide = true; // the bolt's impact burst replaces the slash (user, Dec 9 2026); the entry still times the flinch
+    const laser = opts.minion && b.__salvo && b.__salvo.cur ? b.__salvo : null;
+    if (laser && b.fxQueue && b.fxQueue.length)
+        b.fxQueue[b.fxQueue.length - 1].hide = true; // the laser's own burst replaces the slash
     if (hpDmg > 0)
         pushShake(b, hpDmg, en.hp / (en.maxHp || 1), hd);
     if (raged) // display: "+1 Strength" rises over the enraged Troll King as the blow lands (user, Dec 6 2026)
         fxPush(b, "gain", en.id, hd, 1, "strength");
     holdBar(en, { hp: en.hp + hpDmg, shield: en.shield + abs }, en, hd); // its bar drops as the slash lands
     en.animHit = (en.animHit || 0) + 1; // display-only: EnemyAnim plays the hurt frames
-    en.animHitDelay = hd;
+    if (!laser || en.__salvoId !== laser.id)
+        en.animHitDelay = hd; // a salvo: it flinches at the first laser
+    en.__salvoId = laser ? laser.id : 0;
     en.animHitSlow = opts.volley ? SHURIKEN_SLOW : 1;
     if (opts.volley && b.fxQueue && b.fxQueue.length)
         b.fxQueue[b.fxQueue.length - 1].slow = SLASH_SLOW_MS; // the ninja attack is in slow motion
@@ -20515,7 +20523,7 @@ function damageEnemy(b, g, en, raw, opts = {}) {
         b.hero.animAtk = (b.hero.animAtk || 0) + 1; // the hero's own attack (minion hits and enemy-phase recoil don't swing)
         const hk = heroAnimKey(g);
         if (HERO_BOLT[hk]) // display: the Keyboard Broadsword's ice crescent lands on this enemy as the slash does
-            b.atkFx = (b.atkFx || []).concat([{ id: b.fxSeq = (b.fxSeq || 0) + 1, hero: true, k: hk, en: en.id, ts: Date.now(), land: hd }]).slice(-12);
+            b.atkFx = (b.atkFx || []).concat([{ id: b.fxSeq = (b.fxSeq || 0) + 1, hero: true, k: hk, en: en.id, ts: Date.now(), land: hd }]).slice(-48);
     }
     b.lastDealtDamage = true;
     if (en.name === "Sunguard Knight" && en.flags.mageWard && hpDmg > 0 && en.shield <= 0) {
@@ -20775,6 +20783,7 @@ function applyStatusEnemy(b, g, en, st, n, noMirror) {
         return;
     if (st === "poison" && g.perm.poisonBonus)
         n += Math.round(g.perm.poisonBonus * ar);
+    minionBeam(b, en); // (only while a minion is firing)
     en.st[st] = (en.st[st] || 0) + n;
     fxPush(b, st, en.id);
     if (st === "chilled" && b.hero.flags && b.hero.flags.frostburn_turn > 0) {
@@ -22554,7 +22563,8 @@ function raiseDarkness(b, g, n) {
 function darknessAct(b, g) {
     if (!darkLv(b) || b.over || !alive(b).length)
         return;
-    const D = b.dark, pd = b.__hitDelay || 0, pr = b.__applyRatio, pm = b.__minionAct;
+    const D = b.dark, pd = b.__hitDelay || 0, pr = b.__applyRatio, pm = b.__minionAct, sv = b.__salvo;
+    b.__salvo = null; // the Shadow strikes by itself, it has no laser
     if (!D.move) // a fight saved before the Shadow existed
         shadowRoll(b, g);
     const M = D.move;
@@ -22571,6 +22581,7 @@ function darknessAct(b, g) {
         alive(b).forEach((e) => applyStatusEnemy(b, g, e, M.k, M.v));
         b.__applyRatio = pr;
     }
+    b.__salvo = sv;
     b.__minionAct = pm;
     b.__hitDelay = pd;
     shadowRoll(b, g);
@@ -22583,7 +22594,7 @@ function skeletonStrike(b, g, times, src) {
     if (!skels.length)
         return;
     log(b, (src ? src + ": your skeletons strike" : "The Dark Lord totem howls \u2014 your skeletons strike") + (times > 2 ? " " + times + " times" : times > 1 ? " twice" : "") + "!");
-    for (let r = 0; r < times; r++) {
+    salvo(b, skels.length * times, () => { for (let r = 0; r < times; r++) {
         for (const m of skels) {
             if (b.over)
                 return;
@@ -22597,11 +22608,12 @@ function skeletonStrike(b, g, times, src) {
                     const t = mo[5] === "rand" && alive(b).length ? pick(alive(b)) : frontEnemy(b);
                     if (!t)
                         return;
-                    const dealt = damageEnemy(b, g, t, dmg, { flat: true, minion: true, src: m.name });
+                    salvoShot(b, m, true);
+                    damageEnemy(b, g, t, dmg, { flat: true, minion: true, src: m.name });
                 }
             }
         }
-    }
+    } });
 }
 // Necromancer fury (Aug 2026, user design): a FULL orb bursts on its own — the
 // aura flares for a beat, then a Skeleton claws up. No card play needed. Called
@@ -23026,12 +23038,13 @@ function heroTurnStart(b, g) {
     // hero minions act — b.__minionAct tells the fury hooks this is a minion's action, not the hero's
     b.__minionAct = true;
     const mm = h.flags.minions_mult || 0;
+    let minionsShown = 0;
     if (mm === -1) {
         if (b.minions.length)
             log(b, "Your minions stand idle, confused.");
     }
     else
-        minionActOrder(b).forEach((m) => {
+        minionsShown = salvo(b, b.minions.filter((m) => m.ops.some((mo) => !MINION_PASSIVE_OPS[mo[0]])).length, () => minionActOrder(b).forEach((m) => {
             if (!b.minions.includes(m))
                 return; // gone mid-phase (the copy keeps the damage-first order stable)
             m.age += 1;
@@ -23041,8 +23054,11 @@ function heroTurnStart(b, g) {
             const strLink = m.ops.some((mo) => mo[0] === "m_str_link");
             const totemProcs = totemLv(g, "Minion") >= 5 && Math.random() < 0.5 ? 2 : 1;
             for (let p = 0; p < (m.procs || 1) * (mm > 1 ? mm : 1) * totemProcs; p++) {
+                b.__salvo.cur = null; // every time it acts = a new shot
                 for (const mo of minionOpsResolved(b, m)) {
                     const k = mo[0];
+                    if (!MINION_PASSIVE_OPS[k] && k !== "m_attack")
+                        salvoShot(b, m);
                     if (k === "m_dmg_if_hurt") { /* consumed by m_attack */ }
                     else if (k === "m_attack") {
                         const base = hurtOp && b.heroLostHpLastTurn ? Math.max(mo[1], hurtOp[1]) : mo[1];
@@ -23057,6 +23073,7 @@ function heroTurnStart(b, g) {
                             const t = mo[5] === "rand" && alive(b).length ? pick(alive(b)) : frontEnemy(b);
                             if (!t)
                                 break;
+                            salvoShot(b, m, true);
                             const dealt = damageEnemy(b, g, t, dmg, { flat: true, minion: true, src: m.name });
                             if (dealt > 0 && h.flags.devil_ls)
                                 heroHeal(g, h.flags.devil_ls, b); // Deal with the Devil
@@ -23137,8 +23154,11 @@ function heroTurnStart(b, g) {
                 if (b.over)
                     break;
             }
-        });
+        }));
+    const hd0 = b.__hitDelay || 0;
+    b.__hitDelay = hd0 + minionsShown; // display: it is the next in line after the minions' lasers
     darknessAct(b, g); // the Shadow acts like a minion: every turn, and it never charges Fury
+    b.__hitDelay = hd0;
     b.__minionAct = false;
     if (g.relics.includes("Spicy Treats") && b.minions.length) {
         const t = alive(b).length ? pick(alive(b)) : null;
@@ -23300,7 +23320,7 @@ function heroTurnStart(b, g) {
             enemyAnimEv(e, "breath", b); // display: she breathes in the song ...
             // ... and it flies at the hero: notes + breath gust (AttackFxItem kind "song"); the hero flinches as it lands
             const d0 = b.__hitDelay || 0, F = ATTACK_FX.Siren.song;
-            b.atkFx = (b.atkFx || []).concat([{ id: b.fxSeq = (b.fxSeq || 0) + 1, en: e.id, name: e.name, k: "song", ts: Date.now(), d: d0, shot: 0 }]).slice(-12);
+            b.atkFx = (b.atkFx || []).concat([{ id: b.fxSeq = (b.fxSeq || 0) + 1, en: e.id, name: e.name, k: "song", ts: Date.now(), d: d0, shot: 0 }]).slice(-48);
             b.hero.animHit = (b.hero.animHit || 0) + 1;
             b.hero.animHitDelay = d0 + F.notes[0] + F.fly;
         });
@@ -23498,7 +23518,7 @@ function enemyAttackHero(b, g, en, dmg, lifesteal) {
     const vol = F && F.kind === "missile";
     const hitAt = F ? (vol ? F.at + shot * VOLLEY_GAP + F.fly : atkFxHitAt(F) + shot * MELEE_GAP) : enemyStrikeMs(en) + shot * (BAKED_PROJECTILE.has(en.name) ? VOLLEY_GAP : MELEE_GAP);
     if (F)
-        b.atkFx = (b.atkFx || []).concat([{ id: b.fxSeq = (b.fxSeq || 0) + 1, en: en.id, name: en.name, k: fxK, ts: Date.now(), d: s0, shot, v: en.__fxV }]).slice(-12);
+        b.atkFx = (b.atkFx || []).concat([{ id: b.fxSeq = (b.fxSeq || 0) + 1, en: en.id, name: en.name, k: fxK, ts: Date.now(), d: s0, shot, v: en.__fxV }]).slice(-48);
     if (shot === 0) {
         en.animAtkDelay = s0;
         en.animAtkHold = null;
@@ -23920,7 +23940,7 @@ function enemyPhase(b, g) {
                     en.animAtk = (en.animAtk || 0) + 1;
                     en.animAtkDelay = s0;
                     en.animAtkK = null;
-                    b.atkFx = (b.atkFx || []).concat([{ id: b.fxSeq = (b.fxSeq || 0) + 1, en: en.id, to: kn.id, name: en.name, k: "ward", ts: Date.now(), d: s0, shot: 0 }]).slice(-12);
+                    b.atkFx = (b.atkFx || []).concat([{ id: b.fxSeq = (b.fxSeq || 0) + 1, en: en.id, to: kn.id, name: en.name, k: "ward", ts: Date.now(), d: s0, shot: 0 }]).slice(-48);
                     kn.flags.wardAt = Date.now() + land;
                     dispMark(b, land + 500);
                 }
@@ -25518,12 +25538,12 @@ html body .et-foe.sized .et-esprite.et-egroup{font-size:calc(var(--h) * .6)}
 .et-mw-item{position:absolute;width:44px;height:44px;pointer-events:auto;animation:mwIn .45s cubic-bezier(.34,1.56,.64,1) both}
 .et-mw-item.rise{animation:skelRise 1.6s ease-out 1 backwards}
 .et-mw-pulse{position:absolute;inset:0;display:block}
-.et-mw-pulse.on{animation:mwPunch .7s ease-out 1}
+.et-mw-pulse.on{animation:mwPunch .7s ease-out var(--pd,0ms) 1}
 .et-mw-icon,.et-mw-glow{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 2px 3px rgba(0,0,0,.55))}
 .et-mw-glow{opacity:0}
-.et-mw-pulse.on .et-mw-glow{animation:mwGlow 1s ease-out 1}
+.et-mw-pulse.on .et-mw-glow{animation:mwGlow 1s ease-out var(--pd,0ms) 1}
 .et-mw-emoji{position:absolute;inset:4px;border-radius:50%;background:#10241c;border:2px solid #5ee8a4;display:flex;align-items:center;justify-content:center;font-size:19px;box-shadow:0 0 8px rgba(94,232,164,.45)}
-.et-mw-pulse.on .et-mw-emoji{animation:mwEmoji 1s ease-out 1}
+.et-mw-pulse.on .et-mw-emoji{animation:mwEmoji 1s ease-out var(--pd,0ms) 1}
 .et-mw-item.ring{width:34px;height:34px;left:-17px;top:-17px}
 .et-mw-flash{position:absolute;inset:0;display:block;animation:fpPulse 2.4s ease-in-out infinite}
 .et-mw-item.ring .et-mw-emoji{inset:2px;font-size:15px}
@@ -25739,6 +25759,10 @@ html body .et-encmeet .et-esprite.et-eanim{font-size:140px}
 @keyframes stunBirds{from{background-position:0% 0}to{background-position:100% 0}}
 .et-atkfx-sheet,.et-atkfx-missile,.et-atkfx-burst{position:absolute;pointer-events:none;background-repeat:no-repeat}
 .et-atkfx-missile{filter:drop-shadow(0 0 6px rgba(120,220,255,.8))}
+.et-laser-muzzle,.et-laser-burst{position:absolute;pointer-events:none;border-radius:50%;z-index:4;background:radial-gradient(circle,#fff 0,#fff 18%,var(--lc) 42%,transparent 70%)}
+.et-laser-muzzle{animation:laserMuzzle .48s ease-out both}
+.et-laser-burst{animation:atkBurst .36s ease-out both}
+@keyframes laserMuzzle{0%{transform:scale(.3);opacity:0}15%{transform:scale(1.1);opacity:1}70%{transform:scale(.9);opacity:.9}100%{transform:scale(.3);opacity:0}}
 .et-atkfx-burst{border-radius:50%;background:radial-gradient(circle,rgba(235,252,255,.95) 0,rgba(130,220,255,.75) 35%,rgba(60,170,255,0) 70%);animation:atkBurst .45s ease-out forwards}
 @keyframes atkBurst{0%{transform:scale(.25);opacity:1}100%{transform:scale(1.5);opacity:0}}
 .et-fx{position:absolute;inset:0;pointer-events:none;z-index:8;display:flex;align-items:center;justify-content:center;opacity:0}
@@ -26667,8 +26691,8 @@ function MinionItem({ g, b, gr, stroke, flash, className, style }) {
         if (minionTipClose === close.current)
             minionTipClose = null;
     }, []);
-    const pulse = React.createElement("span", { key: "p" + gr.seq, className: "et-mw-pulse" + (gr.seq ? " on" : "") }, minionIconEl(gr, stroke));
-    return React.createElement("div", { ref, className: "et-mw-item" + (className || "") + (MINION_ICON[gr.name] ? " art" : "") + (at ? " tip" : ""), style, onPointerEnter: open, onPointerMove: track, onPointerLeave: leave },
+    const pulse = React.createElement(MinionPulse, { key: "p" + gr.seq, gr, stroke });
+    return React.createElement("div", { ref, className: "et-mw-item" + (className || "") + (MINION_ICON[gr.name] ? " art" : "") + (at ? " tip" : ""), style, "data-min": gr.name, onPointerEnter: open, onPointerMove: track, onPointerLeave: leave },
         flash != null ? React.createElement("span", { className: "et-mw-flash", style: { animationDelay: flash.toFixed(1) + "s" } }, pulse) : pulse,
         gr.count > 1 && React.createElement("span", { className: "et-minicount" }, "\u00d7" + gr.count),
         at && ReactDOM.createPortal(React.createElement("div", { ref: tip, className: "et-minitip float", role: "tooltip" },
@@ -26695,11 +26719,60 @@ function MinionRing({ g, b, groups, hid, bandR, stroke }) {
 const MW_LIFT = 0.32; // the wall's middle sits this many band radii above the ring centre, so a full column of 4 clears the fury orb
 function minionPulse(m) {
     m.actSeq = (m.actSeq || 0) + 1;
+    m.actAt = 0; // display: when its glow shows (salvoShot moves it to its own shot)
+}
+// MINION LASERS (Dec 26 2026, user: the Canopy Hydra head's laser in pink for the Skeletons, in each minion's own colour for the rest; "all minions
+// fire in quick succession at the start of turns, so that attacks overlap"). Display only: the rules still resolve one minion after another at once.
+// A salvo gives every shot its own moment, SALVO_GAP apart (less with many minions), while each beam burns LASER_MS, so several are in the air together.
+// damageEnemy / applyStatusEnemy ask minionBeam for a beam at whatever the shot touches; its hit, bar, flinch and death land LASER_HIT after the beam leaves.
+// Art: trailer_build/deliver_dec26c/build_lasers.py (name -> [sheet row, colour]).
+const MINION_LASER = {"Skeleton": [0, "#ff2fd0"], "Ape": [1, "#a9683f"], "Apprentice": [2, "#2f62e0"], "Badger": [3, "#8d949e"], "Bat (vampire)": [4, "#d9532c"], "Bear": [5, "#c98132"], "Cat": [6, "#8c8fd0"], "Changeling": [7, "#9b45d6"], "Dino": [8, "#b98a4a"], "Donkey": [9, "#c77f7a"], "Dragon": [10, "#a8502f"], "Eagle": [11, "#c4600c"], "Elephant": [12, "#e3cd92"], "Ent": [13, "#b5673a"], "Firefox": [14, "#ff9d1c"], "Fly trap": [15, "#1f9a48"], "Gas Pixie": [16, "#77e877"], "Ghost": [17, "#b9c9dc"], "Fairy Friend": [18, "#2aaeff"], "Armadillo": [19, "#4f9c9a"], "Canary": [20, "#ffce3a"], "Decoy": [21, "#a9d4ee"]};
+const LASER_SHEET = { src: "sprites/fx-minion-lasers.webp?v=1", cw: 407, ch: 94, cols: 5, rows: Object.keys(MINION_LASER).length, a: [38.4, 46.8], b: [367.8, 46.8], h: 34 }; // a = the art's burst (on the enemy), b = its tail (on the minion), h = px tall
+const SALVO_LEAD = 120, SALVO_GAP = 120, SALVO_MAX = 1400, LASER_HIT = 110, LASER_MS = 480;
+function salvo(b, count, fn) {
+    const was = b.__salvo, pd = b.__hitDelay || 0;
+    const S = b.__salvo = { id: b.salvoSeq = (b.salvoSeq || 0) + 1, base: pd, n: 0, gap: Math.min(SALVO_GAP, Math.round(SALVO_MAX / Math.max(1, count))), cur: null, m: null };
+    try {
+        fn();
+    }
+    finally {
+        b.__salvo = was;
+        b.__hitDelay = pd;
+    }
+    return S.n * S.gap; // ms until the next one in line would fire
+}
+// minion m's next shot; a debuff that comes with its attack belongs to the same shot
+function salvoShot(b, m, attack) {
+    const S = b.__salvo;
+    if (!S)
+        return;
+    if (!S.cur || S.m !== m || (attack && S.cur.hit)) {
+        if (S.m !== m)
+            m.actAt = Date.now() + S.base + SALVO_LEAD + S.n * S.gap;
+        S.m = m;
+        S.cur = { at: S.base + SALVO_LEAD + S.n * S.gap, to: {}, hit: false };
+        S.n += 1;
+    }
+    if (attack)
+        S.cur.hit = true;
+    b.__hitDelay = S.cur.at + LASER_HIT;
+}
+function minionBeam(b, en) {
+    const S = b.__salvo, c = S && S.cur;
+    if (!c || c.to[en.id] || BOT.__simming)
+        return;
+    c.to[en.id] = 1;
+    b.atkFx = (b.atkFx || []).concat([{ id: b.fxSeq = (b.fxSeq || 0) + 1, laser: S.m.name, i: b.minions.filter((x) => x.name === S.m.name).indexOf(S.m), en: en.id, ts: Date.now(), d: c.at }]).slice(-48);
+}
+// its icon swaps to the glow picture as its own shot leaves (the wait is fixed when it mounts, so a redraw can't shift it)
+function MinionPulse({ gr, stroke }) {
+    const [wait] = useState(() => Math.max(0, (gr.m.actAt || 0) - Date.now()));
+    return React.createElement("span", { className: "et-mw-pulse" + (gr.seq ? " on" : ""), style: { "--pd": wait + "ms" } }, minionIconEl(gr, stroke));
 }
 // ops that only sit there while the minion stands (grants, damage reduction, triggers) — such a minion has no turn of its own
 const MINION_PASSIVE_OPS = { gain: 1, m_grant: 1, m_dmgred: 1, m_dmg_if_hurt: 1, m_str_link: 1, m_blockatk: 1, m_debuff_block: 1 };
 function minionActsEachTurn(b, m) {
-    return minionOpsResolved(b, m).some((mo) => !MINION_PASSIVE_OPS[mo[0]]);
+    return m.ops.some((mo) => !MINION_PASSIVE_OPS[mo[0]]); // (minionOpsResolved would roll and log the Donkey's choice a second time)
 }
 function MinionWall({ g, b, groups, x, y, stroke }) {
     if (!groups.length)
@@ -26727,7 +26800,7 @@ function enemyCastFx(b, en, k) {
     const F = ATTACK_FX[en.name] && ATTACK_FX[en.name][k];
     if (!F)
         return 0;
-    b.atkFx = (b.atkFx || []).concat([{ id: b.fxSeq = (b.fxSeq || 0) + 1, en: en.id, name: en.name, k, ts: Date.now(), d: b.__hitDelay || 0, shot: 0 }]).slice(-12);
+    b.atkFx = (b.atkFx || []).concat([{ id: b.fxSeq = (b.fxSeq || 0) + 1, en: en.id, name: en.name, k, ts: Date.now(), d: b.__hitDelay || 0, shot: 0 }]).slice(-48);
     return F.hitAt || F.at;
 }
 function EnemyAnim({ name, atk, hit, cls, data, fitH, still, idle, ev, atkK, hitDelay, hitSlow, atkDelay, hold }) {
@@ -27626,7 +27699,7 @@ function procMinionsOnce(b, g) {
     const was = b.__minionAct;
     b.__minionAct = true;
     try {
-        procMinionsOnceInner(b, g);
+        salvo(b, b.minions.length, () => procMinionsOnceInner(b, g));
     }
     finally {
         b.__minionAct = was;
@@ -27656,6 +27729,8 @@ function procMinionsOnceInner(b, g) {
             if (b.over)
                 return;
             const k = mo[0];
+            if (!MINION_PASSIVE_OPS[k] && k !== "m_attack")
+                salvoShot(b, m);
             if (k === "m_attack") {
                 let dmg = mo[1] + (strLink ? h.st.strength : 0) + [0, 0, 2, 2, 3, 3][totemLv(g, "Minion")]
                     + (h.flags.minion_atk_up || 0) + (m.name === "Skeleton" ? (h.flags.skel_atk_up || 0) : 0)
@@ -27664,6 +27739,7 @@ function procMinionsOnceInner(b, g) {
                     const t = mo[5] === "rand" && alive(b).length ? pick(alive(b)) : frontEnemy(b);
                     if (!t)
                         break;
+                    salvoShot(b, m, true);
                     const dealt = damageEnemy(b, g, t, dmg, { flat: true, minion: true, src: m.name });
                     if (mo[4] === "ls" && dealt > 0)
                         heroHeal(g, dealt, b);
@@ -28035,7 +28111,54 @@ function ShurikenStorm({ at }) {
     return React.createElement("div", { ref, className: "et-stars", "aria-hidden": "true" });
 }
 function AttackFxLayer({ b }) {
-    return React.createElement("div", { className: "et-atkfx" }, (b.atkFx || []).map((fx) => React.createElement(fx.hero ? HeroBoltItem : AttackFxItem, { key: fx.id, fx })));
+    useEffect(() => { new Image().src = LASER_SHEET.src; }, []); // ready before the first shot
+    return React.createElement("div", { className: "et-atkfx" }, (b.atkFx || []).map((fx) => React.createElement(fx.hero ? HeroBoltItem : fx.laser ? MinionLaserItem : AttackFxItem, { key: fx.id, fx })));
+}
+// one minion's laser (see MINION LASERS): shoots out of its icon on the aura ring to the enemy's body, burns, thins out. Both ends are
+// measured again on every step, because the ring keeps turning and an enemy may flinch.
+function MinionLaserItem({ fx }) {
+    const ref = useRef(null);
+    useEffect(() => {
+        const layer = ref.current && ref.current.parentElement, age = Date.now() - (fx.ts || 0) - (fx.d || 0), S = LASER_SHEET, L0 = MINION_LASER[fx.laser] || MINION_LASER.Ghost;
+        if (!layer || age > LASER_MS)
+            return;
+        const timers = [], els = [];
+        const make = (cls) => { const e = document.createElement("div"); e.className = cls; layer.appendChild(e); els.push(e); return e; };
+        timers.push(setTimeout(() => {
+            const scene = layer.parentElement, foe = scene.querySelector('[data-eid="' + fx.en + '"]');
+            if (!foe)
+                return;
+            const icon = scene.querySelector('.et-hero [data-min="' + fx.laser + '"]'), skulls = scene.querySelectorAll(".et-hero .et-furypieces:not(.et-minring) .fp-sprite");
+            const from = icon || skulls[Math.max(0, fx.i) % (skulls.length || 1)] || scene.querySelector(".et-hero .et-heroanim .et-eanim-box") || scene.querySelector(".et-hero");
+            const ends = () => {
+                const tb = foe.querySelector(".et-eanim-box") || foe.querySelector(".et-eimg") || foe.querySelector(".et-esprite") || foe;
+                const L = layer.getBoundingClientRect(), z = L.width / (layer.offsetWidth || 1) || 1, p = from.getBoundingClientRect(), q = tb.getBoundingClientRect();
+                return [(p.left + p.width / 2 - L.left) / z, (p.top + p.height / 2 - L.top) / z, (q.left + q.width * 0.42 - L.left) / z, (q.top + q.height * 0.45 - L.top) / z];
+            };
+            const u = S.h / S.ch, beam = make("et-atkfx-sheet"), glow = (cls, r) => { const e = make("et-laser-" + cls); e.style.setProperty("--lc", L0[1]); e.style.width = e.style.height = 2 * r + "px"; e.r = r; return e; };
+            Object.assign(beam.style, { width: S.cw * u + "px", height: S.ch * u + "px", left: "0px", top: "0px", zIndex: 3, backgroundImage: "url(" + S.src + ")", backgroundSize: S.cols * 100 + "% " + S.rows * 100 + "%",
+                transformOrigin: S.b[0] * u + "px " + S.b[1] * u + "px", filter: "drop-shadow(0 0 4px " + L0[1] + ")" });
+            const muzzle = glow("muzzle", 15), t0 = Date.now();
+            let burst = null;
+            const step = () => {
+                const t = Date.now() - t0;
+                if (t >= LASER_MS) { els.forEach((e) => e.remove()); return; }
+                const [x0, y0, x1, y1] = ends(), grow = Math.min(1, 0.12 + t / LASER_HIT), out = Math.max(0, (t - LASER_MS + 140) / 140);
+                const len = Math.hypot(x1 - x0, y1 - y0) / ((S.b[0] - S.a[0]) * u), aim = Math.atan2(y0 - y1, x0 - x1) * 180 / Math.PI;
+                beam.style.backgroundPosition = (Math.floor(t / 66) + fx.id) % S.cols / (S.cols - 1) * 100 + "% " + L0[0] / (S.rows - 1) * 100 + "%";
+                beam.style.transform = "translate(" + (x0 - S.b[0] * u).toFixed(1) + "px," + (y0 - S.b[1] * u).toFixed(1) + "px) rotate(" + aim.toFixed(2) + "deg) scale(" + (len * grow).toFixed(3) + "," + (1 - 0.85 * out).toFixed(3) + ")";
+                beam.style.opacity = (1 - 0.5 * out).toFixed(2);
+                muzzle.style.left = x0 - muzzle.r + "px"; muzzle.style.top = y0 - muzzle.r + "px";
+                if (!burst && t >= LASER_HIT)
+                    burst = glow("burst", 30);
+                if (burst) { burst.style.left = x1 - burst.r + "px"; burst.style.top = y1 - burst.r + "px"; }
+                timers.push(setTimeout(step, 33));
+            };
+            step();
+        }, Math.max(0, -age)));
+        return () => { timers.forEach(clearTimeout); els.forEach((e) => e.remove()); };
+    }, []);
+    return React.createElement("span", { ref, style: { display: "none" } });
 }
 // the hero's own projectile (Dec 9 2026, the Ice Knight's Keyboard Broadsword): leaves the blade's cell point B.from, grows in, flies
 // straight to the struck enemy's body and lands at fx.land (= the slash's delay), then plays its impact burst there
