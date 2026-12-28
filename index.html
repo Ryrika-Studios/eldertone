@@ -26669,10 +26669,10 @@ HERO_ANIM.necromancer_piano = {"cw": 295, "ch": 239, "cols": 22, "rows": 4, "bod
 HERO_ANIM.rogue_piano = {"cw": 288, "ch": 245, "cols": 22, "rows": 4, "body": [9, 20, 199, 220], "a": {"idle": [0, 48, 50], "attack": [48, 22, 50], "hurt": [70, 18, 50]}, "src": "sprites/rogue-piano.webp?v=1"};
 // (Two Daggers was a look of its own from Dec 19 to Dec 26 2026; it is the Rogue's base art now. Old saves with skin "daggers" fall back to it.)
 // The base weapons shoot too since Dec 28 2026 (trailer_build/deliver_dec28/web_projectiles.py): from2 = the tip in the Necromancer's second swing (fx.alt), grow = the bolt's
-// first size. fly 0 = nothing flies, the Impact just bursts on the struck enemy as the blow lands ("at"; the base weapons Dec 26-28)
-const HERO_BOLT = { rogue: {"src": "sprites/fx-rogue-bolt.webp?v=1", "cw": 252, "ch": 240, "n": 18, "loop": 8, "impact": 10, "ms": 50, "impactMs": 100, "res": 1, "anchor": [134, 90], "from": [224.0, 101.6], "at": 400, "fly": 300, "grow": 0.75},
-    necromancer: {"src": "sprites/fx-necro-bolt.webp?v=1", "cw": 237, "ch": 275, "n": 21, "loop": 8, "impact": 13, "ms": 50, "impactMs": 100, "res": 1, "anchor": [116, 122], "from": [354.9, 92.7], "at": 800, "fly": 300, "grow": 0.75, "from2": [340.4, 137.2]},
-    iceknight: {"src": "sprites/fx-ik-bolt.webp?v=1", "cw": 376, "ch": 301, "n": 21, "loop": 8, "impact": 13, "ms": 50, "impactMs": 100, "res": 1, "anchor": [142, 137], "from": [326.3, 148.1], "at": 550, "fly": 300, "grow": 0.75},
+// first size, it swells until it hits. fly 0 = nothing flies, the Impact just bursts on the struck enemy as the blow lands ("at"; the base weapons Dec 26-28)
+const HERO_BOLT = { rogue: {"src": "sprites/fx-rogue-bolt.webp?v=2", "cw": 246, "ch": 240, "n": 21, "loop": 11, "impact": 10, "ms": 30, "impactMs": 100, "res": 1, "anchor": [128, 90], "from": [224.0, 101.6], "at": 400, "fly": 300, "grow": 0.55},
+    necromancer: {"src": "sprites/fx-necro-bolt.webp?v=2", "cw": 236, "ch": 275, "n": 24, "loop": 11, "impact": 13, "ms": 30, "impactMs": 100, "res": 1, "anchor": [115, 122], "from": [354.9, 92.7], "at": 800, "fly": 300, "grow": 0.55, "from2": [340.4, 137.2]},
+    iceknight: {"src": "sprites/fx-ik-bolt.webp?v=2", "cw": 376, "ch": 301, "n": 24, "loop": 11, "impact": 13, "ms": 30, "impactMs": 100, "res": 1, "anchor": [142, 137], "from": [326.3, 148.1], "at": 550, "fly": 300, "grow": 0.55},
     iceknight_guitar: {"src": "sprites/fx-ik-guitar-bolt.webp?v=1", "cw": 246, "ch": 260, "n": 25, "loop": 12, "impact": 13, "ms": 50, "impactMs": 100, "res": 1, "anchor": [122.8, 107.1], "from": [359.8, 178.8], "at": 600, "fly": 300},
     necromancer_piano: {"src": "sprites/fx-necro-piano-bolt.webp?v=1", "cw": 235, "ch": 245, "n": 25, "loop": 12, "impact": 13, "ms": 50, "impactMs": 100, "res": 1, "anchor": [120.0, 100.5], "from": [231.4, 121.8], "at": 600, "fly": 300},
     rogue_piano: {"src": "sprites/fx-rogue-piano-bolt.webp?v=1", "cw": 247, "ch": 235, "n": 25, "loop": 12, "impact": 13, "ms": 50, "impactMs": 100, "res": 1, "anchor": [130.0, 102.4], "from": [241.3, 104.7], "at": 650, "fly": 300},
@@ -28516,8 +28516,8 @@ function HeroBoltItem({ fx }) {
             Object.assign(el.style, { width: B.cw * u + "px", height: B.ch * u + "px", left: (melee ? x1 : x0) - B.anchor[0] * u + "px", top: (melee ? y1 : y0) - B.anchor[1] * u + "px", zIndex: 3,
                 backgroundImage: "url(" + B.src + ")", backgroundSize: B.n * 100 + "% 100%", transformOrigin: B.anchor[0] * u + "px " + B.anchor[1] * u + "px" });
             const pos = (f) => { el.style.backgroundPosition = (f / (B.n - 1)) * 100 + "% 0%"; };
-            const dx = x1 - x0, dy = y1 - y0, fly = Math.max(60, Math.min(B.fly, (fx.land || 0) - now));
-            if (!melee) el.animate([{ transform: "translate(0px,0px)" + rot + " scale(" + (B.grow || .35) + ")", opacity: .6 }, { transform: "translate(" + dx * .25 + "px," + dy * .25 + "px)" + rot + " scale(1)", opacity: 1, offset: .25 },
+            const go = B.grow ? .999 : .25, dx = x1 - x0, dy = y1 - y0, fly = Math.max(60, Math.min(B.fly, (fx.land || 0) - now));
+            if (!melee) el.animate([{ transform: "translate(0px,0px)" + rot + " scale(" + (B.grow || .35) + ")", opacity: B.grow ? 1 : .6 }, { transform: "translate(" + dx * go + "px," + dy * go + "px)" + rot + " scale(1)", opacity: 1, offset: go },
                 { transform: "translate(" + dx + "px," + dy + "px)" + rot + " scale(1)", opacity: 1 }], { duration: fly, easing: "linear", fill: "forwards" });
             let f = 0;
             const t0 = Date.now();
