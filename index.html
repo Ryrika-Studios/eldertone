@@ -22560,13 +22560,13 @@ function checkStealth(b, g) {
     const h = b.hero;
     resSeen(b, "discipline");
     if (h.st.discipline >= g.disciplineMax) {
-        // safety net in case a volley ever grants Discipline again: cap the chain at 6 deep — surplus discipline stays banked for the next trigger
+        // safety net in case a volley ever grants Discipline again: cap the chain at 6 deep
         b.stealthDepth = b.stealthDepth || 0;
         if (b.stealthDepth >= 6) {
             log(b, "Your focus wavers — the next volley waits for its moment.");
             return;
         }
-        h.st.discipline -= g.disciplineMax;
+        h.st.discipline = 0; // the shurikens use up ALL of it, nothing above 10 carries over (user, Dec 27 2026)
         log(b, "Stealth form!"); // shown by the shuriken banner; it ends when the stars have flown
         b.stealthDepth += 1;
         shurikenStrike(b, g);
@@ -37276,7 +37276,7 @@ const STATUS_INFO = {
     spikes: ["Spikes", "Attackers take this much damage when they hit this character."],
     stun: ["Stunned", "Skips its action while stunned."],
     enraged: ["Enraged", "Gain this much Fury at the start of each turn."],
-    discipline: ["Discipline", "Builds toward Stealth Form: at 10, shurikens deal 5 AOE damage — permanently +2 whenever the volley kills an enemy."],
+    discipline: ["Discipline", "Builds toward Stealth Form: at 10, shurikens deal 5 AOE damage — permanently +2 whenever the volley kills an enemy. Discipline then starts again from 0."],
     darkness: ["Darkness", "Your first Darkness calls a Shadow. It can't be hit. Every turn it applies Weakened or Exposed to all enemies, or strikes the front one. Every 10 Darkness raises it 1 level (up to L5): 1 more stack and stronger damage. At L5, every 10 makes it act at once."],
     acid: ["Corroded", "Like Exposed — take 10% more damage per stack — but it never wears off."],
     block: ["Block", "Completely negates the next instance of damage taken."],
