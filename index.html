@@ -20693,7 +20693,7 @@ function damageEnemy(b, g, en, raw, opts = {}) {
         b.hero.animAtk = (b.hero.animAtk || 0) + 1; // the hero's own attack (minion hits and enemy-phase recoil don't swing)
         const hk = heroAnimKey(g);
         if (HERO_BOLT[hk]) // display: the Keyboard Broadsword's ice crescent lands on this enemy as the slash does
-            b.atkFx = (b.atkFx || []).concat([{ id: b.fxSeq = (b.fxSeq || 0) + 1, hero: true, k: hk, en: en.id, ts: Date.now(), land: hd }]).slice(-48);
+            b.atkFx = (b.atkFx || []).concat([{ id: b.fxSeq = (b.fxSeq || 0) + 1, hero: true, k: hk, alt: b.hero.animAtk % 2 === 0, en: en.id, ts: Date.now(), land: hd }]).slice(-48);
     }
     b.lastDealtDamage = true;
     if (en.name === "Sunguard Knight" && en.flags.mageWard && hpDmg > 0 && en.shield <= 0) {
@@ -26570,7 +26570,7 @@ ATTACK_FX["Sled Catapult"] = { attack: { kind: "sled", hitAt: 1950 }, boom: { ki
 //                  else 45% of it) or its kit FX's impact; input waits until the phase has played out (b.__busyUntil);
 //   volleys     -> the k-th projectile of one enemy's turn launches VOLLEY_GAP ms after the previous one, VOLLEY_DY sheet px
 //                  higher/lower, while the attack animation holds its launch frame; melee multi-hits land 200 ms apart.
-const HERO_STRIKE_MS = { rogue: 400, necromancer: 800, iceknight: 550, iceknight_piano: 950, rogue_guitar: 550, necromancer_guitar: 900, iceknight_guitar: 900, necromancer_piano: 900, rogue_piano: 950 }; // looks: the bolt leaves at HERO_BOLT.at, flies 300
+const HERO_STRIKE_MS = { rogue: 700, necromancer: 1100, iceknight: 850, iceknight_piano: 950, rogue_guitar: 550, necromancer_guitar: 900, iceknight_guitar: 900, necromancer_piano: 900, rogue_piano: 950 }; // looks: the bolt leaves at HERO_BOLT.at, flies 300
 const ENEMY_STRIKE_MS = {"Sunguard Knight": 900, "Lich King": 1100, "Gryphon": 396, "Baby Gryphon": 429, "Butterfly": 330, "Siren": 858, "Dragon": 1320, "Dragon|bite": 430, "Dragon|attackfly": 1254, "Dragon|attack": 1320,"Skeleton Warrior":429,"Skeleton Archer":627,"Ice Hedgehog":660,"Red Wand Fairy":462,"Blue Wand Fairy":462,"Yellow Wand Fairy":462,"Snake":560,"Troll":490,"Snow Golem":700,"Yeti":1120,"Fireworks Vendor":600,"Assassin":231,"Bruiser":396,"Gnome Village":528,"Gray Gnome":330,"Red Gnome":330,"Yellow Gnome":561,"Lizard Rider":825,"Snail":429,"Troll Hoard":462,"Troll King":396,"Vineman":429,"Golem":900,"Growing Mass":850,"Ice Troll Axeman":800,"Mushroom":1600,"Fire Imp":390,"Ice Troll Chieftain":850,"Ice Wraith":450,"Salamander":700,"Magpie":700,"Icy Shell":800,"Dire Wolf":700,"Phoenix":760,"Phoenix|fire":830,"Dwarf Queen":700,"Chimera Lion":450,"Chimera Goat":1250,"Chimera Snake":500,"Blimp|boom":1300};
 // RSTAR909 ENEMIES (Dec 5 2026, user: "update the github for any missing enemies"): the Centaur, the Grub + Grub Group, the Zombie
 // (stage 1 + idle2..4 / attack2..4 / hurt2..4 once its arm, leg, head are gone) and the Zombie Arm / Leg / Head, from the same frames
@@ -26647,7 +26647,7 @@ function dispMark(b, t) { if (b && b.__enemyPhase) b.__phaseEnd = Math.max(b.__p
 // Ice Knight hurt (Dec 6 2026) = ICEKNIGHT_DAMAGE.png (9 frames), placed with his idle's exact scale (x0.1575); cells widened 24px left so the lance butt fits.
 // BASE WEAPONS (Dec 26 2026, user: "replacing the base weapon poses"): Fiverr Two Daggers / Orb Wand / Ice Lance (trailer_build/deliver_dec26/
 // web_base_weapons.py), the same artist and scale as the instrument looks. The Necromancer swings two ways in turn (attack / attack2 = "Swing").
-const HERO_ANIM = {"rogue": {"cw": 242, "ch": 232, "cols": 22, "rows": 4, "body": [5, 8, 163, 220], "a": {"idle": [0, 48, 50], "attack": [48, 22, 50], "hurt": [70, 18, 50]}, "src": "sprites/rogue-daggers.webp?v=2"}, "necromancer": {"cw": 387, "ch": 241, "cols": 22, "rows": 6, "body": [113, 17, 170, 220], "a": {"idle": [0, 48, 50], "attack": [48, 28, 50], "attack2": [76, 28, 50], "hurt": [104, 18, 50]}, "src": "sprites/necromancer.webp?v=1"}, "iceknight": {"cw": 345, "ch": 232, "cols": 22, "rows": 5, "body": [19, 7, 187, 220], "a": {"idle": [0, 48, 50], "attack": [48, 24, 50], "hurt": [72, 18, 50]}, "src": "sprites/iceknight.webp?v=1"}};
+const HERO_ANIM = {"rogue": {"cw": 242, "ch": 232, "cols": 22, "rows": 4, "body": [5, 8, 163, 220], "a": {"idle": [0, 48, 50], "attack": [48, 22, 50], "hurt": [70, 18, 50]}, "src": "sprites/rogue-daggers.webp?v=2"}, "necromancer": {"cw": 387, "ch": 241, "cols": 22, "rows": 6, "body": [113, 17, 170, 220], "a": {"idle": [0, 48, 50], "attack": [48, 28, 50], "attack2": [76, 28, 50], "hurt": [104, 18, 50]}, "src": "sprites/necromancer.webp?v=2"}, "iceknight": {"cw": 345, "ch": 232, "cols": 22, "rows": 5, "body": [19, 7, 187, 220], "a": {"idle": [0, 48, 50], "attack": [48, 24, 50], "hurt": [72, 18, 50]}, "src": "sprites/iceknight.webp?v=1"}};
 // ICE KNIGHT "KEYBOARD BROADSWORD" (Dec 9 2026, user: "add the ice knight piano to the github; an option to select it in the character
 // selection screen"). Fiverr delivery, trailer_build/deliver_dec9/web_ik_piano.py: idle 48 / attack (Hero Only) 24 / hurt (Flinch) 18 @50 ms;
 // his attack throws an ice crescent (Projectile Loop) that bursts on the struck enemy (Projectile Impact) - HeroBoltItem draws it.
@@ -26668,10 +26668,11 @@ HERO_ANIM.iceknight_guitar = {"cw": 419, "ch": 252, "cols": 22, "rows": 5, "body
 HERO_ANIM.necromancer_piano = {"cw": 295, "ch": 239, "cols": 22, "rows": 4, "body": [20, 14, 184, 220], "a": {"idle": [0, 48, 50], "attack": [48, 22, 50], "hurt": [70, 18, 50]}, "src": "sprites/necromancer-piano.webp?v=1"};
 HERO_ANIM.rogue_piano = {"cw": 288, "ch": 245, "cols": 22, "rows": 4, "body": [9, 20, 199, 220], "a": {"idle": [0, 48, 50], "attack": [48, 22, 50], "hurt": [70, 18, 50]}, "src": "sprites/rogue-piano.webp?v=1"};
 // (Two Daggers was a look of its own from Dec 19 to Dec 26 2026; it is the Rogue's base art now. Old saves with skin "daggers" fall back to it.)
-// fly 0 = the base weapons: nothing flies, the weapon's own Impact bursts on the struck enemy (in place of the slash) as the blow lands ("at")
-const HERO_BOLT = { rogue: {"src": "sprites/fx-rogue-hit.webp?v=1", "cw": 235, "ch": 239, "n": 10, "loop": 0, "impact": 10, "ms": 50, "impactMs": 100, "res": 1, "anchor": [118.4, 89.3], "from": [0, 0], "at": 400, "fly": 0},
-    necromancer: {"src": "sprites/fx-necro-hit.webp?v=1", "cw": 235, "ch": 274, "n": 13, "loop": 0, "impact": 13, "ms": 50, "impactMs": 100, "res": 1, "anchor": [114.8, 121.2], "from": [0, 0], "at": 800, "fly": 0},
-    iceknight: {"src": "sprites/fx-ik-hit.webp?v=1", "cw": 375, "ch": 299, "n": 13, "loop": 0, "impact": 13, "ms": 50, "impactMs": 100, "res": 1, "anchor": [141.1, 136.3], "from": [0, 0], "at": 550, "fly": 0},
+// The base weapons shoot too since Dec 28 2026 (trailer_build/deliver_dec28/web_projectiles.py): from2 = the tip in the Necromancer's second swing (fx.alt), grow = the bolt's
+// first size. fly 0 = nothing flies, the Impact just bursts on the struck enemy as the blow lands ("at"; the base weapons Dec 26-28)
+const HERO_BOLT = { rogue: {"src": "sprites/fx-rogue-bolt.webp?v=1", "cw": 252, "ch": 240, "n": 18, "loop": 8, "impact": 10, "ms": 50, "impactMs": 100, "res": 1, "anchor": [134, 90], "from": [224.0, 101.6], "at": 400, "fly": 300, "grow": 0.75},
+    necromancer: {"src": "sprites/fx-necro-bolt.webp?v=1", "cw": 237, "ch": 275, "n": 21, "loop": 8, "impact": 13, "ms": 50, "impactMs": 100, "res": 1, "anchor": [116, 122], "from": [354.9, 92.7], "at": 800, "fly": 300, "grow": 0.75, "from2": [340.4, 137.2]},
+    iceknight: {"src": "sprites/fx-ik-bolt.webp?v=1", "cw": 376, "ch": 301, "n": 21, "loop": 8, "impact": 13, "ms": 50, "impactMs": 100, "res": 1, "anchor": [142, 137], "from": [326.3, 148.1], "at": 550, "fly": 300, "grow": 0.75},
     iceknight_guitar: {"src": "sprites/fx-ik-guitar-bolt.webp?v=1", "cw": 246, "ch": 260, "n": 25, "loop": 12, "impact": 13, "ms": 50, "impactMs": 100, "res": 1, "anchor": [122.8, 107.1], "from": [359.8, 178.8], "at": 600, "fly": 300},
     necromancer_piano: {"src": "sprites/fx-necro-piano-bolt.webp?v=1", "cw": 235, "ch": 245, "n": 25, "loop": 12, "impact": 13, "ms": 50, "impactMs": 100, "res": 1, "anchor": [120.0, 100.5], "from": [231.4, 121.8], "at": 600, "fly": 300},
     rogue_piano: {"src": "sprites/fx-rogue-piano-bolt.webp?v=1", "cw": 247, "ch": 235, "n": 25, "loop": 12, "impact": 13, "ms": 50, "impactMs": 100, "res": 1, "anchor": [130.0, 102.4], "from": [241.3, 104.7], "at": 650, "fly": 300},
@@ -28505,8 +28506,8 @@ function HeroBoltItem({ fx }) {
                 return;
             const tb = foe.querySelector(".et-eanim-box") || foe.querySelector(".et-eimg") || foe.querySelector(".et-esprite") || foe;
             const hr = hs.getBoundingClientRect(), tr = tb.getBoundingClientRect(), c = hr.width / A.cw, u = c / z / B.res;
-            const now = Date.now() - (fx.ts || 0), melee = !B.fly;
-            const x0 = (hr.left + B.from[0] * c - L.left) / z, y0 = (hr.top + B.from[1] * c - L.top) / z;
+            const now = Date.now() - (fx.ts || 0), melee = !B.fly, from = fx.alt && B.from2 || B.from;
+            const x0 = (hr.left + from[0] * c - L.left) / z, y0 = (hr.top + from[1] * c - L.top) / z;
             const x1 = (tr.left + tr.width * 0.5 - L.left) / z, y1 = (tr.top + tr.height * 0.45 - L.top) / z;
             const ang = melee ? 0 : Math.atan2(y1 - y0, x1 - x0) * 180 / Math.PI, rot = " rotate(" + ang.toFixed(1) + "deg)";
             const el = document.createElement("div");
@@ -28516,7 +28517,7 @@ function HeroBoltItem({ fx }) {
                 backgroundImage: "url(" + B.src + ")", backgroundSize: B.n * 100 + "% 100%", transformOrigin: B.anchor[0] * u + "px " + B.anchor[1] * u + "px" });
             const pos = (f) => { el.style.backgroundPosition = (f / (B.n - 1)) * 100 + "% 0%"; };
             const dx = x1 - x0, dy = y1 - y0, fly = Math.max(60, Math.min(B.fly, (fx.land || 0) - now));
-            if (!melee) el.animate([{ transform: "translate(0px,0px)" + rot + " scale(.35)", opacity: .6 }, { transform: "translate(" + dx * .25 + "px," + dy * .25 + "px)" + rot + " scale(1)", opacity: 1, offset: .25 },
+            if (!melee) el.animate([{ transform: "translate(0px,0px)" + rot + " scale(" + (B.grow || .35) + ")", opacity: .6 }, { transform: "translate(" + dx * .25 + "px," + dy * .25 + "px)" + rot + " scale(1)", opacity: 1, offset: .25 },
                 { transform: "translate(" + dx + "px," + dy + "px)" + rot + " scale(1)", opacity: 1 }], { duration: fly, easing: "linear", fill: "forwards" });
             let f = 0;
             const t0 = Date.now();
