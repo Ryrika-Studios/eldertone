@@ -28662,7 +28662,12 @@ function popText(p) { // -> [first line, second line]
     if (p.gone)
         return [S[0].replace("% ", "") + " " + p.gone, null];
     const n = vals(p.amt).sort((x, y) => x - y), t = vals(p.tot), all = p.to.length > 1 && p.to.length >= p.alive;
-    return [n[0] + (n.length > 1 ? "-" + n[n.length - 1] : "") + (p.k === "ls" ? "" : " ") + (all ? "AOE " : "") + S[0], t.length === 1 ? S[1](t[0], (p.max || {})[p.k] || 10) : null];
+    return [n[0] + (n.length > 1 ? "-" + n[n.length - 1] : "") + (p.k === "ls" ? "" : " ") + (all ? "AOE " : "") + S[0], popEffect(S[1], t.sort((x, y) => x - y), (p.max || {})[p.k] || 10)];
+}
+// what the TOTAL does now, not just the part added. Several enemies with different totals: "-30/50% Damage"
+function popEffect(f, t, max) {
+    const lo = f(t[0], max), hi = f(t[t.length - 1], max), a = lo.split(" "), c = hi.split(" ");
+    return lo === hi || a.length !== c.length ? hi : a.map((w, i) => w === c[i] ? w : /^[-+]|%$/.test(w) ? w.replace("%", "") + "/" + c[i].replace(/^[-+]/, "") : w + "-" + c[i]).join(" ");
 }
 const POP_HOLD = 3000, POP_LATE = 9500, POP_UNDER = 3200; // ms: how long a text stands (or until the next click, key or played note) / a waiting one older than this is dropped (totems and summons never) / longest wait for a big text to leave
 function AnimeLayer({ b }) {
