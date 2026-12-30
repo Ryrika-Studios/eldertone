@@ -28481,7 +28481,7 @@ function popSync(b, delay) {
     for (const nm in now.m) {
         const p = old.m[nm] || { n: 0, g: 0 }, q = now.m[nm];
         if (q.n > p.n)
-            popAdd(b, { k: "min" + nm, to: "hero", sum: nm, n: q.n - p.n, a: "", b2: popMinionText(b, nm), at });
+            popAdd(b, { k: "min" + nm, to: "hero", sum: nm, n: q.n - p.n, a: "", b2: popMinionText(b, nm), cnt: nm === "Skeleton" ? q.n : 0, at });
         else if (q.n === p.n && q.g > p.g)
             popAdd(b, { k: "grow" + nm, to: "hero", a: nm + " Grows", b2: popMinionText(b, nm), at });
     }
@@ -28520,10 +28520,11 @@ function popAdd(b, p) {
         if (p.sum) {
             q.n += p.n;
             q.b2 = p.b2;
+            q.cnt = p.cnt;
         }
         return;
     }
-    b.pops.push({ id: ++POP_ID, sid: ANIME.sid, made: now, at: p.at, k: p.k, to: [p.to], amt: { [p.to]: p.n || 0 }, tot: { [p.to]: p.t }, gone: p.gone, sum: p.sum, n: p.n, a: p.a, b2: p.b2, foe, alive: alive(b).length });
+    b.pops.push({ id: ++POP_ID, sid: ANIME.sid, made: now, at: p.at, k: p.k, to: [p.to], amt: { [p.to]: p.n || 0 }, tot: { [p.to]: p.t }, gone: p.gone, sum: p.sum, n: p.n, a: p.a, b2: p.b2, cnt: p.cnt, foe, alive: alive(b).length });
 }
 // a text of its own (a card's armed effect, a passive totem)
 function popSay(b, a, b2, totem) {
@@ -28548,8 +28549,13 @@ const INK_CREAM = ["#fffdf2", "#fbf1d6", "#ecd9a8"], INK_GOLD = ["#ffe9a8", "#fa
 const INK = { // [letters, their outline, blot, blot edge]
     rogue: [INK_CREAM, "#0f1f18", "#26623e", "#123322"], necromancer: [INK_CREAM, "#1d0a28", "#70288c", "#3a1149"], iceknight: [INK_CREAM, "#08203a", "#1868b0", "#0b3a66"],
     effect: [INK_GOLD, "#2a0d08", "#8f2f20", "#4d150d"], foe: [INK_CREAM, "#2a0d08", "#8f2f20", "#4d150d"], foeEffect: [INK_GOLD, "#1c0d0a", "#4a1f1c", "#1f0c0b"],
-    gone: [INK_CREAM, "#08203a", "#1868b0", "#0b3a66"], goneIce: [INK_CREAM, "#0f1f18", "#26623e", "#123322"],
+    gone: [INK_CREAM, "#08203a", "#1868b0", "#0b3a66"], // a buff is green, a debuff red, whoever has it (user); their effect lines are the same colour, darker
+    buff: [INK_CREAM, "#0a2412", "#23803d", "#0f4a20"], buffEffect: [INK_GOLD, "#07180d", "#155029", "#0a2f17"],
+    debuff: [INK_CREAM, "#30060a", "#c0202a", "#6d0d14"], debuffEffect: [INK_GOLD, "#24060a", "#7c131b", "#45090e"],
 };
+const POP_BAD = ["weaken", "blind", "exposed", "acid", "stun", "poison", "chilled"];
+// "buff" / "debuff" for a status text (losing Strength or Armored is a debuff); null = its owner's colour (minions, totems, Discipline, Spellbound, Darkness)
+const popTone = (p) => p.a || p.sum || !POP_ST[p.k] || POP_RES[p.k] ? null : POP_BAD.includes(p.k) || p.n < 0 ? "debuff" : "buff";
 const INK_FONT = "'Uncial Antiqua', Georgia, serif";
 let popFontP = null;
 function popFont() { return popFontP || (popFontP = document.fonts && document.fonts.load ? Promise.race([document.fonts.load("20px 'Uncial Antiqua'", "Weakened 40%"), new Promise((r) => setTimeout(r, 1500))]).catch(() => { }) : Promise.resolve()); }
@@ -28740,11 +28746,13 @@ function AnimeLayer({ b }) {
             const el = document.createElement("div");
             el.style.cssText = "position:absolute;left:" + x + "px;top:" + (free - H) + "px;width:0;height:0";
             s.box.appendChild(el);
-            const mine = INK[p.hero] || INK.rogue;
-            const w1 = inkWord(el, { text: a, sz, max, y: 26 * k, ang: p.gone ? -4 : -6, pal: p.gone ? (p.hero === "iceknight" ? INK.goneIce : INK.gone) : p.foe ? INK.foe : mine });
-            let w2 = null;
+            const mine = INK[p.hero] || INK.rogue, tone = popTone(p);
+            const w1 = inkWord(el, { text: a, sz, max, y: 26 * k, ang: p.gone ? -4 : -6, pal: p.gone ? INK.gone : tone ? INK[tone] : p.foe ? INK.foe : mine });
+            let w2 = null, w3 = null;
             if (b2) // it lands while the first line is still landing, over its lower edge
-                later(() => { if (!u.done) w2 = inkWord(el, { text: b2, sz: sz * 0.92, max, x: 3 * k, y: 59 * k, ang: 3, pal: p.foe ? INK.foeEffect : INK.effect }); }, 90);
+                later(() => { if (!u.done) w2 = inkWord(el, { text: b2, sz: sz * 0.92, max, x: 3 * k, y: 59 * k, ang: 3, pal: tone ? INK[tone + "Effect"] : p.foe ? INK.foeEffect : INK.effect }); }, 90);
+            if (b2 && p.cnt) // how many of them stand now ("x3"), in a small blot at the end of the second line
+                later(() => { if (!u.done && w2) w3 = inkWord(el, { text: "x" + p.cnt, sz: sz * 0.86, x: 3 * k + w2.w / 2 + 21 * k, y: 54 * k, ang: -5, pal: mine }); }, 230);
             if (!p.gone)
                 playShake(0.16);
             u.end = () => {
@@ -28754,6 +28762,8 @@ function AnimeLayer({ b }) {
                 w1.close(p.gone);
                 if (w2)
                     w2.close(p.gone);
+                if (w3)
+                    w3.close(p.gone);
                 later(() => { el.remove(); }, p.gone ? 900 : 200);
                 s.up = s.up.filter((v) => v !== u);
                 later(flush, 30);
