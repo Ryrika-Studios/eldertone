@@ -18401,13 +18401,13 @@ function v3FitLong(el) {
     if (el.__fit === key)
         return;
     el.__fit = key;
-    const title = el.parentElement.querySelector(".v3-title");
+    const title = el.parentElement.querySelector(".v3-title"), size = (x) => parseFloat(getComputedStyle(x).fontSize);
     for (const q of [title, el]) {
         if (!q || !q.clientHeight)
             continue;
         for (let f = 1; f >= 0.4; f -= 0.04) {
             q.style.setProperty("--fit", f.toFixed(2));
-            if (q.scrollHeight <= q.clientHeight + 1 && q.scrollWidth <= q.clientWidth + 1)
+            if (q.scrollHeight <= q.clientHeight + 1 && q.scrollWidth <= q.clientWidth + 1 && !(q === el && title && size(el) * 1.12 > size(title)))   // the name stays the bigger one
                 break;
         }
     }
@@ -26061,6 +26061,19 @@ html body .et-battle .et-scene .et-chords.v3slots .cf.v3card{--pic:36%;--pich:36
 html body .et-battle .et-scene:not(.nodiag) .et-chords.v3slots{row-gap:46px;margin-top:48px}
 html body .et-battle .et-scene .et-chords.v3slots .v3-pic::after{border-width:2px 2px 0}
 }
+/* TITLES AS HEADINGS (Dec 30 2026, user): bold name, always larger than the card's text, on a box in the colour of the card's slot (--slot = SLOT_COLORS) */
+html body .et-battle .et-scene .et-chords.v3slots .v3-title{left:2.5%;right:2.5%;top:43.6%;height:15.4%;box-sizing:border-box;padding:0 2cqw;display:flex;flex-direction:column;justify-content:safe center;text-align:center;border-radius:7px;background:linear-gradient(180deg,rgba(255,255,255,.2),rgba(0,0,0,.16)),var(--slot,#8a5a2b);border:2px solid #24170c;box-shadow:inset 0 0 0 1px rgba(255,255,255,.45);color:#fff;-webkit-text-stroke:.17em #1c1009;paint-order:stroke fill;letter-spacing:.01em;line-height:.93;font:900 calc(var(--fit,1)*min(17cqw,11cqh))/.93 'Alegreya',Georgia,serif}
+html body .et-battle .et-scene .et-chords.v3slots .furious .v3-title{right:2.5%}
+html body .et-battle .et-scene .et-chords.v3slots .v3-text{top:60%}
+html body .et-battle .et-scene .et-chords.v3slots .v3-rune{top:34%;z-index:4}
+@media (orientation:landscape) and (max-height:520px){
+html body .et-battle .et-scene .et-chords.v3slots .v3-title{border-width:1px;border-radius:4px;box-shadow:none;padding:0 1cqw}
+}
+@media (max-width:700px) and (orientation:portrait){
+html body .et-battle .et-scene .et-chords.v3slots .v3-title{top:37.4%;height:16%;border-width:1px;border-radius:4px;box-shadow:none;padding:0 1cqw}
+html body .et-battle .et-scene .et-chords.v3slots .v3-text{top:54.5%}
+html body .et-battle .et-scene .et-chords.v3slots .v3-rune{top:27.5%}
+}
 .et-scene{position:relative;max-width:960px;width:100%;margin:0 auto 10px;border-radius:14px;overflow:hidden;border:2px solid #3c3226;min-height:400px;background:#a34b2c;box-shadow:inset 0 0 70px rgba(0,0,0,.22)}
 .et-scenebg{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
 .et-scenebg-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center bottom;z-index:0;pointer-events:none}
@@ -31326,7 +31339,7 @@ function V3CardFace({ name, baseName, slot, lv, rows, cls, footer, extra, onClic
         React.createElement("img", { className: "v3-banner", src: V3_BANNERS[lvN >= 3 ? "gold" : lvN === 2 ? "silver" : "bronze"], alt: "", draggable: false }),
         React.createElement("div", { className: "v3-panel" }),
         v3.fury ? React.createElement(FuryFlame, { key: "fury", mult: v3.fury, slot }) : null,
-        React.createElement("div", { className: "v3-title" }, dispTitle(name, lv)),
+        React.createElement("div", { className: "v3-title", style: { "--slot": SLOT_COLORS[slot] } }, dispTitle(name, lv)),
         React.createElement("div", { className: "v3-text", ref: (el) => v3FitRef(el) }, v3Rows(v3.txt || rows, v3.max).map((r, ri) => {
             const on = charge == null || charge >= r.needs;
             return React.createElement("div", { key: ri, className: "v3-row" + (on ? "" : " dim") + (r.bag ? " bag" : "") }, r.segs.map((s, si) => {
