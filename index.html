@@ -18376,9 +18376,38 @@ function v3Rows(txt, max) {
     }).concat(bagNote ? [{ segs: [{ t: "Grab Bag: " + bagNote }], needs: 0, bag: true }] : []);
 }
 // shrink a V3 card's text until it fits its panel (sizes are cqw, so the fit holds at any card width)
+// LONG CARDS: the battle row's text starts big and shrinks (--fit) until it fits its paper; every card's text box is watched, since the
+// row gets its real size only after the page is fitted to the window
+const v3FitRef = (el) => {
+    v3FitText(el);
+    if (el && !el.__seen && el.closest(".v3slots") && typeof ResizeObserver !== "undefined") {
+        el.__seen = true;
+        new ResizeObserver(() => setTimeout(() => v3FitText(el), 0)).observe(el);
+    }
+};
+if (typeof document !== "undefined" && document.fonts && document.fonts.addEventListener)   // letters change width when the web font arrives
+    document.fonts.addEventListener("loadingdone", () => document.querySelectorAll(".v3slots .v3-text").forEach((el) => { el.__fit = ""; v3FitText(el); }));
+function v3FitLong(el) {
+    const key = [el.clientWidth, el.clientHeight, el.parentElement.textContent].join("|");
+    if (el.__fit === key)
+        return;
+    el.__fit = key;
+    const title = el.parentElement.querySelector(".v3-title");
+    for (const q of [title, el]) {
+        if (!q || !q.clientHeight)
+            continue;
+        for (let f = 1; f >= 0.4; f -= 0.04) {
+            q.style.setProperty("--fit", f.toFixed(2));
+            if (q.scrollHeight <= q.clientHeight + 1 && q.scrollWidth <= q.clientWidth + 1)
+                break;
+        }
+    }
+}
 function v3FitText(el) {
     if (!el)
         return;
+    if (el.closest(".v3slots"))
+        return v3FitLong(el);
     el.style.fontSize = "";
     if (!el.clientHeight)
         return;
@@ -25268,7 +25297,7 @@ function makeStore(g, variant) {
 const LOCKED_MODE = "totems"; // totem build only (relic machinery dormant)
 // ============================== UI ==============================
 const CSS = `
-@import url('https://fonts.googleapis.com/css2?family=Cormorant+SC:wght@500;600;700&family=Alegreya:ital,wght@0,400;0,500;0,700;0,900;1,400&family=Alegreya+Sans:wght@800&family=Uncial+Antiqua&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+SC:wght@500;600;700&family=Alegreya:ital,wght@0,400;0,500;0,700;0,900;1,400&family=Alegreya+Sans:wght@500;700;800&family=Uncial+Antiqua&display=swap');
 .et-badge.temp{outline:1px dashed rgba(255,255,255,.7);outline-offset:-2px;opacity:.92}
 .et-cs{position:fixed;inset:0;z-index:50;background:#14100c url(sprites/cs-bg.webp?v=1) center/cover no-repeat;color:#efe6cf;display:flex;flex-direction:column;overflow:hidden auto;font-family:'Alegreya',Georgia,serif}
 .et-cs-head{flex:0 0 auto;background:rgba(0,0,0,.88);text-align:center;padding:12px 0 10px;font-family:'Cormorant SC',serif;font-weight:700;font-size:32px;color:#e9a83a;letter-spacing:.5px}
@@ -25875,6 +25904,7 @@ html body .et-encmeet .et-esprite.et-eanim{font-size:140px}
 @keyframes fury2x{from{opacity:0;transform:scale(.3)}}
 .v3-art{position:absolute;left:12.1%;top:10.5%;width:77%;height:40.3%;object-fit:cover;z-index:0}
 .v3-noart{display:flex;align-items:center;justify-content:center;font-size:16cqw;background:linear-gradient(180deg,#2d3b46,#1b242c)}
+.v3-panel{display:none}
 .v3-ring{position:absolute;left:4.2%;top:3%;width:20%;aspect-ratio:1;border-radius:50%;background:#1b252b;box-shadow:0 0 0 .5cqw rgba(255,255,255,.2),0 .4cqw .8cqw rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:3}
 .v3-ring svg{width:118%;height:118%}
 
@@ -25937,6 +25967,56 @@ html body .et-encmeet .et-esprite.et-eanim{font-size:140px}
 .et-scene .et-chords .cf .cf-rows{font-size:11px;line-height:1.3}
 .et-scene .et-chords .cf .cf-banner h4{font-size:12.5px}
 @media (max-width:700px){.et-scene .et-chords{grid-template-columns:repeat(4,1fr)}.et-scene .et-chords .cf{grid-column:auto !important}}
+/* LONG CARDS (Dec 30 2026, user): the battle row runs across the whole window; each card = a small picture in its class frame on top,
+   then a tall sheet of paper with the name and big text. Sizes go by the card's own width and height (cqw / cqh). */
+html body .et-battle .et-scene,html body .et-battle .et-scene .et-chords.v3slots{max-width:none}
+html body .et-battle .et-scene .et-chords.v3slots .cf.v3card.locked{opacity:.78}
+html body .et-battle .et-scene .et-chords.v3slots .et-slot{aspect-ratio:auto;height:100%}
+html body .et-battle .et-scene .et-chords.v3slots .v3cell{height:100%;position:relative;display:block}
+html body .et-battle .et-scene .et-chords.v3slots .cf.v3card{aspect-ratio:auto;height:100%;container-type:size;background-size:100% 71%;background-position:top}
+html body .et-battle .et-scene .et-chords.v3slots .v3-art{left:8%;width:84%;top:6%;height:31%}
+html body .et-battle .et-scene .et-chords.v3slots .v3-banner{display:none}
+html body .et-battle .et-scene .et-chords.v3slots .v3-panel{display:block;position:absolute;left:0;right:0;top:36%;bottom:0;z-index:1;border-radius:9px;background:linear-gradient(180deg,#fbf4e1,#efe4c8);border:2px solid #b87333;border-top-width:5px;box-shadow:0 2px 6px rgba(0,0,0,.45)}
+html body .et-battle .et-scene .et-chords.v3slots .lv2 .v3-panel{border-color:#a6b0bc}
+html body .et-battle .et-scene .et-chords.v3slots .lv3 .v3-panel{border-color:#d4a423}
+html body .et-battle .et-scene .et-chords.v3slots .v3-ring{left:1.5%;top:1.5%;width:min(23cqw,17cqh)}
+html body .et-battle .et-scene .et-chords.v3slots .v3-rune{left:-1%;top:33%;width:min(21cqw,15cqh)}
+html body .et-battle .et-scene .et-chords.v3slots .v3-title{left:min(21cqw,15cqh);right:4%;top:38%;height:14.5%;color:#3a2413;text-shadow:none;line-height:.95;font:700 calc(var(--fit,1)*min(12.5cqw,8.6cqh)) 'Cormorant SC',serif}
+html body .et-battle .et-scene .et-chords.v3slots .v3-text{left:5%;right:5%;top:53.5%;bottom:3%;height:auto;justify-content:safe center;gap:1.2cqh;line-height:1.14;font:500 calc(var(--fit,1)*min(12cqw,8.4cqh)) 'Alegreya Sans',system-ui,sans-serif}
+html body .et-battle .et-scene .et-chords.v3slots .v3-row.dim,html body .et-battle .et-scene .et-chords.v3slots .v3-row:not(.dim) .v3num.dim{opacity:.6}
+html body .et-battle .et-scene .et-chords.v3slots .v3-text,html body .et-battle .et-scene .et-chords.v3slots .v3-title{z-index:3}
+html body .et-battle .et-scene .et-chords.v3slots .furious .v3-text{left:9.5%;right:9.5%;bottom:6.5%}html body .et-battle .et-scene .et-chords.v3slots .furious .v3-title{right:8%}
+/* notes ("needs full charge") stand on the foot of the paper */
+html body .et-battle .et-scene .et-chords.v3slots .v3cell .v3-text{bottom:13%}
+html body .et-battle .et-scene .et-chords.v3slots .v3-footbelow{position:absolute;left:4%;right:4%;bottom:2.5%;max-width:none;padding:0;z-index:4;color:#8a4a12;font:700 12px 'Alegreya Sans',sans-serif;line-height:1.1}
+/* the flame is drawn for a 1 : 1.395 card: stretch it to this one */
+html body .et-battle .et-scene .et-chords.v3slots .v3-fury{top:-24.4cqh;height:130cqh}
+html body .et-battle .et-scene .et-chords.v3slots .v3-fury2x{top:4cqh;width:min(44cqw,34cqh);left:calc(50cqw - min(22cqw,17cqh));margin-top:-9cqh}
+@media (min-width:900px) and (min-height:521px){
+html body .et-root.et-battle{padding:10px 8px 6px}
+html body .et-battle > .et-topbar{max-width:none;width:max-content;max-width:100%;padding:5px 14px;margin-bottom:8px}
+/* the turn + log stand in the open at the left end of the battlefield instead of above it */
+html body .et-battle .et-battlehud{position:relative;height:0;z-index:6}
+html body .et-battle .et-turnline{position:absolute;left:12px;top:12px;width:min(230px,16.5%);margin:0;text-align:left !important;font-size:14px;line-height:1.25;color:#f3e6c8 !important;text-shadow:0 0 3px #000,0 0 3px #000,0 1px 4px #000;pointer-events:none}
+html body .et-battle .et-battlehud .et-log{position:absolute;left:12px;top:84px;width:min(230px,16.5%);height:190px;background:rgba(14,11,8,.72);margin:0}
+html body .et-battle .et-scene{flex:1 0 auto;display:flex;flex-direction:column;margin:0}
+html body .et-battle .et-scene-inner{flex:1 0 auto;padding-left:max(min(276px,19.5%),calc(100% - 1500px))}
+html body .et-scene.nodiag .et-scene-inner{height:370px}
+html body .et-battle .et-scene .et-chords.v3slots{flex:1000 0 318px;max-height:max(372px,calc(23vw / var(--etz,1)));margin:68px 6px 6px;padding:0;gap:8px;grid-template-rows:100%;align-items:stretch}
+html body .et-battle .et-scene.nodiag .et-chords.v3slots{flex-basis:372px;margin-top:14px}
+html body .et-battle .et-scene .et-chords.v3slots .et-fingering{width:auto;height:58px;left:50%;transform:translateX(-50%);bottom:calc(100% + 6px)}
+}
+@media (orientation:landscape) and (max-height:520px){
+html body .et-battle .et-scene .et-chords.v3slots{height:max(140px,38.5vh);margin-top:5.9%;margin-bottom:2px;grid-template-rows:100%;align-items:stretch;max-width:none}
+html body .et-battle .et-scene .et-chords.v3slots .v3-panel{border-width:1px;border-top-width:3px;border-radius:6px}
+html body .et-battle .et-scene .et-chords.v3slots .v3-footbelow{font-size:9px}
+}
+@media (max-width:700px) and (orientation:portrait){
+html body .et-battle .et-scene .et-chords.v3slots{grid-auto-rows:172px;margin-left:0;margin-right:0;padding:0 2px;gap:4px;align-items:stretch}
+html body .et-battle .et-scene:not(.nodiag) .et-chords.v3slots{row-gap:60px}
+html body .et-battle .et-scene .et-chords.v3slots .v3-panel{border-width:1px;border-top-width:3px;border-radius:6px}
+html body .et-battle .et-scene .et-chords.v3slots .v3-footbelow{font-size:9px}
+}
 .et-scene{position:relative;max-width:960px;width:100%;margin:0 auto 10px;border-radius:14px;overflow:hidden;border:2px solid #3c3226;min-height:400px;background:#a34b2c;box-shadow:inset 0 0 70px rgba(0,0,0,.22)}
 .et-scenebg{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
 .et-scenebg-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center bottom;z-index:0;pointer-events:none}
@@ -28818,7 +28898,7 @@ function AnimeLayer({ b }) {
             mark(".et-battle .et-intent-top, .et-battle .et-hprow, .et-battle .et-ehprow, .et-battle .et-fury-orb", 1800);
             mark(".et-battle .et-endturn", 1500);
             mark(".et-battle .et-totrow > span", 1500);
-            mark(".et-battle .et-scene .et-log, .et-battle .et-scene .et-badgerow", 250);
+            mark(".et-battle .et-log, .et-battle .et-scene .et-badgerow", 250);
             // a status or an attack stays on its own side of the field, so it never seems to be the other's
             const foeX = Array.from(document.querySelectorAll(".et-battle .et-foe[data-eid]")).map((e) => e.getBoundingClientRect()).filter((r) => r.width).map((r) => r.left);
             const mid = foeX.length ? (hero.right + Math.min(...foeX)) / 2 : scene.left + scene.width / 2, side = cols ? 1 : POP_ST[p.k] ? -1 : 0;
@@ -31086,13 +31166,14 @@ function V3CardFace({ name, baseName, slot, lv, rows, cls, footer, extra, onClic
             SLOT_ORBS[slot] ? React.createElement("img", { src: SLOT_ORBS[slot], alt: slot })
                 : React.createElement("span", null, slot)),
         React.createElement("img", { className: "v3-banner", src: V3_BANNERS[lvN >= 3 ? "gold" : lvN === 2 ? "silver" : "bronze"], alt: "", draggable: false }),
+        React.createElement("div", { className: "v3-panel" }),
         v3.fury ? React.createElement(FuryFlame, { key: "fury", mult: v3.fury, slot }) : null,
         React.createElement("div", { className: "v3-title" }, dispTitle(name, lv)),
-        React.createElement("div", { className: "v3-text", ref: (el) => v3FitText(el) }, v3Rows(v3.txt || rows, v3.max).map((r, ri) => {
+        React.createElement("div", { className: "v3-text", ref: (el) => v3FitRef(el) }, v3Rows(v3.txt || rows, v3.max).map((r, ri) => {
             const on = charge == null || charge >= r.needs;
             return React.createElement("div", { key: ri, className: "v3-row" + (on ? "" : " dim") + (r.bag ? " bag" : "") }, r.segs.map((s, si) => {
                 if (!s.scale)
-                    return React.createElement("span", { key: si }, s.t);
+                    return React.createElement("span", { key: si }, charge != null && /^ ?\/ ?$/.test(s.t) ? "\u00a0/\u00a0" : s.t);
                 const now = charge != null && charge === s.needs;
                 return React.createElement("span", { key: si, className: "v3num" + (now ? " now" : charge != null ? " dim" : "") }, s.t);
             }));
