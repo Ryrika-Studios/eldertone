@@ -19812,7 +19812,7 @@ function intentTipLinesBase(b, en) {
         else if (p[0] === "hero_stat")
             lines.push("⬇ Will lower your " + (p[1] === "armored" ? "Armored" : p[1] === "strength" ? "Strength" : p[1]) + " by " + (-p[2]) + (p[3] === "turn" ? " for one turn." : " for the rest of the battle."));
         else
-            lines.push("✦ A special move unique to this enemy — watch the battle log when it happens.");
+            lines.push("✦ A special move unique to this enemy.");
     }
     if (red > 0 && (en.intent.parts || []).some((p) => p[0] === "D" || p[0] === "LD"))
         lines.push("👻 Your minion's " + red + "% damage reduction is already counted in these numbers.");
@@ -25348,7 +25348,7 @@ html body .et-mix-b .et-fingering{position:static;width:64px;filter:none}
 .et-root.micon .et-choice .et-btn::before{counter-increment:pick;content:counter(pick,upper-alpha) ". ";font-weight:800;color:#2a1606}
 .et-heard.bad{background:rgba(48,26,8,.9);border-color:#ffb868;color:#fff0d8}
 @media (orientation:portrait) and (max-width:600px){.et-heard{left:8px;right:84px;transform:none;width:auto;max-width:none;font-size:14px}}
-@media (orientation:landscape) and (max-height:520px){html body .et-heard{top:51px;left:178px;transform:none;max-width:250px;text-align:left;font-size:13px;padding:4px 10px;border-radius:9px}html body .et-battle:has(.et-heard) .et-battlehud .et-log{visibility:hidden}}
+@media (orientation:landscape) and (max-height:520px){html body .et-heard{top:51px;left:178px;transform:none;max-width:250px;text-align:left;font-size:13px;padding:4px 10px;border-radius:9px}}
 .et-cs-arrow:hover{color:#f0c24a}
 .et-cs-arrow.l{left:0}.et-cs-arrow.r{right:0}
 .et-cs-info{display:flex;flex-direction:column;gap:14px;align-self:center}
@@ -25524,15 +25524,12 @@ html body .et-root.et-battle{padding-bottom:8px}
 html body .et-scene-inner{min-height:0;height:370px;zoom:var(--etstage,1)}
 html body .et-scene.nodiag .et-scene-inner{height:426px}
 }
-@media (min-width:900px) and (min-height:521px) and (max-height:880px){
-html body .et-battle .et-log{height:64px}
-}
 /* head script: a screen that is too tall shrinks below the top bar; the bar itself keeps its size */
 #root[data-fit] .et-root > .et-topbar{zoom:var(--etbar,1)}
 #root[data-fit="page"] .et-root > *:not(.et-topbar):not(style):not(.et-lf):not([style*="position: fixed"]){zoom:var(--etfit,1)}
 .et-evbg{aspect-ratio:16/9}
-/* COMPACT LANDSCAPE (phones held sideways, Oct 4 2026): one-row top bar, the log floats over
-   the empty sky, fighters scaled down, fixed-width cards; a fit-to-height zoom (head script) does the rest */
+/* COMPACT LANDSCAPE (phones held sideways, Oct 4 2026): one-row top bar,
+   fighters scaled down, fixed-width cards; a fit-to-height zoom (head script) does the rest */
 @media (orientation:landscape) and (max-height:520px){
 html body .et-root{padding:4px 4px 4px;min-height:0}
 html body .et-topbar{flex-wrap:nowrap;gap:4px 10px;padding:3px 8px;margin:0 auto 4px;font-size:12px;max-width:none;white-space:nowrap;width:max-content;justify-content:flex-start}
@@ -25542,11 +25539,9 @@ html body .et-hpbar{width:70px}html body .et-furybar{width:56px}
 html body .et-battlehud{position:relative;height:0;z-index:6;width:100%;max-width:960px;margin:0 auto;align-self:center}
 html body .et-turnline{position:absolute;top:4px;left:0;right:0;margin:0;font-size:12px;pointer-events:none;color:#efe3cb !important;text-shadow:0 0 2px #000,0 0 2px #000,0 0 3px #000,0 1px 4px #000}
 html body .et-keyhelp{display:none}
-html body .et-battlehud .et-log{position:absolute;top:22px;left:50%;transform:translateX(-50%);width:240px;height:62px;padding:4px 8px;font-size:11px;background:rgba(0,0,0,.72);max-width:none;margin:0}
 html body .et-scene{min-height:0;margin-bottom:0}
 html body .et-battle > .et-topbar{position:relative;z-index:7;margin-bottom:-27px;background:rgba(0,0,0,.78)}
 html body .et-battle .et-turnline{top:31px;left:182px;right:auto;text-align:left}
-html body .et-battle .et-battlehud .et-log{top:51px;left:178px;transform:none;width:220px;height:46px}
 html body .et-battle .et-battlehud,html body .et-battle .et-scene{max-width:none}
 html body .et-scene-inner{min-height:0;margin-top:0;padding-top:calc(27px / (.71 * var(--etstage,1)));padding-bottom:4px;padding-right:calc(50px / (.71 * var(--etstage,1)));zoom:calc(.71 * var(--etstage,1))}
 html body .et-endturn{width:54px;height:80px;right:8px;top:36px;padding:0 0 0 9px;border-width:2px}html body .et-endturn>span{font-size:11.5px}html body .et-endturn i{font-size:10px;margin-top:3px}html body .et-fingering{width:58.8%;left:21.2%}
@@ -25711,8 +25706,6 @@ html body .et-foe.sized .et-esprite.et-egroup{font-size:calc(var(--h) * .6)}
 .et-chord .slot{position:absolute;top:-8px;left:-8px;width:24px;height:24px;border-radius:50%;background:#28211a;color:#c9a24b;font-family:'Cormorant SC',serif;font-weight:700;display:flex;align-items:center;justify-content:center;border:1px solid #c9a24b;font-size:13px}
 .et-chord h4{margin:0 0 3px;font-family:'Cormorant SC',serif;font-size:14.5px;font-weight:700;line-height:1.1;padding-left:10px}
 .et-chord .fx{font-size:12px;line-height:1.3;min-height:44px;color:#3c3225}
-.et-log{max-width:900px;margin:0 auto;background:rgba(0,0,0,.35);border:1px solid #3c3226;border-radius:10px;padding:8px 12px;height:92px;overflow-y:auto;font-size:13px;color:#cbbfa6}
-.et-log div{padding:1px 0;border-bottom:1px dotted rgba(255,255,255,.04)}
 .et-actions{display:flex;gap:10px;justify-content:center;margin:12px 0}
 .et-map{max-width:640px;margin:0 auto}
 .et-node{display:flex;align-items:center;gap:12px;padding:9px 12px;border-radius:8px;border:1px solid #3c3226;margin-bottom:6px;background:rgba(0,0,0,.25)}
@@ -26227,9 +26220,8 @@ html body .et-battle .et-scene .et-chords.v3slots .v3-pic::after{border-width:2p
 .et-btext-t{font-family:'Cormorant SC',Georgia,serif;font-weight:700;font-size:clamp(17px,6.6cqw,44px);line-height:1.05;letter-spacing:.02em;color:#fff6dc}
 .et-btext-x{font-family:'Alegreya',Georgia,serif;font-weight:700;font-size:clamp(13px,3.2cqw,21px);line-height:1.2;margin-top:3px;color:var(--bc)}
 .et-btext-n{font-family:'Alegreya',Georgia,serif;font-weight:500;font-size:clamp(11px,2.2cqw,14px);line-height:1.2;margin-top:2px;color:#fff1d0}
-/* phones: the text stands where the floating log is, so the log steps aside until the text has gone */
 @media (max-height:520px){.et-inktext{height:clamp(50px,20cqw,88px)}}
-@media (orientation:landscape) and (max-height:520px){html body .et-battle:has(.et-btext) .et-battlehud .et-log{visibility:hidden}.et-btext{top:42px;zoom:calc(1 / (.71 * var(--etstage,1)))}.et-btext-t{font-size:clamp(16px,6.6cqw,21px)}.et-btext-x{font-size:13px}.et-btext-n{font-size:11px}}
+@media (orientation:landscape) and (max-height:520px){.et-btext{top:42px;zoom:calc(1 / (.71 * var(--etstage,1)))}.et-btext-t{font-size:clamp(16px,6.6cqw,21px)}.et-btext-x{font-size:13px}.et-btext-n{font-size:11px}}
 /* the ninja stars fly over the whole screen, in front of the text */
 .et-starlayer{position:fixed;inset:0;z-index:120;pointer-events:none;overflow:hidden}
 .et-stars{position:absolute;inset:0}
@@ -26592,7 +26584,6 @@ const TUT_STEPS = [
     { title: "Pick your target", text: "There are TWO enemies here. Your attacks hit your TARGET — the enemy marked with the gold frame. Click the Grub (or press B, its letter) to target it instead of the Snail.", glow: "foe", pos: "left", sel: ".et-foes .et-foe:nth-child(2)", aim: [0.55, 0.12], require: (g, b) => b.enemies[1] && b.target === b.enemies[1].id },
     { title: "Try it: play Attack", text: "Attack is fully charged — click it (or press 1) to strike your target at full power. One full-power hit should finish the Grub!", glow: "chords", sel: ".et-chords .et-slot:nth-child(1) .cf", aim: [0.5, -0.02], require: (g, b) => b.log.some((l) => l.startsWith("You play Attack")) },
     { title: "Enemy intent", text: "The badge above each enemy is its INTENT — its next move. ⚔ numbers mean an incoming attack, 🛡 a shield, a green arrow a power-up, a status icon (Weakened, Poison…) a debuff it will put on you, and a ✦ star means a SPECIAL move unique to that enemy — a summon, a curse, a trick. Hover the badge for the details. Right now the Snail is winding up a ⚔3 attack…", glow: "foe", pos: "left", sel: ".et-foes .et-foe:nth-child(1) .et-intent-top", aim: [0, 0.5] },
-    { title: "The battle log", text: "When a ✦ special move (or anything else) happens, the full story is written in the BATTLE LOG up here — every hit, buff and surprise of the fight. Glance at it whenever something unexpected happens.", glow: "log" },
     { title: "Block it: play Defend early", text: "You don't have to wait for FULL charge — a chord can be played at any charge it has reached. Defend has just 1 charge, so it grants its first value, 3 Shield — exactly enough to blank the Snail's ⚔3. Play Defend now!", glow: "chords", sel: ".et-chords .et-slot:nth-child(4) .cf", aim: [0.5, -0.02], require: (g, b) => b.log.some((l) => l.startsWith("You play Defend")) },
     { title: "End your turn", text: "Click the END TURN diamond (or press Space). The Snail's attack will break against your Shield — then a new turn begins and your chords charge.", glow: "end", aim: [0.5, -0.02], require: (g, b) => b.turn >= 2 },
     { title: "Fury", text: "The dark orb is FURY — the glowing ring around your hero brightens as it fills. Every hit you land adds 1 charge. A full orb does something DIFFERENT for every hero. You play the ROGUE — when her Fury is full, her next damage chord triggers TWICE, and the orb empties. Fury fills at 3 in this tutorial (7 in a normal run, and some purchases lower it).", glow: "fury", aim: [0.5, -0.05] },
@@ -26600,7 +26591,7 @@ const TUT_STEPS = [
     { title: "Minions", text: "Your E-slot chord summons an Elephant. Play it once it's charged. MINIONS act automatically at the start of every turn and stand on your hero's glowing ring — hover one to see exactly what it does. Playing the chord again makes its minion stronger.", glow: "chords", sel: ".et-chords .et-slot:nth-child(5) .cf", aim: [0.5, -0.02], require: (g, b) => b.minions.length > 0 },
     { title: "You're ready!", text: "That's the core loop: charge chords, read intents, spend Fury, and build up totems and minions as the run grows. Now finish off this Snail to complete the tutorial. Good luck out there!", last: true },
 ];
-const TUT_SEL = { chords: ".et-chords", foe: ".et-foe", end: ".et-endturn", fury: ".et-fury-orb", totems: ".et-totrow", log: ".et-log" };
+const TUT_SEL = { chords: ".et-chords", foe: ".et-foe", end: ".et-endturn", fury: ".et-fury-orb", totems: ".et-totrow" };
 function tutGlow(g, key) {
     const st = g && g.tutorial && TUT_STEPS[g.tutorial.step];
     return st && st.glow === key ? " tut-glow" : "";
@@ -35494,9 +35485,6 @@ function EldertoneInner() {
     const deleteDeckSet = (name) => {
         persistDecks(savedDecks.filter((d) => d.name !== name));
     };
-    const logRef = useRef(null);
-    useEffect(() => { if (logRef.current)
-        logRef.current.scrollTop = 1e6; });
     // ---- save / load (persistent artifact storage; harmless no-op elsewhere) ----
     const SAVE_KEY = "eldertone_save_v1";
     const [gameModeSel, setGameModeSel] = useState(LOCKED_MODE || "relics");
@@ -36901,8 +36889,7 @@ function EldertoneInner() {
                     "Turn ",
                     b.turn,
                     React.createElement("span", { className: "et-keyhelp" }, mic.on ? " \u00B7 Play a card\u2019s chord on your instrument \u00B7 G\u266F ends the turn" : " \u00B7 A\u2013G targets an enemy \u00B7 1\u20137 plays chord A\u2013G \u00B7 Space ends the turn (G\u266F)"),
-                    b.heroStunned ? " · YOU ARE STUNNED" : ""),
-                React.createElement("div", { className: "et-log" + tutGlow(g, "log"), ref: logRef }, b.log.map((l, i) => React.createElement("div", { key: i }, l)))),
+                    b.heroStunned ? " · YOU ARE STUNNED" : "")),
             React.createElement("div", { className: "et-scene et-biome-" + biome + (BATTLE_BG[biome] ? " has-bgart" : "") + (chordDiagram(g) ? "" : " nodiag") },
                 mic.text ? React.createElement("div", { className: "et-heard" + (mic.bad ? " bad" : ""), role: "status" }, mic.text) : null,
                 g.tutorial && TUT_STEPS[g.tutorial.step] && (() => {
