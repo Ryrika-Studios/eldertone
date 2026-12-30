@@ -20057,7 +20057,9 @@ function startBattle(game, enemyNames, kindLabel, hps) {
     }
     b.enemies.filter((e) => e.special === "dwarf_boulders").forEach((dk) => {
         for (let i = 0; i < 3; i++) {
-            const bo = makeEnemy("Boulder");
+            const bo = makeEnemy("Boulder"), at = expandEnemyUnits(enemyNames).length + i;
+            if (hps && hps[at] > 0)
+                bo.hp = bo.maxHp = hps[at]; // as shown on the pre-battle screen
             bo.summonerId = dk.id;
             b.enemies.push(bo);
         }
@@ -22737,11 +22739,12 @@ function bwMirror(b, g, en, p) {
         log(b, en.name + "'s Spellbound healing mends you too (+" + p[1] + ").");
     }
 }
-// DARKNESS = THE SHADOW (Dec 23 2026, user; replaces the AOE levels): the first Darkness of a battle calls a Shadow that stands
+// DARKNESS = THE SHADOW (Dec 23 2026, user; replaces the AOE levels): the Shadow stands
 // in front of the hero. It has no health: nothing can hit it and it blocks nothing. It is not one of the minions (cards, totems,
 // scares and Fury never touch it). Like an enemy it telegraphs one of three moves (never the same one three times running) and
 // does it at the start of your turn, after the minions: Weakened on every enemy, Exposed on every enemy, or damage to the front
-// enemy. L1 = 2 stacks or D1 damage of this biome; every 10 Darkness raises it a level (+1 stack, next damage tier) up to L5;
+// enemy. It appears at 10 Darkness (Dec 30 2026, user; it used to come with the first one) at L1 = 2 stacks or D1 damage of this biome;
+// every further 10 raises it a level (+1 stack, next damage tier) up to L5;
 // at L5 every further 10 makes it act again at once.
 const SHADOW_MAX = 5, SHADOW_MOVES = ["weaken", "exposed", "D"];
 function shadowStacks(lv) { return lv + 1; }
@@ -22751,7 +22754,7 @@ function darknessText(lv, g) {
     return "applies " + n + " Weakened or " + n + " Exposed to every enemy, or deals " + (lo === hi ? lo : lo + "\u2013" + hi) + " damage to the front enemy";
 }
 function darkLv(b) { return Math.min(SHADOW_MAX, (b && b.dark && b.dark.lv) || 0); }
-function darkRisen(b) { return darkLv(b) > 1; } // it has gained at least one level
+function darkRisen(b) { return darkLv(b) > 0; } // the Shadow is there
 function shadowVal(b, g, k) { return k === "D" ? rollTier("D", shadowBiome(g), darkLv(b)) : shadowStacks(darkLv(b)); }
 function shadowRoll(b, g) {
     const D = b.dark, k = pick(SHADOW_MOVES.filter((m) => !(D.last === m && D.rep >= 2)));
@@ -22763,18 +22766,9 @@ function shadowTip(b) {
     const M = b.dark && b.dark.move;
     return !M ? "" : M.k === "D" ? "Next turn it deals " + M.v + " damage to the front enemy." : "Next turn it applies " + M.v + " " + STATUS_INFO[M.k][0] + " to every enemy.";
 }
-function summonShadow(b, g) {
-    if (b.over || b.dark)
-        return;
-    b.dark = { lv: 1, at: [], born: Date.now() + (b.__hitDelay || 0) };
-    shadowRoll(b, g);
-    log(b, "A Shadow rises in front of you (L1). Every turn it " + darknessText(1, g) + ".");
-}
 function checkDarkness(b, g) {
     const h = b.hero, need = g.darknessMax || 10;
     resSeen(b, "darkness");
-    if ((h.st.darkness || 0) > 0)
-        summonShadow(b, g);
     const n = Math.floor((h.st.darkness || 0) / need);
     if (n < 1 || b.over)
         return;
@@ -22784,9 +22778,15 @@ function checkDarkness(b, g) {
 function raiseDarkness(b, g, n) {
     if (b.over)
         return;
-    summonShadow(b, g);
+    const fresh = !b.dark;
+    if (fresh)
+        b.dark = { lv: 0, at: [], born: Date.now() + (b.__hitDelay || 0) };
     const D = b.dark, ups = Math.min(n, SHADOW_MAX - darkLv(b));
     D.lv = darkLv(b) + ups;
+    if (fresh) {
+        shadowRoll(b, g);
+        log(b, "A Shadow rises in front of you.");
+    }
     if (ups > 0) {
         if (D.move)
             D.move.v = shadowVal(b, g, D.move.k); // the move it already planned grows with it
@@ -23290,13 +23290,14 @@ function heroTurnStart(b, g) {
     b.__minionAct = true;
     const mm = h.flags.minions_mult || 0;
     let minionsShown = 0;
+    const waits = (m) => m.totem && b.turn <= 1; // a minion a totem called acts from turn 2 on (user, Dec 30 2026); what it grants while it stands counts at once
     if (mm === -1) {
         if (b.minions.length)
             log(b, "Your minions stand idle, confused.");
     }
     else
-        minionsShown = salvo(b, b.minions.filter((m) => m.ops.some((mo) => !MINION_PASSIVE_OPS[mo[0]])).length, () => minionActOrder(b).forEach((m) => {
-            if (!b.minions.includes(m))
+        minionsShown = salvo(b, b.minions.filter((m) => !waits(m) && m.ops.some((mo) => !MINION_PASSIVE_OPS[mo[0]])).length, () => minionActOrder(b).forEach((m) => {
+            if (waits(m) || !b.minions.includes(m))
                 return; // gone mid-phase (the copy keeps the damage-first order stable)
             m.age += 1;
             if (minionActsEachTurn(b, m))
@@ -25679,6 +25680,7 @@ html body .et-foe.sized .et-esprite.et-egroup{font-size:calc(var(--h) * .6)}
 .et-h1{font-family:'Cormorant SC',serif;font-size:44px;font-weight:700;text-align:center;color:#c9a24b;margin:10px 0 2px;letter-spacing:.1em}
 .et-sub{text-align:center;color:#9d9078;font-style:italic;margin-bottom:22px}
 .et-wordmark{height:20px;width:auto;display:block}
+html body .et-encmini .et-encfoe.wide .et-esprite{font-size:54px}
 .et-logo{display:block;width:auto;height:auto;max-width:min(340px,72vw);max-height:36vh;margin:10px auto 6px}
 .et-panel{background:linear-gradient(#f2e9d5,#e9ddc2);color:#28211a;border:1px solid #b09760;border-radius:10px;box-shadow:0 3px 14px rgba(0,0,0,.45), inset 0 0 0 3px rgba(176,151,96,.25);padding:14px}
 .et-btn{font-family:'Cormorant SC',serif;font-weight:600;font-size:16px;letter-spacing:.05em;background:#c9a24b;color:#241b10;border:1px solid #8d6d2c;border-radius:8px;padding:9px 18px;cursor:pointer;transition:transform .06s, filter .15s}
@@ -26506,17 +26508,20 @@ function enemyTagline(name) {
 // plus — for a Gnome Village — every gnome colour it can summon
 // each unit's health is rolled when the encounter is set up (Oct 17 2026, user) so the
 // pre-battle screens show the REAL numbers; startBattle uses them (index = expanded unit)
+// who else stands on the field from the start: the Dwarf Queen's three Boulders (user, Dec 30 2026: shown on the pre-battle screens, health rolled there too)
+function encSpawns(units) { return units.includes("Dwarf Queen") ? ["Boulder", "Boulder", "Boulder"] : []; }
 function encRollHp(pe) {
     if (!pe || !Array.isArray(pe.names))
         return [];
-    const units = expandEnemyUnits(pe.names);
+    const met = expandEnemyUnits(pe.names), units = met.concat(encSpawns(met));
     if (!Array.isArray(pe.hps) || pe.hps.length !== units.length)
         pe.hps = units.map((nm) => { const d = ENEMIES[nm]; return !d ? 0 : d.special === "ten_hits" ? 10 : rollTier("H", d.biome, d.hp); });
     return pe.hps;
 }
 function encounterPreviewUnits(names) {
     const counts = {}, idx = {};
-    expandEnemyUnits(names).forEach((nm, i) => { counts[nm] = (counts[nm] || 0) + 1; (idx[nm] = idx[nm] || []).push(i); });
+    const met = expandEnemyUnits(names);
+    met.concat(encSpawns(met)).forEach((nm, i) => { counts[nm] = (counts[nm] || 0) + 1; (idx[nm] = idx[nm] || []).push(i); });
     const out = Object.keys(counts).map((nm) => ({ nm, n: counts[nm], idx: idx[nm] }));
     // the Chimera's Lion / Goat / Snake are one beast on the pre-battle screens (user, Oct 17 2026)
     const chi = out.filter((u) => u.nm.indexOf("Chimera ") === 0);
@@ -28720,8 +28725,7 @@ function popSync(b, delay) {
         else if (q.n === p.n && q.g > p.g)
             popAdd(b, { k: "grow" + nm, to: "hero", a: nm + " Grows", b2: popMinionText(b, nm), at });
     }
-    if (now.dark && !old.dark)
-        popAdd(b, { k: "shadow", to: "hero", a: "Shadow Summoned", b2: "Level " + now.dark, at });
+    // the Shadow's arrival is told by the big "Darkness Rises" text (it comes at 10 Darkness)
 }
 function popMinionText(b, nm) { // what it does, in a few words
     const m = b.minions.slice().reverse().find((x) => x.name === nm), nmOf = (k) => (POP_ST[k] || [k])[0];
@@ -31864,7 +31868,7 @@ const BOT = {
                 const dMax = (ctx && ctx.g && ctx.g.darknessMax) || 10;
                 let dv = (o[2] || 0) * 1.0;
                 const ups = Math.floor(((b.hero.st.darkness || 0) + (o[2] || 0)) / dMax);
-                if ((o[2] || 0) > 0 && (ups > 0 || !darkLv(b))) { // the first Darkness calls the Shadow
+                if (ups > 0) { // 10 Darkness calls the Shadow or raises it
                     dv += BOT.darkLevelVal(b, ups, ec, ctx && ctx.g);
                 }
                 return dv;
@@ -32322,7 +32326,7 @@ const BOT = {
         return (2 * shadowStacks(lv) * ec * 0.9 + (lo + hi) / 2) / 3;
     },
     darkLevelVal(b, n, ec, g) {
-        const l0 = darkLv(b), l1 = Math.min(SHADOW_MAX, (l0 || 1) + n), over = (l0 || 1) + n - l1;
+        const l0 = darkLv(b), l1 = Math.min(SHADOW_MAX, l0 + n), over = l0 + n - l1;
         return (BOT.shadowMoveVal(g, l1, ec) - BOT.shadowMoveVal(g, l0, ec)) * BOT.DARK_TURNS + over * BOT.shadowMoveVal(g, l1, ec);
     },
     SKIP_FURY_BUY: 0, // A/B knob: 1 = never buy the 350g furyMax-reduction daily deal
@@ -37637,7 +37641,7 @@ function EldertoneInner() {
             pe && React.createElement("div", { className: "et-encprev et-encmini" }, units.filter((u) => !u.joins).map((u, k) => {
                 const def = u.def || ENEMIES[u.nm] || {};
                 const hpT = hpText(u);
-                return React.createElement("div", { key: k, className: "et-encfoe" },
+                return React.createElement("div", { key: k, className: "et-encfoe" + (u.nm === "Boulder" ? " wide" : "") },
                     FoeSpriteView({ name: u.sprite || u.nm, kind: def.kind || "normal", flags: {}, st: {}, still: true }),
                     React.createElement("div", { className: "ef-name" }, foeName(u)),
                     hpT && React.createElement("div", { className: "ef-hp" }, hpT));
@@ -38248,7 +38252,7 @@ const STATUS_INFO = {
     stun: ["Stunned", "Skips its action while stunned."],
     enraged: ["Enraged", "Gain this much Fury at the start of each turn."],
     discipline: ["Discipline", "Builds toward Stealth Form: at 10, shurikens deal 5 AOE damage — permanently +2 whenever the volley kills an enemy. Discipline then starts again from 0."],
-    darkness: ["Darkness", "Your first Darkness calls a Shadow. It can't be hit. Every turn it applies Weakened or Exposed to all enemies, or strikes the front one. Every 10 Darkness raises it 1 level (up to L5): 1 more stack and stronger damage. At L5, every 10 makes it act at once."],
+    darkness: ["Darkness", "At 10 Darkness a Shadow appears. It can't be hit. Every turn it applies Weakened or Exposed to all enemies, or strikes the front one. Every 10 more raises it 1 level (up to L5): 1 more stack and stronger damage. At L5, every 10 makes it act at once."],
     acid: ["Corroded", "Like Exposed — take 10% more damage per stack — but it never wears off."],
     block: ["Block", "Completely negates the next instance of damage taken."],
     debuff_block: ["Debuff Block", "Prevents the next debuff applied to you."],
