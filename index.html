@@ -26994,8 +26994,6 @@ function minionGift(b, k, n, to, m, wait) {
     while (near.includes(slot))
         slot += 1;
     b.atkFx = (b.atkFx || []).concat([{ id: b.fxSeq = (b.fxSeq || 0) + 1, gift: k, n, to, slot, name: giver.name, i: b.minions.filter((x) => x.name === giver.name).indexOf(giver), ts: now, d }]).slice(-48);
-    if (k === "shield" || k === "heal")
-        popAct(b, giver.name, k, n, to, land);
     b.__popBy = giver.name;
     popSync(b, land);
     b.__popBy = null;
@@ -28518,27 +28516,6 @@ function popMinionText(b, nm) { // what it does, in a few words
     }
     return null;
 }
-// a minion (or the Shadow) acts: "Badger Shield / +5 Shield" over the hero (attacks have no text, only their damage numbers; user, Dec 30). Every gift of one salvo
-// is one text. Its buffs and debuffs are ordinary status texts with its name in front (b.__popBy)
-const popName = (n) => String(n).replace(/ \(.*/, "");
-function popAct(b, name, kind, n, to, delay) {
-    if (!popOn(b) || !(n > 0))
-        return;
-    const now = Date.now(), at = now + Math.max(0, delay || 0) + (b.__popLead || 0), k = "act" + kind + name + (b.__salvo ? b.__salvo.id : "");
-    let p = (b.pops || []).find((x) => x.k === k && x.sid === ANIME.sid && now - x.made < 200);
-    if (!p) {
-        b.pops = (b.pops || []).slice(-40);
-        b.pops.push(p = { id: ++POP_ID, sid: ANIME.sid, made: now, at, k, to: [], act: { name: popName(name), kind, v: [], hits: {} }, foe: false, alive: alive(b).length });
-    }
-    p.at = Math.min(p.at, at);
-    if (!p.to.includes(to))
-        p.to.push(to);
-    p.act.v.push(n);
-    const h = p.act.hits[delay] = p.act.hits[delay] || []; // hits landing together on several enemies are one attack
-    h.push(to);
-    const c = Object.keys(p.act.hits).length;
-    p.cnt = c > 1 ? c : 0;
-}
 const popShort = (p, all) => p.sum ? (p.n > 1 ? p.n + " " : "") + p.sum + (p.n > 1 ? "s" : "")
     : p.a ? p.a : (p.k === "ls" ? p.n : p.n + " " + (all ? "AOE " : "")) + POP_ST[p.k][0];
 function popAdd(b, p) {
@@ -28553,11 +28530,11 @@ function popAdd(b, p) {
         return;
     }
     const now = Date.now(), foe = !!b.__enemyPhase && !POP_RES[p.k] && !p.sum;
-    if (b.__popBy && POP_ST[p.k] && !p.gone)
-        p.by = popName(b.__popBy);
+    if (b.__popBy && POP_ST[p.k])
+        return; // what a minion or the Shadow does has no text, only its summoning (user, Dec 30)
     b.pops = (b.pops || []).slice(-40);
     // the same thing to several enemies, or several times to one: a single text (one action only)
-    const q = b.pops.find((x) => x.sid === ANIME.sid && now - x.made < 200 && x.k === p.k && x.by === p.by && x.gone === p.gone && x.foe === foe && Math.abs(x.at - p.at) < 450 && (x.to[0] === "hero") === (p.to === "hero") && !x.totem);
+    const q = b.pops.find((x) => x.sid === ANIME.sid && now - x.made < 200 && x.k === p.k && x.gone === p.gone && x.foe === foe && Math.abs(x.at - p.at) < 450 && (x.to[0] === "hero") === (p.to === "hero") && !x.totem);
     if (q) {
         if (!q.to.includes(p.to))
             q.to.push(p.to);
@@ -28572,7 +28549,7 @@ function popAdd(b, p) {
         }
         return;
     }
-    b.pops.push({ id: ++POP_ID, sid: ANIME.sid, made: now, at: p.at, k: p.k, to: [p.to], amt: { [p.to]: p.n || 0 }, tot: { [p.to]: p.t }, gone: p.gone, sum: p.sum, n: p.n, a: p.a, b2: p.b2, by: p.by, cnt: p.cnt, foe, alive: alive(b).length });
+    b.pops.push({ id: ++POP_ID, sid: ANIME.sid, made: now, at: p.at, k: p.k, to: [p.to], amt: { [p.to]: p.n || 0 }, tot: { [p.to]: p.t }, gone: p.gone, sum: p.sum, n: p.n, a: p.a, b2: p.b2, cnt: p.cnt, foe, alive: alive(b).length });
 }
 // a text of its own (a card's armed effect, a passive totem)
 function popSay(b, a, b2, totem) {
@@ -28709,10 +28686,6 @@ function inkWord(host, o) {
         } };
 }
 function popText(p) { // -> [first line, second line]
-    if (p.act) {
-        const A = p.act, lo = Math.min(...A.v), hi = Math.max(...A.v), aoe = Object.values(A.hits).some((x) => new Set(x).size > 1);
-        return [A.name + " " + { hit: "Attack", shield: "Shield", heal: "Heal" }[A.kind], (A.kind === "hit" ? "" : "+") + (lo === hi ? lo : lo + "-" + hi) + (aoe ? " AOE" : "") + " " + { hit: "Damage", shield: "Shield", heal: "Health" }[A.kind]];
-    }
     if (p.sum)
         return [popShort(p) + " Summoned", p.b2];
     if (p.a)
@@ -28721,7 +28694,7 @@ function popText(p) { // -> [first line, second line]
     if (p.gone)
         return [S[0].replace("% ", "") + " " + p.gone, null];
     const n = vals(p.amt).sort((x, y) => x - y), t = vals(p.tot), all = p.to.length > 1 && p.to.length >= p.alive;
-    return [(p.by ? p.by + " " : "") + n[0] + (n.length > 1 ? "-" + n[n.length - 1] : "") + (p.k === "ls" ? "" : " ") + (all ? "AOE " : "") + S[0], popEffect(S[1], t.sort((x, y) => x - y), (p.max || {})[p.k] || 10)];
+    return [n[0] + (n.length > 1 ? "-" + n[n.length - 1] : "") + (p.k === "ls" ? "" : " ") + (all ? "AOE " : "") + S[0], popEffect(S[1], t.sort((x, y) => x - y), (p.max || {})[p.k] || 10)];
 }
 // what the TOTAL does now, not just the part added. Several enemies with different totals: "-30/50% Damage"
 function popEffect(f, t, max) {
@@ -28843,7 +28816,7 @@ function AnimeLayer({ b }) {
             // a status or an attack stays on its own side of the field, so it never seems to be the other's
             const foeX = Array.from(document.querySelectorAll(".et-battle .et-foe[data-eid]")).map((e) => e.getBoundingClientRect()).filter((r) => r.width).map((r) => r.left);
             const mid = foeX.length ? (hero.right + Math.min(...foeX)) / 2 : scene.left + scene.width / 2, side = cols ? 1 : POP_ST[p.k] ? -1 : 0;
-            const want = top - 4 * k - H, pull = cols && !p.act ? 1.5 : 1;
+            const want = top - 4 * k - H, pull = cols ? 1.5 : 1;
             let best = null, cost = Infinity;
             const cut = (l, t, r, m, q) => Math.max(0, Math.min(r, q.right) - Math.max(l, q.left)) * Math.max(0, Math.min(m, q.bottom) - Math.max(t, q.top));
             for (let y = low; y <= deep; y += 9 * k)
