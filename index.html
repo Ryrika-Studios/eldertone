@@ -19885,6 +19885,7 @@ function startBattle(game, enemyNames, kindLabel, hps) {
     };
     const g = game, h = b.hero;
     const R = (id) => g.relics.includes(id);
+    popStart(b, g); // Anime Version
     // enemy setup specials
     b.enemies.forEach((en) => {
         if (en.special === "ten_hits") {
@@ -19934,7 +19935,7 @@ function startBattle(game, enemyNames, kindLabel, hps) {
         }
         const TL = (id) => totemLv(game, id);
         if (TL("Strength")) {
-            h.st.strength += TL("Strength");
+            asTotem(b, "Strength", () => { h.st.strength += TL("Strength"); });
             log(b, "The Strength totem empowers you (+" + TL("Strength") + " Strength).");
         }
         {
@@ -19944,7 +19945,7 @@ function startBattle(game, enemyNames, kindLabel, hps) {
                     const cd = CARDS.find((c) => c.n === nm && c.lv === 1);
                     const sOp = cd && cd.st[0] && cd.st[0].find((o) => o[0] === "summon");
                     if (sOp) {
-                        runOps(b, game, [sOp], { chord: { name: nm } });
+                        asTotem(b, "Minion", () => runOps(b, game, [sOp], { chord: { name: nm } }), nm + " Joins You");
                         const tm = [...b.minions].reverse().find((m2) => m2.name === nm && !m2.totem);
                         if (tm)
                             tm.totem = true;
@@ -19956,15 +19957,14 @@ function startBattle(game, enemyNames, kindLabel, hps) {
         {
             const l = TL("Block");
             if (l) {
-                h.st.armored += TOTEM_FX.blockArm[l];
-                h.st.entrenched += TOTEM_FX.blockEntr[l];
+                asTotem(b, "Block", () => { h.st.armored += TOTEM_FX.blockArm[l]; h.st.entrenched += TOTEM_FX.blockEntr[l]; });
             }
         }
         {
             const l = TL("Poison");
             if (l) {
                 const n = TOTEM_FX.poisonStart[l];
-                b.enemies.forEach((e) => applyStatusEnemy(b, game, e, "poison", n));
+                asTotem(b, "Poison", () => b.enemies.forEach((e) => applyStatusEnemy(b, game, e, "poison", n)));
                 log(b, "The Poison totem seeps " + n + " Poison into every foe.");
             }
         }
@@ -19972,7 +19972,7 @@ function startBattle(game, enemyNames, kindLabel, hps) {
             const l = TL("Firewall");
             if (l) {
                 const n = TOTEM_FX.fireStart[l];
-                applyStatusEnemy(b, game, null, "burn", n);
+                asTotem(b, "Firewall", () => applyStatusEnemy(b, game, null, "burn", n));
                 log(b, "The Firewall totem kindles your wall.");
             }
         }
@@ -20092,6 +20092,8 @@ function startBattle(game, enemyNames, kindLabel, hps) {
     // fury banked full outside battle (store/event) bursts as the battle opens
     checkFuryBurst(b, game);
     arrangeBattlefield(b);
+    popSync(b);
+    b.__popLead = 0;
     return b;
 }
 // summoners stand at the BACK of the battlefield; their minions (and every other
@@ -20250,6 +20252,7 @@ function fxPush(b, kind, tgt, delay, n, st) {
     const d0 = delay != null ? delay : ((b && b.__hitDelay) || 0);
     if (!b || !b.fxQueue)
         return d0;
+    popSync(b, d0);
     const base = Date.now() + d0, lane = /^slash/.test(kind) ? 1 : 0;
     let stack = 0;
     for (const f of b.fxQueue)
@@ -20262,7 +20265,7 @@ function fxPush(b, kind, tgt, delay, n, st) {
         b.fxQueue.splice(0, b.fxQueue.length - 60);
     return d;
 }
-function log(b, msg) { b.log.push(msg); if (b.log.length > 60)
+function log(b, msg) { popSync(b); b.log.push(msg); if (b.log.length > 60)
     b.log.shift(); }
 function alive(b) { return b.enemies.filter((e) => !e.dead); }
 function frontEnemy(b) { const a = alive(b); return a[0] || null; }
@@ -20309,7 +20312,7 @@ function gainShield(b, g, n, givers) {
                 b.__fireOnShield = true;
                 const pr = b.__applyRatio;
                 b.__applyRatio = 1;
-                applyStatusEnemy(b, g, null, "burn", fw);
+                asTotem(b, "Firewall", () => applyStatusEnemy(b, g, null, "burn", fw));
                 b.__applyRatio = pr;
                 b.__fireOnShield = false;
             }
@@ -21160,11 +21163,13 @@ function runOps(b, g, ops, ctx) {
             const [, st, n0, aoe] = op;
             let n = Math.round(n0 * (ctx.applyMult || 1)) + ((ctx.stBonus && ctx.stBonus[st]) || 0);
             if (ctx.chord && st === "burn") {
-                if (totemLv(g, "Firewall") >= 3)
+                if (totemLv(g, "Firewall") >= 3) {
+                    popSay(b, "Firewall Totem", "+" + (Math.ceil(n * 1.25) - n) + " Firewall");
                     n = Math.ceil(n * 1.25);
+                }
             }
             if (ctx.chord && st === "poison" && totemLv(g, "Poison") >= 3)
-                n = Math.ceil(n * 1.25); // V2 Poison totem: 25% more Poison from cards
+                popSay(b, "Poison Totem", "+" + (Math.ceil(n * 1.25) - n) + " Poison"), n = Math.ceil(n * 1.25); // V2 Poison totem: 25% more Poison from cards
             if (st === "burn")
                 applyStatusEnemy(b, g, null, st, n); // self-buff: AOE removed
             else if (aoe === "attackers")
@@ -22062,6 +22067,8 @@ function runOps(b, g, ops, ctx) {
                 on_miss_discipline: "Watchful — enemy misses build Discipline!",
                 on_dodge_damage: "Poised — dodged attacks are answered with " + h.flags.on_dodge_damage + " damage!",
             }[op[1]];
+            if (ctx.chord && ctx.chord.name && op[2])
+                popSay(b, ctx.chord.name, /_turn$/.test(op[1]) ? "This Turn" : /_battle$/.test(op[1]) ? "This Battle" : "Active");
             if (fmsg)
                 log(b, fmsg);
         }
@@ -22511,7 +22518,7 @@ function shurikenBannerText(b, g, vp) {
         note.push("more to Exposed enemies");
     if (vp.per.some((x) => x.e.special === "ten_hits"))
         note.push("the Ice Wraith takes only 1");
-    return { title: "Shuriken attack unleashed",
+    return { title: "Shuriken attack unleashed", dmg: lo === hi ? lo : lo + "-" + hi,
         text: SHURIKEN_BASE + " damage + " + SHURIKEN_PER_KILL + " damage per enemy defeated by shuriken = " + (lo === hi ? lo : lo + "\u2013" + hi) + " AOE damage",
         note: note.join(" \u00b7 ") };
 }
@@ -22553,6 +22560,7 @@ function shurikenStrike(b, g) {
 // point gained, for the rest of the battle. Every gain runs one of the check functions, which note it here (b.resSeen).
 const RES_BARS = [["discipline", "Discipline"], ["spellbound", "Spellbound"], ["darkness", "Darkness"]];
 function resSeen(b, k) {
+    popSync(b);
     if (b.hero.st[k] > 0 && !(b.resSeen && b.resSeen[k]))
         b.resSeen = Object.assign({}, b.resSeen, { [k]: true });
 }
@@ -22602,6 +22610,7 @@ function spellbindAll(b, g) {
     foes.forEach((e) => { e.confused = true; e.haloAt = at + SPELL_HALO_MS; e.haloUntil = 0; });
     const sh = TOTEM_FX.sorcShield[totemLv(g, "Spellbound")] || 0;
     if (sh) {
+        popSay(b, "Spellbound Totem", "+" + sh + " Shield");
         gainShield(b, g, sh);
         log(b, "The Spellbound totem wraps you in frost (+" + sh + " Shield).");
     }
@@ -22725,8 +22734,11 @@ function raiseDarkness(b, g, n) {
         D.at.push(showBanner(b, "dark", { title: "Darkness Rises", lv: D.lv })); // display: the text on the battlefield
     }
     const times = TOTEM_FX.darkSkel[totemLv(g, "Dark Lord")] || 0;
-    if (times)
+    if (times) {
+        if (b.minions.some((m) => m.name === "Skeleton"))
+            popSay(b, "Dark Lord Totem", "Skeletons Attack");
         skeletonStrike(b, g, times * n);
+    }
     for (let i = ups; i < n && !b.over; i++) {
         log(b, "Your Shadow is at full power: the Darkness makes it act at once!");
         const pd = b.__hitDelay || 0;
@@ -23173,6 +23185,7 @@ function playChord(b, g, idx) {
     // slot relic: A+ etc -> chord starts with 2 charge after use (applied at next turn start)
     if (g.relics.includes(c.slot + "+"))
         c.pendingBonus = 1;
+    popSync(b);
     if (b.over === "win")
         return;
 }
@@ -23217,6 +23230,8 @@ function heroTurnStart(b, g) {
     b.__minionAct = true;
     const mm = h.flags.minions_mult || 0;
     let minionsShown = 0;
+    if (mm !== -1 && totemLv(g, "Minion") >= 2 && b.minions.some((m) => (m.ops || []).some((o) => o[0] === "m_attack")))
+        popSay(b, "Minion Totem", "+" + [0, 0, 2, 2, 3, 3][totemLv(g, "Minion")] + " Minion Damage");
     if (mm === -1) {
         if (b.minions.length)
             log(b, "Your minions stand idle, confused.");
@@ -23371,8 +23386,8 @@ function heroTurnStart(b, g) {
         // Oct 9 2026 sheet: L1 3 Exposed (3 turns) · L2 +2 Weakened · L3 same for 5 turns · L4 3 + 3 EVERY turn
         const dlW = dl2 >= 4 ? 3 : dl2 >= 2 ? 2 : 0;
         if (dl2 >= 1 && (dl2 >= 4 || b.turn <= (dl2 === 3 ? 5 : 3))) {
-            alive(b).forEach((e) => { applyStatusEnemy(b, g, e, "exposed", 3); if (dlW)
-                applyStatusEnemy(b, g, e, "weaken", dlW); });
+            asTotem(b, "Debuff", () => alive(b).forEach((e) => { applyStatusEnemy(b, g, e, "exposed", 3); if (dlW)
+                applyStatusEnemy(b, g, e, "weaken", dlW); }));
             log(b, "The Debuff totem curses your foes.");
         }
         // V2 class-resource totems: they feed the hero's own resource each turn
@@ -23380,19 +23395,19 @@ function heroTurnStart(b, g) {
         {
             const nl = totemLv(g, "Ninja");
             if (nl) {
-                h.st.discipline += TOTEM_FX.ninjaDisc[nl];
+                asTotem(b, "Ninja", () => { h.st.discipline += TOTEM_FX.ninjaDisc[nl]; });
                 log(b, "The Ninja totem sharpens your focus (+" + TOTEM_FX.ninjaDisc[nl] + " Discipline).");
                 checkStealth(b, g);
             }
             const sl = totemLv(g, "Spellbound");
             if (sl && !b.over) {
-                h.st.spellbound += TOTEM_FX.sorcSpell[sl];
+                asTotem(b, "Spellbound", () => { h.st.spellbound += TOTEM_FX.sorcSpell[sl]; });
                 log(b, "The Spellbound totem hums (+" + TOTEM_FX.sorcSpell[sl] + " Spellbound).");
                 checkSpellbound(b, g);
             }
             const dkl = totemLv(g, "Dark Lord");
             if (dkl && !b.over) {
-                h.st.darkness += TOTEM_FX.darkGain[dkl];
+                asTotem(b, "Dark Lord", () => { h.st.darkness += TOTEM_FX.darkGain[dkl]; });
                 log(b, "The Dark Lord totem gathers shadow (+" + TOTEM_FX.darkGain[dkl] + " Darkness).");
                 checkDarkness(b, g);
             }
@@ -23457,6 +23472,7 @@ function heroTurnStart(b, g) {
                     const c = cand.splice(idx, 1)[0];
                     c.charge = Math.min(c.max, c.charge + amt);
                     c.wasFull = c.charge >= c.max;
+                    popSay(b, "Charge Totem", "+" + amt + " " + c.name);
                     log(b, "The Charge totem energizes " + c.name + " (+" + amt + " charge).");
                 }
             }
@@ -23644,6 +23660,7 @@ function endTurn(b, g) {
     }
     if (!b.over)
         heroTurnStart(b, g);
+    popSync(b);
     b.__hitDelay = 0;
 }
 // Enemy attack that came from a damage TIER (D1-D5): records hits, the rolled number, damage dealt (Shield + HP)
@@ -24378,7 +24395,7 @@ function enemyPhase(b, g) {
             // V2 Poison totem: L1 still decays, L2+ stops decay, L4 grows 10%/turn
             const ptl2 = totemLv(g, "Poison");
             if (ptl2 >= 4)
-                en.st.poison = Math.ceil(en.st.poison * 1.10);
+                asTotem(b, "Poison", () => { en.st.poison = Math.ceil(en.st.poison * 1.10); }, "Poison Grows 10%");
             else if (ptl2 < 2)
                 en.st.poison -= 1;
         }
@@ -24399,6 +24416,7 @@ function enemyPhase(b, g) {
     b.hero.st.weaken = Math.max(0, (b.hero.st.weaken || 0) - heroDebSnap.weaken);
     b.hero.st.blind = Math.max(0, (b.hero.st.blind || 0) - heroDebSnap.blind);
     b.hero.st.exposed = Math.max(0, (b.hero.st.exposed || 0) - heroDebSnap.exposed);
+    popSync(b); // Anime Version: what wore off at the end of the enemies' turn
     direWolfPack(b); // every wolf has rolled next turn's move — keep the pack distinct + attacking
 }
 // ============================== RUN / META ==============================
@@ -25251,7 +25269,7 @@ function makeStore(g, variant) {
 const LOCKED_MODE = "totems"; // totem build only (relic machinery dormant)
 // ============================== UI ==============================
 const CSS = `
-@import url('https://fonts.googleapis.com/css2?family=Cormorant+SC:wght@500;600;700&family=Alegreya:ital,wght@0,400;0,500;0,700;0,900;1,400&family=Alegreya+Sans:wght@800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+SC:wght@500;600;700&family=Alegreya:ital,wght@0,400;0,500;0,700;0,900;1,400&family=Alegreya+Sans:wght@800&family=Uncial+Antiqua&display=swap');
 .et-badge.temp{outline:1px dashed rgba(255,255,255,.7);outline-offset:-2px;opacity:.92}
 .et-cs{position:fixed;inset:0;z-index:50;background:#14100c url(sprites/cs-bg.webp?v=1) center/cover no-repeat;color:#efe6cf;display:flex;flex-direction:column;overflow:hidden auto;font-family:'Alegreya',Georgia,serif}
 .et-cs-head{flex:0 0 auto;background:rgba(0,0,0,.88);text-align:center;padding:12px 0 10px;font-family:'Cormorant SC',serif;font-weight:700;font-size:32px;color:#e9a83a;letter-spacing:.5px}
@@ -25411,7 +25429,12 @@ html body .et-mix-b .et-fingering{position:static;width:64px;filter:none}
 .et-ts-side.l{grid-column:1;justify-self:end}
 .et-ts-side.r{grid-column:3;justify-self:start}
 .et-ts-new{grid-column:2;grid-row:2;justify-self:center;padding:clamp(4px,.9vh,6px) clamp(17px,2.1vw,29px);font-size:clamp(13px,1.47vw,20px);color:#efe6cf;background:#1d150b;border-color:#8a744c}
+.et-ts-ver{grid-column:1 / -1;grid-row:4;justify-self:center;display:flex;border:2px solid #b8913a;border-radius:99px;overflow:hidden;background:#1d150b}
+.et-ts-ver button{font-family:'Cormorant SC',serif;font-weight:700;font-size:clamp(13px,1.4vw,19px);line-height:1.1;padding:clamp(3px,.7vh,6px) clamp(12px,1.4vw,20px) clamp(4px,.9vh,8px);border:0;background:none;color:#cdbf9d;cursor:pointer;white-space:nowrap}
+.et-ts-ver button.on{background:linear-gradient(#ffd98c,#e9a93f);color:#1c1206}
+.et-ts-ver button:focus-visible{outline:2px solid #fff0c8;outline-offset:-4px}
 @media (max-height:520px){
+.et-ts-ver button{font-size:13px;padding:2px 12px 3px}
 .et-ts{padding:6px 12px 7px}
 .et-ts-logo{top:1.5vh;height:36vh}
 .et-ts-main{padding-top:5px;padding-bottom:5px;font-size:clamp(19px,3.22vw,24px)}
@@ -26057,6 +26080,9 @@ html body .et-encmeet .et-esprite.et-eanim{font-size:140px}
 .et-spellhalo svg{display:block;width:100%;height:100%;overflow:visible}
 @keyframes haloIn{0%{opacity:0;transform:scale(1.6) translateY(-10px)}100%{opacity:1;transform:none}}
 @keyframes haloOut{0%{opacity:1}100%{opacity:0;transform:scale(.6)}}
+.et-pops{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:30}
+.et-inktext{position:relative;width:100%;height:clamp(64px,27cqw,132px)}
+.et-btext.ink .et-btext-in{animation:none}.et-btext.ink.gone .et-btext-in{animation:btextOut 600ms ease-in forwards}
 .et-btext-in{transform-origin:50% 60%}
 .et-btext .et-btext-in{animation:btextIn 350ms cubic-bezier(.2,.8,.3,1) both}
 .et-btext.gone .et-btext-in{animation:btextOut 600ms ease-in forwards}
@@ -26068,6 +26094,7 @@ html body .et-encmeet .et-esprite.et-eanim{font-size:140px}
 .et-btext-x{font-family:'Alegreya',Georgia,serif;font-weight:700;font-size:clamp(13px,3.2cqw,21px);line-height:1.2;margin-top:3px;color:var(--bc)}
 .et-btext-n{font-family:'Alegreya',Georgia,serif;font-weight:500;font-size:clamp(11px,2.2cqw,14px);line-height:1.2;margin-top:2px;color:#fff1d0}
 /* phones: the text stands where the floating log is, so the log steps aside until the text has gone */
+@media (max-height:520px){.et-inktext{height:clamp(50px,20cqw,88px)}}
 @media (orientation:landscape) and (max-height:520px){html body .et-battle:has(.et-btext) .et-battlehud .et-log{visibility:hidden}.et-btext{top:42px;zoom:calc(1 / (.71 * var(--etstage,1)))}.et-btext-t{font-size:clamp(16px,6.6cqw,21px)}.et-btext-x{font-size:13px}.et-btext-n{font-size:11px}}
 /* the ninja stars fly over the whole screen, in front of the text */
 .et-starlayer{position:fixed;inset:0;z-index:120;pointer-events:none;overflow:hidden}
@@ -26968,6 +26995,7 @@ function minionGift(b, k, n, to, m, wait) {
     while (near.includes(slot))
         slot += 1;
     b.atkFx = (b.atkFx || []).concat([{ id: b.fxSeq = (b.fxSeq || 0) + 1, gift: k, n, to, slot, name: giver.name, i: b.minions.filter((x) => x.name === giver.name).indexOf(giver), ts: now, d }]).slice(-48);
+    popSync(b, land);
     dispMark(b, land + 250);
     return land;
 }
@@ -28333,7 +28361,7 @@ function BattleText({ b }) {
         for (let i = 0; i < 3; i++) {
             const low = el.getBoundingClientRect().bottom + 2;
             const R = Math.min(S.right - 12, ...foes.filter((r) => r.top < low && r.left > S.left + S.width * 0.25).map((r) => r.left - 12));
-            const L = Math.max(S.left + 12, ...hero.filter((r) => r.top < low).map((r) => r.right + 12));
+            const L = Math.max(S.left + 12, ...hero.filter((r) => ANIME.on || r.top < low).map((r) => r.right + (ANIME.on ? r.height * 0.4 : 12))); // Anime Version: the hero's own texts stand over the hero
             if (R - L < 170)
                 break;
             put(L, R);
@@ -28342,7 +28370,14 @@ function BattleText({ b }) {
     // Darkness Rises (Dec 5 2026, user: "simplify it to the darkness symbol (taken from the box on the darkness card) and the text
     // Darkness Rises, a line under it Lvl x"): the moon-and-star seal from the X Randomizer Darkness box, the title, the level
     const darkLvOf = (x) => x.lv || parseInt(String(x.title || "").replace(/^.*L/, ""), 10) || 1;
-    const draw = (x) => x.k === "dark" ? React.createElement("div", { key: x.k + x.id, ref: box, className: "et-btext dark sigil" + (x.gone ? " gone" : ""), role: "status" },
+    const mineInk = INK[(b && b.__popHero) || "rogue"] || INK.rogue;
+    const draw = (x) => ANIME.on ? React.createElement("div", { key: x.k + x.id, ref: box, className: "et-btext ink " + x.k + (x.gone ? " gone" : ""), role: "status", "aria-label": x.title },
+        React.createElement("div", { className: "et-btext-in" },
+            React.createElement(InkText, { lines: x.k === "dark" ? ["Darkness Rises", "Level " + darkLvOf(x)] : x.k === "spell" ? ["Spellbound", "Moves Hit Them Too"] : ["Shuriken Attack", (x.dmg != null ? x.dmg + " " : "") + "AOE Damage"],
+                pals: [x.k === "dark" ? INK.necromancer : mineInk, INK.effect] }),
+            x.k === "shuriken" ? React.createElement("div", { className: "et-btext-x" }, x.text) : null,
+            x.k === "shuriken" && x.note ? React.createElement("div", { className: "et-btext-n" }, x.note) : null))
+        : x.k === "dark" ? React.createElement("div", { key: x.k + x.id, ref: box, className: "et-btext dark sigil" + (x.gone ? " gone" : ""), role: "status" },
         React.createElement("div", { className: "et-btext-in" },
             React.createElement("img", { className: "et-dsigil", src: DARK_SIGIL, alt: "" }),
             React.createElement("div", { className: "et-btext-t" }, "Darkness Rises"),
@@ -28355,6 +28390,389 @@ function BattleText({ b }) {
     return React.createElement(React.Fragment, null,
         shown ? draw(shown) : null,
         flying.map((x) => ReactDOM.createPortal(React.createElement("div", { className: "et-starlayer" }, React.createElement(ShurikenStorm, { at: x.at })), document.body, "s" + x.id)));
+}
+// ANIME VERSION (Dec 29 2026, user): the same game with every buff, debuff, minion, totem and Discipline / Spellbound / Darkness event slapped on
+// the battlefield as storybook letters (Uncial Antiqua) on ink blots, and Darkness Rises / Shuriken attack / Spellbound drawn the same way. Picked
+// on the title screen, kept on this device (localStorage "eldertone_anime"). DISPLAY ONLY: rules, saves and bot runs are the same.
+// HOW: popSync compares every status, minion and enemy with the last look (b.__pop) and queues what changed (b.pops) for the moment it shows on
+// screen (b.__hitDelay). log(), fxPush(), resSeen() and minionGift() call it, so a new card or enemy move is picked up by itself. Changes made
+// inside asTotem(b, id, fn) come out as one "<id> Totem" text over the hero. AnimeLayer plays the queue; nothing waits for it.
+const ANIME = { on: false, sid: Math.random().toString(36).slice(2) };
+try { ANIME.on = localStorage.getItem("eldertone_anime") === "1"; } catch (e) { }
+function setAnime(on) {
+    ANIME.on = !!on;
+    ANIME.sid = Math.random().toString(36).slice(2); // a battle looked at before the switch starts from a fresh look
+    try { localStorage.setItem("eldertone_anime", on ? "1" : "0"); } catch (e) { }
+    if (on)
+        popFont();
+}
+let POP_ID = 0;
+const popTen = (n) => 10 * Math.min(10, n) + "%";
+const popSign = (n) => (n < 0 ? "-" : "+") + Math.abs(n);
+// status -> [name, what the total does now (t = total)]
+const POP_ST = {
+    weaken: ["Weakened", (t) => "-" + popTen(t) + " Damage"], blind: ["Blind", (t) => popTen(t) + " Miss Chance"],
+    exposed: ["Exposed", (t) => "+" + 10 * t + "% Damage Taken"], acid: ["Corroded", (t) => "+" + 10 * t + "% Damage Taken"],
+    stun: ["Stunned", () => "Loses a Turn"], poison: ["Poison", (t) => t + " Damage a Turn"],
+    chilled: ["Chilled", (t) => t >= 10 ? Math.floor(t / 10) + " Weakened a Turn" : t + " / 10"],
+    burn: ["Firewall", (t) => t + " to Attackers"], strength: ["Strength", (t) => popSign(t) + " Damage a Hit"],
+    _tempStr: ["Strength", () => "This Turn"], _tempArm: ["Armored", () => "This Turn"],
+    armored: ["Armored", (t) => popSign(t) + " to Every Shield"], entrenched: ["Entrenched", (t) => t + " Shield a Turn"],
+    dodge: ["Dodge", (t) => popTen(t) + " Dodge Chance"], enraged: ["Enraged", (t) => "+" + t + " Fury a Turn"],
+    spikes: ["Spikes", (t) => t + " to Attackers"], block: ["Block", (t) => t > 1 ? "Stops " + t + " Hits" : "Stops a Hit"],
+    debuff_block: ["Debuff Block", () => "Stops a Debuff"], lifesteal: ["Lifesteal", () => "Hits Heal You"], ls: ["% Lifesteal", () => "This Battle"],
+    discipline: ["Discipline", (t, m) => Math.min(t, m) + " / " + m], spellbound: ["Spellbound", (t, m) => Math.min(t, m) + " / " + m], darkness: ["Darkness", (t, m) => Math.min(t, m) + " / " + m],
+};
+const POP_RES = { discipline: 1, spellbound: 1, darkness: 1 };
+function popOn(b) { return ANIME.on && !!b && !!b.hero && !!b.enemies && !BOT.__simming; }
+function popLook(b) {
+    const st = (o) => { const r = {}; for (const k in POP_ST) if (o[k]) r[k] = Math.round(o[k]); return r; };
+    const hero = st(b.hero.st), e = {}, m = {};
+    if (b.heroStunned)
+        hero.stun = 1;
+    if (b.hero.flags && b.hero.flags.bh_ls)
+        hero.ls = b.hero.flags.bh_ls;
+    b.enemies.forEach((x) => { if (!x.dead) e[x.id] = st(x.st); });
+    b.minions.forEach((x) => { const q = m[x.name] || (m[x.name] = { n: 0, g: 0 }); q.n += 1; q.g += (x.plays || 1) + (x.procs || 1); });
+    return { sid: ANIME.sid, hero, e, m, dark: darkLv(b) };
+}
+// start = the battle is being set up: everything counts as new, and it waits for the screen to open
+function popStart(b, g) {
+    if (!popOn(b))
+        return;
+    b.pops = [];
+    b.__pop = { sid: ANIME.sid, hero: {}, e: Object.fromEntries(b.enemies.map((x) => [x.id, {}])), m: {}, dark: 0 };
+    b.__popMax = { discipline: g.disciplineMax || 10, spellbound: g.spellboundMax || 10, darkness: g.darknessMax || 10 };
+    b.__popHero = g.heroId || "rogue";
+    b.__popLead = 700;
+}
+function popSync(b, delay) {
+    if (!popOn(b))
+        return;
+    const old = b.__pop, now = popLook(b);
+    b.__pop = now;
+    if (!old || old.sid !== now.sid)
+        return;
+    const at = Date.now() + Math.max(0, delay != null ? delay : b.__hitDelay || 0) + (b.__popLead || 0);
+    const diff = (to, a, c) => {
+        for (const k in POP_ST) {
+            const p = a[k] || 0, q = c[k] || 0;
+            if (p === q)
+                continue;
+            if (q > p && !(q === 0 && p < 0))
+                popAdd(b, { k, to, n: q - p, t: q, at });
+            else if (q < p && (k === "strength" || k === "armored") && q < 0)
+                popAdd(b, { k, to, n: q - p, t: q, at });
+            else if (q === 0 && !POP_RES[k])
+                popAdd(b, { k, to, gone: p < 0 ? "Restored" : "Removed", at });
+        }
+    };
+    diff("hero", old.hero, now.hero);
+    for (const id in now.e) {
+        const en = b.enemies.find((x) => String(x.id) === id);
+        if (old.e[id])
+            diff(id, old.e[id], now.e[id]);
+        else {
+            if (b.turn > 0 && en)
+                popAdd(b, { k: "foe" + id, to: id, a: en.name, b2: "Appears", at });
+            diff(id, {}, now.e[id]);
+        }
+    }
+    for (const nm in now.m) {
+        const p = old.m[nm] || { n: 0, g: 0 }, q = now.m[nm];
+        if (q.n > p.n)
+            popAdd(b, { k: "min" + nm, to: "hero", sum: nm, n: q.n - p.n, a: "", b2: popMinionText(b, nm), at });
+        else if (q.n === p.n && q.g > p.g)
+            popAdd(b, { k: "grow" + nm, to: "hero", a: nm + " Grows", b2: popMinionText(b, nm), at });
+    }
+    if (now.dark && !old.dark)
+        popAdd(b, { k: "shadow", to: "hero", a: "Shadow Summoned", b2: "Level " + now.dark, at });
+}
+function popMinionText(b, nm) { // what it does each turn, in a few words
+    const m = b.minions.slice().reverse().find((x) => x.name === nm), o = m && (m.ops || []).find((x) => ["m_attack", "m_apply", "m_shield", "m_heal", "m_dino", "m_atk_poison", "m_dodge"].includes(x[0]));
+    if (!o)
+        return "Joins You";
+    const nmOf = (s) => (POP_ST[s] || [s])[0];
+    return (o[0] === "m_apply" ? o[2] + " " + nmOf(o[1]) : o[1] + " " + { m_attack: "Damage", m_dino: "Damage", m_atk_poison: "Damage", m_shield: "Shield", m_heal: "Healing", m_dodge: "Dodge" }[o[0]]) + " a Turn";
+}
+const popShort = (p, all) => p.sum ? (p.n > 1 ? p.n + " " : "") + p.sum + (p.n > 1 ? "s" : "")
+    : p.a ? p.a : (p.k === "ls" ? p.n : p.n + " " + (all ? "AOE " : "")) + POP_ST[p.k][0];
+function popAdd(b, p) {
+    const T = b.__popAs;
+    if (T) { // a totem's doing: collected, shown as one text
+        const s = p.gone ? null : T.parts.find((x) => x.k === p.k && x.n === p.n && x.to !== "hero" && p.to !== "hero");
+        if (s)
+            s.many = (s.many || 1) + 1;
+        else if (!p.gone)
+            T.parts.push(Object.assign({}, p));
+        T.at = Math.max(T.at || 0, p.at);
+        return;
+    }
+    const now = Date.now(), foe = !!b.__enemyPhase && !POP_RES[p.k] && !p.sum;
+    b.pops = (b.pops || []).slice(-40);
+    // the same thing to several enemies, or several times to one: a single text (one action only)
+    const q = b.pops.find((x) => x.sid === ANIME.sid && now - x.made < 200 && x.k === p.k && x.gone === p.gone && x.foe === foe && Math.abs(x.at - p.at) < 450 && (x.to[0] === "hero") === (p.to === "hero") && !x.totem);
+    if (q) {
+        if (!q.to.includes(p.to))
+            q.to.push(p.to);
+        q.amt[p.to] = (q.amt[p.to] || 0) + (p.n || 0);
+        q.tot[p.to] = p.t;
+        if (p.sum) {
+            q.n += p.n;
+            q.b2 = p.b2;
+        }
+        return;
+    }
+    b.pops.push({ id: ++POP_ID, sid: ANIME.sid, made: now, at: p.at, k: p.k, to: [p.to], amt: { [p.to]: p.n || 0 }, tot: { [p.to]: p.t }, gone: p.gone, sum: p.sum, n: p.n, a: p.a, b2: p.b2, foe, alive: alive(b).length });
+}
+// a text of its own (a card's armed effect, a passive totem)
+function popSay(b, a, b2, totem) {
+    if (popOn(b))
+        popAdd(b, { k: "say" + a + b2, to: "hero", a, b2, totem, at: Date.now() + (b.__hitDelay || 0) + (b.__popLead || 0) });
+}
+function asTotem(b, id, fn, text) {
+    if (!popOn(b) || b.__popAs)
+        return fn();
+    popSync(b);
+    const T = b.__popAs = { parts: [], at: 0 };
+    const r = fn();
+    popSync(b);
+    b.__popAs = null;
+    const foes = alive(b).length, words = text ? [text] : T.parts.map((p) => popShort(p, (p.many || 1) > 1 && p.many >= foes));
+    if (words.length)
+        popAdd(b, { k: "totem" + id, to: "hero", a: id + " Totem", b2: words.slice(0, 2).join(" + "), at: Math.max(T.at, Date.now() + (b.__hitDelay || 0) + (b.__popLead || 0)) });
+    return r;
+}
+// ---- drawing ----
+const INK_CREAM = ["#fffdf2", "#fbf1d6", "#ecd9a8"], INK_GOLD = ["#ffe9a8", "#fabe5e", "#e8963a"];
+const INK = { // [letters, their outline, blot, blot edge]
+    rogue: [INK_CREAM, "#0f1f18", "#26623e", "#123322"], necromancer: [INK_CREAM, "#1d0a28", "#70288c", "#3a1149"], iceknight: [INK_CREAM, "#08203a", "#1868b0", "#0b3a66"],
+    effect: [INK_GOLD, "#2a0d08", "#8f2f20", "#4d150d"], foe: [INK_CREAM, "#2a0d08", "#8f2f20", "#4d150d"], foeEffect: [INK_GOLD, "#1c0d0a", "#4a1f1c", "#1f0c0b"],
+    gone: [INK_CREAM, "#08203a", "#1868b0", "#0b3a66"], goneIce: [INK_CREAM, "#0f1f18", "#26623e", "#123322"],
+};
+const INK_FONT = "'Uncial Antiqua', Georgia, serif";
+let popFontP = null;
+function popFont() { return popFontP || (popFontP = document.fonts && document.fonts.load ? Promise.race([document.fonts.load("20px 'Uncial Antiqua'", "Weakened 40%"), new Promise((r) => setTimeout(r, 1500))]).catch(() => { }) : Promise.resolve()); }
+function inkCanvas(w, h, css) {
+    const c = document.createElement("canvas"), K = Math.min(3, Math.max(2, window.devicePixelRatio || 1));
+    c.width = Math.ceil(w * K);
+    c.height = Math.ceil(h * K);
+    c.style.cssText = "position:absolute;width:" + w + "px;height:" + h + "px;" + css;
+    const d = c.getContext("2d");
+    d.scale(K, K);
+    return [c, d];
+}
+function inkBlot(host, w, h, col, edge) {
+    const [c, d] = inkCanvas(w * 1.3, h * 1.5, "left:" + -w * 0.65 + "px;top:" + -h * 0.75 + "px"), R = Math.random, n = 34, p = [];
+    d.translate(w * 0.65, h * 0.75);
+    for (let i = 0; i < n; i++) {
+        const a = i / n * 6.2832, r = i % 2 ? 0.74 + R() * 0.08 : 0.86 + R() * 0.3;
+        p.push([Math.cos(a) * w / 2 * r, Math.sin(a) * h / 2 * r]);
+    }
+    d.beginPath();
+    p.forEach((q, i) => {
+        const e = p[(i + 1) % n], m = [(q[0] + e[0]) / 2, (q[1] + e[1]) / 2];
+        if (i)
+            d.quadraticCurveTo(q[0], q[1], m[0], m[1]);
+        else
+            d.moveTo(m[0], m[1]);
+    });
+    d.closePath();
+    d.fillStyle = col;
+    d.fill();
+    d.strokeStyle = edge;
+    d.lineWidth = Math.max(1.4, h * 0.042);
+    d.stroke();
+    for (let i = 0; i < 18; i++) {
+        const a = R() * 6.2832, r = 1.06 + R() * 0.2;
+        d.beginPath();
+        d.arc(Math.cos(a) * w / 2 * r, Math.sin(a) * h / 2 * r, h * (0.015 + R() * 0.05), 0, 7);
+        d.fill();
+    }
+    host.appendChild(c);
+    c.animate([{ transform: "scale(.1) rotate(-30deg)" }, { transform: "scale(1.15)", offset: 0.6 }, { transform: "scale(1)" }], { duration: 170, fill: "both" });
+}
+// one line of letters on its blot, centred on (0, 0) of the host. o: text, sz, max width, ang, pal. Returns { el, w, h, close(gone) }
+function inkWord(host, o) {
+    const el = document.createElement("div"), back = document.createElement("div"), w = document.createElement("div"), L = [0, 1].map(() => document.createElement("div"));
+    el.style.cssText = "position:absolute;left:" + (o.x || 0) + "px;top:" + (o.y || 0) + "px;width:0;height:0;transform:rotate(" + (o.ang || 0) + "deg)";
+    [back, w].concat(L).forEach((x) => { x.style.cssText = "position:absolute;left:0;top:0"; });
+    w.append(L[0], L[1]);
+    el.append(back, w);
+    host.appendChild(el);
+    const m = document.createElement("canvas").getContext("2d"), ch = Array.from(o.text.toUpperCase());
+    let sz = o.sz, W, gl;
+    const lay = () => {
+        m.font = sz + "px " + INK_FONT;
+        W = 0;
+        gl = ch.map((q) => { const a = m.measureText(q).width * (q === " " ? 0.8 : 1) + sz * 0.03, r = [q, a, W]; W += a; return r; });
+    };
+    lay();
+    if (o.max && W > o.max) {
+        sz *= o.max / W;
+        lay();
+    }
+    const [fill, out, ink, edge] = o.pal, G = [], pad = sz * 0.6;
+    gl.forEach(([q, a, x0]) => {
+        if (q === " ")
+            return;
+        const bw = a + pad * 2, bh = sz * 1.1 + pad * 2, cx = x0 + a / 2 - W / 2;
+        G.push({ cx, g: L.map((e, l) => {
+                const [c, d] = inkCanvas(bw, bh, "left:" + (cx - bw / 2) + "px;top:" + -bh / 2 + "px");
+                d.translate(bw / 2, bh / 2 + sz * 0.36);
+                d.transform(1, 0, -0.1, 1, 0, 0);
+                d.font = sz + "px " + INK_FONT;
+                d.textAlign = "center";
+                d.lineJoin = "round";
+                if (l === 0) {
+                    d.strokeStyle = out;
+                    d.lineWidth = sz * 0.34;
+                    d.strokeText(q, 0, 0);
+                }
+                else {
+                    const F = d.createLinearGradient(0, -sz * 0.74, 0, 0);
+                    fill.forEach((f, i) => F.addColorStop(i / 2, f));
+                    d.fillStyle = F;
+                    d.fillText(q, 0, 0);
+                }
+                e.appendChild(c);
+                return c;
+            }) });
+    });
+    const go = (f, t) => G.forEach((x, i) => x.g.forEach((c) => c.animate(f(i, x.cx), t(i)))), jy = (i) => (i % 2 ? 1 : -1), R = Math.random;
+    inkBlot(back, W * 1.18 + sz * 0.5, sz * (o.fat || 2.5), ink, edge);
+    go((i, x) => [{ transform: "translateX(" + (-90 - x * 0.5) + "px) scale(1.7,.5)", opacity: 0 }, { transform: "translateX(6px) scale(1.12,.94)", opacity: 1, offset: 0.65 }, { transform: "rotate(" + jy(i) * 2.5 + "deg)", opacity: 1 }], (i) => ({ duration: 170, delay: 30 + i * 8, fill: "both" }));
+    // hand-drawn wobble while it stands
+    const boil = setTimeout(() => go((i) => [0, 1, 2].map(() => ({ transform: "translate(" + (R() - 0.5) + "px," + (R() - 0.5) + "px) rotate(" + (jy(i) * 2 + (R() - 0.5) * 3) + "deg)", easing: "steps(1,end)" })), () => ({ duration: 290, iterations: o.boil || 5 })), 330);
+    return { el, w: W, h: sz * 2.5, close(gone) {
+            clearTimeout(boil);
+            if (gone)
+                go(() => [{ transform: "none", opacity: 1 }, { transform: "translateY(-12px) scale(1.15)", opacity: 1, offset: 0.35 }, { transform: "translateY(-44px) scale(.1) rotate(90deg)", opacity: 0 }], (i) => ({ duration: 460, delay: i * 14, fill: "forwards" }));
+            else
+                w.animate([{ transform: "none", opacity: 1 }, { transform: "scale(1.2,.7)", opacity: 0 }], { duration: 160, fill: "forwards" });
+            back.animate([{ opacity: 1 }, { opacity: 0 }], { duration: gone ? 420 : 160, fill: "forwards" });
+        } };
+}
+function popText(p) { // -> [first line, second line]
+    if (p.sum)
+        return [popShort(p) + " Summoned", p.b2];
+    if (p.a)
+        return [p.a, p.b2];
+    const S = POP_ST[p.k], vals = (o) => Array.from(new Set(p.to.map((x) => o[x])));
+    if (p.gone)
+        return [S[0].replace("% ", "") + " " + p.gone, null];
+    const n = vals(p.amt).sort((x, y) => x - y), t = vals(p.tot), all = p.to.length > 1 && p.to.length >= p.alive;
+    return [n[0] + (n.length > 1 ? "-" + n[n.length - 1] : "") + (p.k === "ls" ? "" : " ") + (all ? "AOE " : "") + S[0], t.length === 1 ? S[1](t[0], (p.max || {})[p.k] || 10) : null];
+}
+const POP_HOLD = 1250, POP_HURRY = 760, POP_LATE = 3200; // ms: how long a text stands / with others waiting / a waiting one older than this is dropped (totems and summons never)
+function AnimeLayer({ b }) {
+    const S = useRef(null);
+    if (!S.current)
+        S.current = { seen: 0, sid: null, up: [], wait: [], timers: [], box: null };
+    useEffect(() => {
+        popFont();
+        const s = S.current, box = s.box = document.createElement("div");
+        box.className = "et-pops";
+        document.body.appendChild(box);
+        return () => { s.timers.forEach(clearTimeout); s.timers = []; box.remove(); s.box = null; s.up = []; s.wait = []; };
+    }, []);
+    useEffect(() => {
+        const s = S.current;
+        if (!s.box || !ANIME.on)
+            return;
+        const later = (f, ms) => { s.timers = s.timers.slice(-120); s.timers.push(setTimeout(f, ms)); };
+        const rect = (q, el) => { const e = (el || document).querySelector(q), r = e && e.getBoundingClientRect(); return r && r.width && r.height ? r : null; };
+        const flush = () => {
+            const now = Date.now();
+            s.wait = s.wait.filter((p) => now - p.at < POP_LATE || /^(totem|min|shadow|foe)/.test(p.k));
+            for (let i = 0; i < s.wait.length;) {
+                if (play(s.wait[i]))
+                    s.wait.splice(i, 1);
+                else
+                    i++;
+            }
+        };
+        const play = (p) => { // false = no room yet
+            const scene = rect(".et-battle .et-scene");
+            if (!scene || !s.box)
+                return true;
+            const hero = rect(".et-hero .et-heroanim .et-eanim-box") || rect(".et-hero-imgwrap") || scene, k = Math.max(0.7, Math.min(1.3, hero.height / 125));
+            const cols = p.to[0] === "hero" ? null : p.to.map((id) => {
+                const f = document.querySelector('.et-battle .et-foe[data-eid="' + id + '"], .et-battle [data-eid="' + id + '"]');
+                if (!f)
+                    return null;
+                const body = rect(".et-eanim-box, .et-eimg, .et-esprite, .et-vineslot", f) || f.getBoundingClientRect(), top = rect(".et-intent-top", f);
+                return body.width ? { x: body.left + body.width / 2, top: Math.min(top ? top.top : body.top, body.top), body } : null;
+            }).filter(Boolean);
+            if (cols && !cols.length)
+                return true; // already gone from the field
+            const cx = cols ? cols.reduce((a, c) => a + c.x, 0) / cols.length : hero.left + hero.width / 2;
+            const top = cols ? Math.min(...cols.map((c) => c.top)) : hero.top, mid = cols ? cols[0].body : hero;
+            const [a, b2] = popText(p), max = 172 * k, sz = (p.gone ? 16.5 : 20) * k, H = (b2 ? 86 : 52) * k, half = max * 0.62;
+            const x = Math.max(scene.left + half, Math.min(scene.right - half, cx)), bar = rect(".et-battle > .et-topbar");
+            const low = Math.max(scene.top, bar && bar.bottom > scene.top ? bar.bottom : 0) + 2;
+            // the open sky over it, never on the fighters: several for the same spot take turns. No sky there (a boss, a phone): on its body
+            const spots = [];
+            for (let y = top - 4 * k; y - H >= low && spots.length < 3; y -= H * 0.94)
+                spots.push(y);
+            if (!spots.length)
+                spots.push(Math.max(low + H, mid.top + mid.height * 0.62));
+            const big = rect(".et-battle .et-btext.ink:not(.gone) .et-inktext"); // Darkness Rises / Shuriken attack is standing there
+            const free = spots.find((y) => !s.up.some((u) => Math.abs(u.x - x) < (u.half + half) * 0.86 && y > u.y - u.H && y - H < u.y));
+            if (free == null || (big && cols && Math.abs(big.left + big.width / 2 - x) < big.width * 0.4 + half && free - H < big.bottom && Date.now() - p.at < POP_LATE))
+                return false;
+            const u = { x, y: free, half, H };
+            s.up.push(u);
+            const el = document.createElement("div");
+            el.style.cssText = "position:absolute;left:" + x + "px;top:" + (free - H) + "px;width:0;height:0";
+            s.box.appendChild(el);
+            const mine = INK[p.hero] || INK.rogue;
+            const w1 = inkWord(el, { text: a, sz, max, y: 26 * k, ang: p.gone ? -4 : -6, pal: p.gone ? (p.hero === "iceknight" ? INK.goneIce : INK.gone) : p.foe ? INK.foe : mine });
+            let w2 = null;
+            if (b2) // it lands while the first line is still landing, over its lower edge
+                later(() => { if (el.isConnected) w2 = inkWord(el, { text: b2, sz: sz * 0.92, max, x: 3 * k, y: 59 * k, ang: 3, pal: p.foe ? INK.foeEffect : INK.effect }); }, 90);
+            if (!p.gone)
+                playShake(0.16);
+            const hold = (p.gone ? 750 : POP_HOLD), end = (ms) => later(() => {
+                w1.close(p.gone);
+                if (w2)
+                    w2.close(p.gone);
+                later(() => { el.remove(); }, p.gone ? 900 : 200);
+                s.up = s.up.filter((v) => v !== u);
+                later(flush, 30);
+            }, ms);
+            const hurry = Math.min(hold, POP_HURRY);
+            later(() => end(s.wait.length ? 0 : hold - hurry), hurry);
+            return true;
+        };
+        for (const p of b.pops || []) {
+            if (p.sid !== ANIME.sid || p.id <= s.seen)
+                continue;
+            s.seen = p.id;
+            p.hero = b.__popHero;
+            p.max = b.__popMax;
+            const ms = p.at - Date.now();
+            if (ms > -1500)
+                later(() => popFont().then(() => { if (s.box && (s.wait.length || !play(p))) { s.wait.push(p); flush(); } }), Math.max(0, ms));
+        }
+    });
+    return null;
+}
+// Darkness Rises / Shuriken attack / Spellbound in the same lettering: it fills the width BattleText found for it
+function InkText({ lines, pals }) {
+    const ref = useRef(null);
+    useEffect(() => {
+        const el = ref.current;
+        let on = true;
+        popFont().then(() => {
+            if (!on || !el)
+                return;
+            const W = el.clientWidth, H = el.clientHeight;
+            lines.forEach((t, i) => setTimeout(() => { if (on) inkWord(el, { text: t, sz: H * (i ? 0.25 : 0.31), max: W * (i ? 0.62 : 0.8), fat: i ? 2.05 : 2.4, x: W / 2, y: H * (i ? 0.77 : 0.3), ang: i ? 1.5 : -3, pal: pals[i], boil: 60 }); }, i * 110));
+        });
+        return () => { on = false; if (el) el.textContent = ""; };
+    }, []);
+    return React.createElement("div", { ref, className: "et-inktext", "aria-hidden": "true" });
 }
 const SHURIKEN_SVG = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="-50 -50 100 100"><defs><linearGradient id="a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4f8fb"/><stop offset=".5" stop-color="#9fb0bd"/><stop offset="1" stop-color="#4d5c68"/></linearGradient></defs>'
     + [0, 90, 180, 270].map((r) => '<g transform="rotate(' + r + ')"><path d="M0 -49 L13 -13 L0 -7 L-9 -17 Z" fill="url(#a)" stroke="#1b242b" stroke-width="2.4" stroke-linejoin="round"/><path d="M0 -49 L0 -7 L-9 -17 Z" fill="#26323b" opacity=".5"/></g>').join("")
@@ -28860,6 +29278,8 @@ function FxHost({ b, tgt }) {
     // "burn" (a Firewall gain) no longer pops a flame: the Firewall Ring flares up instead (Nov 8 2026)
     const items = b.fxQueue.filter((f) => f.t === tgt && f.k !== "burn" && !f.hide).slice(-6);
     return React.createElement(React.Fragment, null, items.map((f, i) => {
+        if (ANIME.on && f.k === "gain") // the Anime Version names it itself
+            return null;
         const art = FX_ART[f.k] || FX_ART.buff;
         // gaining Shield = Unity's "Shield Up" flipbook (Hit FX Library shieldUpEffect: the shield with an up arrow rising
         // from a line, 10 frames at 6 fps, looping, full for 0.85 s then a 1 s fade) + the +N badge (Nov 14 2026, user)
@@ -30318,6 +30738,7 @@ function CharSelect({ hero, onPick, maxHp, furyMax, deck, onKit, onBack, onProce
 }
 // ---- Title screen: logo background, Trailer / Play (or Continue + New Run) / Test Options ----
 function TitleScreen({ saved, warn, onPlay, onContinue, onTest }) {
+    const [anime, pickAnime] = useState(ANIME.on);
     return React.createElement("div", { className: "et-ts" },
         warn ? React.createElement("div", { className: "et-ts-warn" }, "⚠ This window can't keep saves after it closes — runs last for this session only.") : null,
         React.createElement("img", { className: "et-ts-logo", src: "sprites/title-logo.webp?v=2", alt: "Eldertone" }),
@@ -30329,7 +30750,9 @@ function TitleScreen({ saved, warn, onPlay, onContinue, onTest }) {
                     React.createElement("small", null, (BIOME_NAME[BIOMES[saved.biomeIdx || 0]] || "") + " " + saved.node + "/" + biomeLen(saved) + " · " + saved.hp + "/" + saved.maxHp + " hp"))
                 : React.createElement("button", { className: "et-ts-btn et-ts-main", onClick: onPlay }, "Play Game"),
             React.createElement("button", { className: "et-ts-btn et-ts-side r", onClick: onTest }, "Test Options"),
-            saved ? React.createElement("button", { className: "et-ts-btn et-ts-new", onClick: onPlay }, "Start a New Run") : null));
+            saved ? React.createElement("button", { className: "et-ts-btn et-ts-new", onClick: onPlay }, "Start a New Run") : null,
+            React.createElement("div", { className: "et-ts-ver", role: "radiogroup", "aria-label": "Version" }, [[false, "Original"], [true, "Anime Version"]].map(([v, t]) =>
+                React.createElement("button", { key: t, role: "radio", "aria-checked": anime === v, className: anime === v ? "on" : "", onClick: () => { setAnime(v); pickAnime(v); } }, t)))));
 }
 function TrailerButton({ className, label }) {
     const [open, setOpen] = useState(false);
@@ -36175,6 +36598,7 @@ function EldertoneInner() {
                     React.createElement(BattleText, { b }),
                     React.createElement(SpellWind, { b, key: "sw" + ((b.spellFx && b.spellFx.seq) || 0) }),
                     React.createElement(AttackFxLayer, { b }),
+                    React.createElement(AnimeLayer, { b }),
                     React.createElement("div", { className: "et-foes" + (hydraRow(b) ? " hydra" : ""), style: { "--fs": hydraRow(b) ? 446 /* always as crowded as three heads: the hero keeps one size too */ : (b.__fsMax = Math.max(b.__fsMax || 0, b.enemies.filter((e) => !e.dead || foeHolds(b, e) || (CHIMERA_PART[e.name] && b.enemies.some((x) => !x.dead && CHIMERA_PART[x.name]))).reduce((t, e) => { const bgF = blimpGroup(b); if (bgF && (e === bgF.bl || bgF.elves.includes(e))) return t + (e === bgF.bl ? 330 : 0); const vmF = vineGroup(b); if (vmF && e !== vmF && e.armSlot && e.summonerId === vmF.id) return t; const z = foeSize(e); return t + Math.max(FOE_MIN_W, z.h ? z.h * z.a : FOE_MIN_W) + FOE_GAP + (e === vmF ? z.h * 1.12 : 0); }, 0) + ((() => { const zF = zombieGroup(b); return zF ? (3 - b.enemies.filter((x) => !x.dead && x.zSlot && x.zOf === zF.id).length) * (FOE_MIN_W + FOE_GAP) : 0; })()) || 1)) } }, hydraRow(b) && React.createElement(HydraSize, { b }), (() => { const vmG = vineGroup(b); const zG = zombieGroup(b); const renderFoe = (en, ei, armMode, asFill) => {
                         if (en.spotTaken && !asFill) // a newcomer stands in its place now (takeSpot)
                             return null;
