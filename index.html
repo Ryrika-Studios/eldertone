@@ -20719,7 +20719,8 @@ function damageEnemy(b, g, en, raw, opts = {}) {
         b.dealtSum = (b.dealtSum || 0) + n; // Aggressive Learning: what the chord being played has dealt (Shield damage counts)
     const raged = trollRage(b, en, hpDmg, opts);
     // display: the hero's own swing — the slash, flinch and death wait for the frame the weapon lands (user, Nov 13)
-    const hd = fxPush(b, "slash", en.id, (b.__hitDelay || 0) + (!opts.minion && !opts.volley && !b.__enemyPhase ? (HERO_STRIKE_MS[heroAnimKey(g)] || 0) : 0));
+    const own = !opts.minion && !opts.volley && !b.__enemyPhase, sw = own ? swingDelay(b, g, en) : 0;
+    const hd = fxPush(b, "slash", en.id, sw + (b.__hitDelay || 0) + (!opts.minion && !opts.volley && !b.__enemyPhase ? (HERO_STRIKE_MS[heroAnimKey(g)] || 0) : 0));
     if (!opts.minion && !opts.volley && !b.__enemyPhase && HERO_BOLT[heroAnimKey(g)] && b.fxQueue && b.fxQueue.length)
         b.fxQueue[b.fxQueue.length - 1].hide = true; // the bolt's impact burst replaces the slash (user, Dec 9 2026); the entry still times the flinch
     const dash = opts.minion && b.__salvo && b.__salvo.cur ? b.__salvo : null;
@@ -20731,8 +20732,10 @@ function damageEnemy(b, g, en, raw, opts = {}) {
         fxPush(b, "gain", en.id, hd, 1, "strength");
     holdBar(en, { hp: en.hp + hpDmg, shield: en.shield + abs }, en, hd); // its bar drops as the slash lands
     en.animHit = (en.animHit || 0) + 1; // display-only: EnemyAnim plays the hurt frames
-    if (!dash || en.__salvoId !== dash.id)
-        en.animHitDelay = hd; // a salvo: it flinches at the first bump
+    if (sw > 0 && en.__swT === b.__sw.t)
+        en.animHitMore = (en.animHitMore || []).concat(hd); // it flinches at every blow
+    else if (!dash || en.__salvoId !== dash.id)
+        en.animHitMore = null, en.__swT = own && b.__sw ? b.__sw.t : 0, en.animHitDelay = hd; // a salvo: it flinches at the first bump
     en.__salvoId = dash ? dash.id : 0;
     en.animHitSlow = opts.volley ? SHURIKEN_SLOW : 1;
     if (opts.volley && b.fxQueue && b.fxQueue.length)
@@ -20749,7 +20752,7 @@ function damageEnemy(b, g, en, raw, opts = {}) {
         if (DASH_REACH.hero[hk] != null)
             dashPush(b, "hero", en.id, b.__hitDelay || 0, hd, hk);
         if (HERO_BOLT[hk]) // display: the Keyboard Broadsword's ice crescent lands on this enemy as the slash does
-            b.atkFx = (b.atkFx || []).concat([{ id: b.fxSeq = (b.fxSeq || 0) + 1, hero: true, k: hk, alt: b.hero.animAtk % 2 === 0, en: en.id, ts: Date.now(), land: hd }]).slice(-48);
+            b.atkFx = (b.atkFx || []).concat([{ id: b.fxSeq = (b.fxSeq || 0) + 1, hero: true, k: hk, alt: b.hero.animAtk % 2 === 0, en: en.id, ts: Date.now(), land: hd, quick: sw > 0 && b.__sw.n > 1 }]).slice(-48);
     }
     b.lastDealtDamage = true;
     if (en.name === "Sunguard Knight" && en.flags.mageWard && hpDmg > 0 && en.shield <= 0) {
@@ -27291,7 +27294,7 @@ function sheetFrame(S, i) { // -> the style of frame i
     return { backgroundPosition: c(ox - x, S.cw - S.W) + " " + c(oy - y, S.ch - S.H),
         clipPath: "inset(" + c(oy, S.ch) + " " + c(S.cw - ox - w, S.cw) + " " + c(S.ch - oy - h, S.ch) + " " + c(ox, S.cw) + ")" };
 }
-function EnemyAnim({ name, atk, hit, cls, data, fitH, still, idle, ev, atkK, hitDelay, hitSlow, atkDelay, hold }) {
+function EnemyAnim({ name, atk, hit, cls, data, fitH, still, idle, ev, atkK, hitDelay, hitSlow, atkDelay, hold, hitMore, sw }) {
     const A = data || ENEMY_ANIM[name];
     const ref = useRef(null);
     // idle: which loop to rest on ("charge" while winding up, if the sheet has one); ev {seq, k}: one-shot
@@ -27336,7 +27339,7 @@ function EnemyAnim({ name, atk, hit, cls, data, fitH, still, idle, ev, atkK, hit
         }
         else
             s.play(s.idle);
-        return () => { gone = true; clearTimeout(timer); clearTimeout(s.hitT); clearTimeout(s.atkT); clearTimeout(s.evT); };
+        return () => { gone = true; clearTimeout(timer); clearTimeout(s.hitT); clearTimeout(s.atkT); clearTimeout(s.evT); (s.more || []).forEach(clearTimeout); };
     }, [name]);
     useEffect(() => {
         const s = st.current;
@@ -27366,7 +27369,10 @@ function EnemyAnim({ name, atk, hit, cls, data, fitH, still, idle, ev, atkK, hit
         const s = st.current;
         if (atk !== s.atk) {
             s.atk = atk, s.hit = hit;
-            const ak = (atkK && A.a[atkK]) ? atkK : "attack"; // e.g. the Dire Wolf's lifesteal bite
+            const many = sw && sw.off.length > 1 && HERO_BOLT[name] && Date.now() - sw.t < 1000 ? sw : null, key = (i) => many.alt[i] && A.a.attack2 ? "attack2" : "attack";
+            const ak = many ? key(0) : (atkK && A.a[atkK]) ? atkK : "attack"; // e.g. the Dire Wolf's lifesteal bite
+            (s.more || []).forEach(clearTimeout);
+            s.more = [];
             const go = () => {
                 s.atkAnim = ak;
                 s.hold = hold || null;
@@ -27375,6 +27381,11 @@ function EnemyAnim({ name, atk, hit, cls, data, fitH, still, idle, ev, atkK, hit
                     s.after = ak;
                 else
                     s.play && s.play(ak);
+                if (many) // one swing per blow, each quicker: from SWING_LEAD ms before the weapon lands
+                    for (let i = 1; i < many.off.length; i++) {
+                        const k = key(i), at = HERO_BOLT[name].at, lead = Math.min(SWING_LEAD, at), q = Math.min(1, (many.off[i] - many.off[i - 1]) * 0.85 / lead);
+                        s.more.push(setTimeout(() => { if (!s.play) return; s.atkAnim = k; s.play(k, q); s.f = Math.max(0, Math.round((at - lead) / A.a[k][2]) - 1); }, many.off[i] + at - lead * q));
+                    }
             };
             clearTimeout(s.atkT);
             if (atkDelay > 0) // enemies act one at a time: this one's turn comes up later on screen
@@ -27390,6 +27401,10 @@ function EnemyAnim({ name, atk, hit, cls, data, fitH, still, idle, ev, atkK, hit
                 s.hitT = setTimeout(flinch, hitDelay); // an enemy's missile / bite still on its way
             else
                 flinch();
+            if (hitMore) {
+                (s.more || []).forEach(clearTimeout);
+                s.more = hitMore.map((d) => setTimeout(flinch, d));
+            }
         }
     }, [atk, hit]);
     const [bx, by, bw, bh] = A.body;
@@ -28134,7 +28149,7 @@ function FoeSpriteViewBase(en, b) {
                                         const zs = 1 + ["p0", "p1", "p2"].filter((q) => en.flags && en.flags[q]).length;
                                         if (zs > 1) { idle = "idle" + zs; atkK = atkK || "attack" + zs; }
                                     }
-                                    return React.createElement(EnemyAnim, { name: en.name, atk: en.animAtk || 0, hit: en.animHit || 0, cls: kindCls, fitH: en.id != null, still: !!en.still, idle, ev: en.animEv, atkK, atkDelay: en.animAtkDelay || 0, hold: en.animAtkHold, hitDelay: en.animHitDelay || 0, hitSlow: en.animHitSlow || 1 });
+                                    return React.createElement(EnemyAnim, { name: en.name, atk: en.animAtk || 0, hit: en.animHit || 0, cls: kindCls, fitH: en.id != null, still: !!en.still, idle, ev: en.animEv, atkK, atkDelay: en.animAtkDelay || 0, hold: en.animAtkHold, hitDelay: en.animHitDelay || 0, hitMore: en.animHitMore, hitSlow: en.animHitSlow || 1 });
                                 }
                                 if (ENEMY_ART[en.name])
                                     return React.createElement("div", { className: "et-esprite et-eimg" + kindCls },
@@ -29146,6 +29161,29 @@ function homeRect(e) {
     const q = new DOMMatrix(t);
     return new DOMRect(r.left - q.m41 * z, r.top - q.m42 * z, r.width, r.height);
 }
+// ONE SWING PER ENEMY (Dec 30 2026, user): an attack that hits several enemies lands blow by blow, each swing quicker than the last; everything shown
+// with a blow (burst, number, bar, flinch, death) waits for it. Display only. b.__sw = the blows of this card: off = when each lands after the first,
+// alt = which of her two swings the Necromancer uses. One enemy hit several times stays as it was.
+const SWING_GAPS = [430, 340, 265, 205, 160, 135, 115], SWING_LEAD = 400;
+function swingOff(n) { let t = 0; for (let i = 0; i < n; i++) t += SWING_GAPS[Math.min(i, SWING_GAPS.length - 1)]; return t; }
+function swingDelay(b, g, en) { // ms this blow lands after the card's first one
+    if (BOT.__simming)
+        return 0;
+    const now = Date.now(), alt = ((b.hero.animAtk || 0) + 1) % 2 === 0, hd = b.__hitDelay || 0;
+    let W = b.__sw;
+    if (!W || now - W.t > 60 || W.hd !== hd || !HERO_BOLT[heroAnimKey(g)]) {
+        b.__sw = { t: now, hd, n: 0, first: en.id, off: [0], alt: [alt] };
+        return 0;
+    }
+    W.n += 1;
+    if (W.off.length < 2 && en.id === W.first)
+        return 0;
+    const o = swingOff(W.n);
+    W.off.push(o);
+    W.alt.push(alt);
+    b.__busyUntil = Math.max(b.__busyUntil || 0, now + hd + (HERO_STRIKE_MS[heroAnimKey(g)] || 0) + o + 60); // the next card or End Turn waits for the last blow
+    return o;
+}
 const DASH_SID = Math.random().toString(36).slice(2);
 // the blow lands where the hero stands, so the weapon's burst goes off on the enemy the moment it hits (no flying bolt)
 for (const k in DASH_REACH.hero)
@@ -29159,12 +29197,13 @@ function dashPush(b, from, to, start, hit, key) { // from / to: "hero" or an ene
     const now = Date.now(), d = (b.dashes || []).find((x) => x.from === from && x.sid === DASH_SID && now - x.made < 60);
     if (d) { // more blows of the same swing
         d.last = Math.max(d.last, now + hit);
+        (d.hits[to] = d.hits[to] || []).push(now + hit);
         if (!d.to.includes(to))
             d.to.push(to);
         return;
     }
     b.dashSeq = (b.dashSeq || 0) + 1;
-    b.dashes = (b.dashes || []).slice(-11).concat([{ id: b.dashSeq, sid: DASH_SID, made: now, from, to: [to], key, start: now + start, hit: now + hit, last: now + hit }]);
+    b.dashes = (b.dashes || []).slice(-11).concat([{ id: b.dashSeq, sid: DASH_SID, made: now, from, to: [to], key, start: now + start, hit: now + hit, last: now + hit, hits: { [to]: [now + hit] } }]);
 }
 function DashLayer({ b }) {
     const S = useRef(null);
@@ -29200,11 +29239,12 @@ function DashLayer({ b }) {
             const row = hero ? Array.from(document.querySelectorAll(".et-battle .et-foe[data-eid]:not(.et-dead):not(.et-dying) .et-espwrap")) : them, many = hero && row.length > 1;
             const step = Math.max(Math.min(gap * 0.5, 26 * A.z), Math.min(gap * (many ? 0.2 : 0.12), (many ? 200 : 90) * A.z)); // a whole row comes further out to meet the hero
             const sheet = hero ? HERO_ANIM[d.key] : ENEMY_ANIM[d.key], k = sheet ? A.r.height / sheet.body[3] : 1, reach = (hero ? DASH_REACH.hero : DASH_REACH.foe)[d.key] * k;
-            const aim = T.reduce((n, t) => n + (hero ? t.r.left : t.r.right) + dir * Math.min(t.r.width * 0.42, 70 * A.z), 0) / T.length - dir * step;
+            const seq = hero && them.length > 1; // he stops in front of the row, his weapon in the first one, and swings at each from there
+            const aim = (seq ? [T.reduce((p, t) => t.r.left < p.r.left ? t : p)] : T).reduce((n, t) => n + (hero ? t.r.left : t.r.right) + dir * Math.min(t.r.width * 0.42, 70 * A.z), 0) / (seq ? 1 : T.length) - dir * step;
             const dx = dir * Math.max(0, dir * (aim - (hero ? A.r.right : A.r.left)) - reach) / A.z, go = Math.min(300, hit - 50), t0 = Math.max(0, hit - go - 40), out = last + (hero ? 330 : 240), end = out + 330;
             const host = me.closest(hero ? ".et-hero" : ".et-foe");
             host.style.zIndex = 9;
-            move(me, [[0, A.x], [t0, A.x, 0, 0, "ease-out"], [t0 + go * 0.2, A.x - dir * 11, 0, -dir * 4, "cubic-bezier(.5,0,.3,1)"], [t0 + go * 0.6, dx * 0.55, -11, dir * 7], [hit - 30, dx, 0, dir * 2], [hit + 40, dx + dir * 5, 0, dir * 3], [out, dx, 0, 0, "cubic-bezier(.4,0,.4,1)"], [out + 170, dx * 0.45, -13, -dir * 4, "cubic-bezier(.4,0,.3,1)"], [end, 0]], end);
+            move(me, [[0, A.x], [t0, A.x, 0, 0, "ease-out"], [t0 + go * 0.2, A.x - dir * 11, 0, -dir * 4, "cubic-bezier(.5,0,.3,1)"], [t0 + go * 0.6, dx * 0.55, -11, dir * 7], [hit - 30, dx, 0, dir * 2], [hit + 40, dx + dir * 5, 0, dir * 3], ...(seq ? Object.values(d.hits).flat().map((h) => h - now).sort((p, q) => p - q).flatMap((h, i, L) => i && h - L[i - 1] > 90 ? [[h - (h - L[i - 1]) * 0.5, dx - dir * 7, 0, -dir * 4, "ease-in"], [h, dx + dir * Math.min(20, 9 + i * 2), 0, dir * 5]] : []) : []), [out, dx, 0, 0, "cubic-bezier(.4,0,.4,1)"], [out + 170, dx * 0.45, -13, -dir * 4, "cubic-bezier(.4,0,.3,1)"], [end, 0]], end);
             later(() => { host.style.zIndex = ""; }, end);
             if (Math.abs(dx) > 60) // it leaves a trail
                 [0.3, 0.45, 0.6, 0.76].forEach((q) => later(() => {
@@ -29223,6 +29263,11 @@ function DashLayer({ b }) {
                 }, t0 + q * go));
             for (const m of row) {
                 const P = them.includes(m) ? T[them.indexOf(m)] : place(m), mv = -dir * step / P.z, s0 = Math.max(0, hit - 260), struck = them.includes(m) && !m.closest(".chim, .et-vinegrp"), home = last + 640;
+                if (seq && struck) { // knocked back by each blow meant for it, further every time
+                    const H = (d.hits[m.closest("[data-eid]").dataset.eid] || [d.hit]).map((h) => h - now), kb = dir * Math.min(24, Math.abs(mv));
+                    move(m, [[0, P.x], [s0, P.x, 0, 0, "ease-out"], [hit - 20, mv], ...H.flatMap((h, i) => { const k = kb * Math.min(2, 1 + i * 0.5), n = H[i + 1] || last + 331; return [[h, i ? mv + kb * 0.4 : mv], [Math.min(n - 2, h + 80), mv + k, 0, dir * Math.min(14, 8 + i * 4), "ease-out"], [Math.min(n - 1, h + 330), mv + k * 0.5, 0, dir * 2], [n - 1, mv + kb * 0.4, 0, 0, "ease-in-out"]]; }), [home, 0]], home);
+                    continue;
+                }
                 move(m, struck ? [[0, P.x], [s0, P.x, 0, 0, "ease-out"], [hit - 20, mv, 0, -dir * 3], [hit, mv], [last + 80, mv + dir * Math.min(24, Math.abs(mv)), 0, dir * 7, "ease-out"], [last + 330, mv + dir * Math.min(16, Math.abs(mv)), 0, dir * 2, "ease-in-out"], [home, 0]]
                     : [[0, P.x], [s0, P.x, 0, 0, "ease-out"], [hit - 20, mv], [last + 330, mv, 0, 0, "ease-in-out"], [home, 0]], home);
             }
@@ -29402,7 +29447,7 @@ function HeroBoltItem({ fx }) {
                 { transform: "translate(" + dx + "px," + dy + "px)" + rot + " scale(1)", opacity: 1 }], { duration: fly, easing: "linear", fill: "forwards" });
             let f = 0;
             const t0 = Date.now();
-            const impact = (k) => { if (k >= B.impact) { el.remove(); return; } pos(B.loop + k); timers.push(setTimeout(() => impact(k + 1), B.impactMs || B.ms)); }; // impactMs: a look's burst can play slower than its flight loop
+            const impact = (k) => { if (k >= B.impact) { el.remove(); return; } pos(B.loop + k); timers.push(setTimeout(() => impact(k + 1), (B.impactMs || B.ms) * (fx.quick ? 0.6 : 1))); }; // impactMs: a look's burst can play slower than its flight loop
             const loop = () => { if (Date.now() - t0 >= fly) { impact(0); return; } pos(f); f = (f + 1) % B.loop; timers.push(setTimeout(loop, B.ms)); };
             if (melee) impact(0); else loop();
         }, Math.max(0, (fx.land || 0) - B.fly - age)));
@@ -29980,7 +30025,7 @@ function HeroFigure({ g, b }) {
                 HERO_ART[hid] ? React.createElement("span", { className: "et-hero-imgwrap" + (HERO_ANIM[hid] ? " anim" : ""), style: HERO_ANIM[hid] ? { "--hs": HERO_SCALE[hak] || 1 } : undefined },
                     // with an animation the still body only holds the layout box; the animated hero stands on its feet line
                     React.createElement("img", { className: "et-hero-img", src: HERO_ART[hid].body, alt: "", style: HERO_ANIM[hid] ? { visibility: "hidden" } : undefined }),
-                    HERO_ANIM[hid] && React.createElement(EnemyAnim, { key: hak, name: hak, data: HERO_ANIM[hak], fitH: true, atk: b.hero.animAtk || 0, hit: b.hero.animHit || 0, hitDelay: b.hero.animHitDelay || 0, ev: b.hero.animEv, atkK: (b.hero.animAtk || 0) % 2 ? null : "attack2", cls: "" }),
+                    HERO_ANIM[hid] && React.createElement(EnemyAnim, { key: hak, name: hak, data: HERO_ANIM[hak], fitH: true, atk: b.hero.animAtk || 0, hit: b.hero.animHit || 0, hitDelay: b.hero.animHitDelay || 0, ev: b.hero.animEv, sw: b.__sw, atkK: (b.hero.animAtk || 0) % 2 ? null : "attack2", cls: "" }),
                     (HERO_ANIM[hid] && FURY_AURA[hid]) ? (() => {
                         // body centre = HERO_ANIM_BOTTOM + half the pose above the wrap's bottom; ring band radius FURY_AURA_R x the pose
                         const A = FURY_AURA[hid], sc = (FURY_AURA_R * HERO_DRAW_H_ANIM) / A.r;
