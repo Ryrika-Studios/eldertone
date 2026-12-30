@@ -20679,8 +20679,6 @@ function damageEnemy(b, g, en, raw, opts = {}) {
         pushShake(b, hpDmg, en.hp / (en.maxHp || 1), hd);
     if (raged) // display: "+1 Strength" rises over the enraged Troll King as the blow lands (user, Dec 6 2026)
         fxPush(b, "gain", en.id, hd, 1, "strength");
-    if (opts.minion)
-        popAct(b, opts.src || "Minion", "hit", n, en.id, hd);
     holdBar(en, { hp: en.hp + hpDmg, shield: en.shield + abs }, en, hd); // its bar drops as the slash lands
     en.animHit = (en.animHit || 0) + 1; // display-only: EnemyAnim plays the hurt frames
     if (!dash || en.__salvoId !== dash.id)
@@ -22737,11 +22735,8 @@ function raiseDarkness(b, g, n) {
         D.at.push(showBanner(b, "dark", { title: "Darkness Rises", lv: D.lv })); // display: the text on the battlefield
     }
     const times = TOTEM_FX.darkSkel[totemLv(g, "Dark Lord")] || 0;
-    if (times) {
-        if (b.minions.some((m) => m.name === "Skeleton"))
-            popSay(b, "Dark Lord Totem", "Skeletons Attack");
+    if (times)
         skeletonStrike(b, g, times * n);
-    }
     for (let i = ups; i < n && !b.over; i++) {
         log(b, "Your Shadow is at full power: the Darkness makes it act at once!");
         const pd = b.__hitDelay || 0;
@@ -23236,8 +23231,6 @@ function heroTurnStart(b, g) {
     b.__minionAct = true;
     const mm = h.flags.minions_mult || 0;
     let minionsShown = 0;
-    if (mm !== -1 && totemLv(g, "Minion") >= 2 && b.minions.some((m) => (m.ops || []).some((o) => o[0] === "m_attack")))
-        popSay(b, "Minion Totem", "+" + [0, 0, 2, 2, 3, 3][totemLv(g, "Minion")] + " Minion Damage");
     if (mm === -1) {
         if (b.minions.length)
             log(b, "Your minions stand idle, confused.");
@@ -28338,6 +28331,8 @@ function BattleText({ b }) {
     const [, tick] = useState(0), now = Date.now();
     const mine = (x) => x && x.sid === TEXT_SID;
     const list = ((b && b.banners) || []).filter(mine), D = b && mine(b.darkText) ? b.darkText : null;
+    if (ANIME.on && D && !D.gone && now >= D.at + POP_HOLD)
+        D.gone = D.at + POP_HOLD;
     const flying = list.filter((x) => now >= x.at && now < x.at + x.ms); // volleys whose stars are (about to be) in the air
     // one text at a time: the newest that has started, until the player's next choice (dropText)
     const last = list.concat(D || []).filter((x) => now >= x.at).sort((p, q) => p.at - q.at).pop();
@@ -28346,13 +28341,14 @@ function BattleText({ b }) {
         const t0 = Date.now(), times = [];
         list.forEach((x) => times.push(x.at, x.at + x.ms, x.gone ? x.gone + TEXT_OUT : 0));
         if (D)
-            times.push(D.at, D.gone ? D.gone + TEXT_OUT : 0);
+            times.push(D.at, D.gone ? D.gone + TEXT_OUT : ANIME.on ? D.at + POP_HOLD : 0);
         const next = Math.min(...times.filter((x) => x > t0), Infinity);
         if (next === Infinity)
             return;
         const t = setTimeout(() => tick((n) => n + 1), next - t0 + 10);
         return () => clearTimeout(t);
     });
+    useEffect(() => { const f = () => tick((n) => n + 1); window.addEventListener("et-drop", f); return () => window.removeEventListener("et-drop", f); }, []);
     // when a text opens it takes the open space: between the hero and the first enemy that reaches up to its lines. All in
     // screen px (the wrapper itself is never scaled; only .et-btext-in animates), turned into its own px by k
     const box = useRef(null), id = shown ? shown.k + shown.id : "";
@@ -28522,7 +28518,7 @@ function popMinionText(b, nm) { // what it does, in a few words
     }
     return null;
 }
-// a minion (or the Shadow) acts: "Skeleton Attack / 4 Damage" + x10 over the enemy it hits, "Badger Shield / +5 Shield" over the hero. Every hit of one salvo
+// a minion (or the Shadow) acts: "Badger Shield / +5 Shield" over the hero (attacks have no text, only their damage numbers; user, Dec 30). Every gift of one salvo
 // is one text. Its buffs and debuffs are ordinary status texts with its name in front (b.__popBy)
 const popName = (n) => String(n).replace(/ \(.*/, "");
 function popAct(b, name, kind, n, to, delay) {
@@ -28774,6 +28770,11 @@ function AnimeLayer({ b }) {
                 return;
             s.cut = Date.now();
             s.up.slice().forEach((u) => u.end());
+            const D = ANIME.on && s.b && s.b.darkText;
+            if (D && !D.gone && s.cut >= D.at) { // Darkness Rises / Spellbound too
+                D.gone = s.cut;
+                window.dispatchEvent(new Event("et-drop"));
+            }
         };
         const on = ["pointerdown", "keydown", "et-next"];
         on.forEach((t) => window.addEventListener(t, next, true));
@@ -28781,6 +28782,7 @@ function AnimeLayer({ b }) {
     }, []);
     useEffect(() => {
         const s = S.current;
+        s.b = b;
         if (!s.box || !ANIME.on)
             return;
         const later = (f, ms) => { s.timers = s.timers.slice(-120); s.timers.push(setTimeout(f, ms)); };
