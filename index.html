@@ -20148,6 +20148,7 @@ function startBattle(game, enemyNames, kindLabel, hps) {
     // fury banked full outside battle (store/event) bursts as the battle opens
     checkFuryBurst(b, game);
     arrangeBattlefield(b);
+    b.lone = b.enemies.length === 1 && !isSummonerUnit(b, b.enemies[0]) && !/^Hydra /.test(b.enemies[0].name); // it stands at B (loneB)
     popSync(b);
     b.__popLead = 0;
     return b;
@@ -20243,7 +20244,11 @@ function vineGroup(b) { // the living Vineman, when the field is only him and hi
     const al = alive(b), vm = al.find((e) => e.name === "Vineman");
     return vm && al.every((e) => e === vm || (e.armSlot && e.summonerId === vm.id)) ? vm : null;
 }
+// one enemy from the start, and it never brings others (user, Dec 30 2026): position B, with C and D left empty behind it. Once a second one stands there: as usual
+function loneB(b) { return !!b.lone && b.enemies.filter((e) => !e.dead).length < 2; }
 function foeLetter(b, en, ei) {
+    if (loneB(b))
+        return "B";
     const zb = zombieGroup(b);
     if (zb && (en === zb || (en.zSlot && en.zOf === zb.id)))
         return en === zb ? "D" : en.zSlot;
@@ -26021,6 +26026,8 @@ html body .et-leftcol .et-endturn{width:52px;height:62px;border-width:2px}html b
 .et-leftcol .et-endturn br{display:inline}
 .et-heard{right:8px}
 }
+/* position B: two places stay empty behind a lone enemy, as far as the row has room */
+html body .et-foes.lone::after{content:'';flex:0 0 max(0px,min(222px,calc(100cqw - var(--fs,446) * 1px - 14px)))}
 .v3cell{display:flex;flex-direction:column;align-items:center;gap:4px}
 .et-lf{position:fixed;inset:0;z-index:210;background:radial-gradient(ellipse at center,#281e14,#0c0906);overflow-y:auto;padding:18px 16px 28px;box-sizing:border-box}
 .et-lf-head{text-align:center;margin-bottom:10px}
@@ -37210,7 +37217,7 @@ function EldertoneInner() {
                     React.createElement(AttackFxLayer, { b }),
                     React.createElement(AnimeLayer, { b }),
                     React.createElement(DashLayer, { b }),
-                    React.createElement("div", { className: "et-foes" + (hydraRow(b) ? " hydra" : ""), style: { "--fs": hydraRow(b) ? 446 /* always as crowded as three heads: the hero keeps one size too */ : (b.__fsMax = Math.max(b.__fsMax || 0, b.enemies.filter((e) => !e.dead || foeHolds(b, e) || (CHIMERA_PART[e.name] && b.enemies.some((x) => !x.dead && CHIMERA_PART[x.name]))).reduce((t, e) => { const bgF = blimpGroup(b); if (bgF && (e === bgF.bl || bgF.elves.includes(e))) return t + (e === bgF.bl ? 330 : 0); const vmF = vineGroup(b); if (vmF && e !== vmF && e.armSlot && e.summonerId === vmF.id) return t; const z = foeSize(e); return t + Math.max(FOE_MIN_W, z.h ? z.h * z.a : FOE_MIN_W) + FOE_GAP + (e === vmF ? z.h * 1.12 : 0); }, 0) + ((() => { const zF = zombieGroup(b); return zF ? (3 - b.enemies.filter((x) => !x.dead && x.zSlot && x.zOf === zF.id).length) * (FOE_MIN_W + FOE_GAP) : 0; })()) || 1)) } }, hydraRow(b) && React.createElement(HydraSize, { b }), (() => { const vmG = vineGroup(b); const zG = zombieGroup(b); const renderFoe = (en, ei, armMode, asFill) => {
+                    React.createElement("div", { className: "et-foes" + (hydraRow(b) ? " hydra" : "") + (loneB(b) ? " lone" : ""), style: { "--fs": hydraRow(b) ? 446 /* always as crowded as three heads: the hero keeps one size too */ : (b.__fsMax = Math.max(b.__fsMax || 0, b.enemies.filter((e) => !e.dead || foeHolds(b, e) || (CHIMERA_PART[e.name] && b.enemies.some((x) => !x.dead && CHIMERA_PART[x.name]))).reduce((t, e) => { const bgF = blimpGroup(b); if (bgF && (e === bgF.bl || bgF.elves.includes(e))) return t + (e === bgF.bl ? 330 : 0); const vmF = vineGroup(b); if (vmF && e !== vmF && e.armSlot && e.summonerId === vmF.id) return t; const z = foeSize(e); return t + Math.max(FOE_MIN_W, z.h ? z.h * z.a : FOE_MIN_W) + FOE_GAP + (e === vmF ? z.h * 1.12 : 0); }, 0) + ((() => { const zF = zombieGroup(b); return zF ? (3 - b.enemies.filter((x) => !x.dead && x.zSlot && x.zOf === zF.id).length) * (FOE_MIN_W + FOE_GAP) : 0; })()) || 1)) } }, hydraRow(b) && React.createElement(HydraSize, { b }), (() => { const vmG = vineGroup(b); const zG = zombieGroup(b); const renderFoe = (en, ei, armMode, asFill) => {
                         if (en.spotTaken && !asFill) // a newcomer stands in its place now (takeSpot)
                             return null;
                         if (!en.dead && en.fillOf != null && en.arriveAt > Date.now()) { // ...but the corpse's smoke clears there first
