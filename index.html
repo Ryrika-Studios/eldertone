@@ -20725,6 +20725,8 @@ function damageEnemy(b, g, en, raw, opts = {}) {
     if (!opts.minion && !opts.volley && !b.__enemyPhase) {
         b.hero.animAtk = (b.hero.animAtk || 0) + 1; // the hero's own attack (minion hits and enemy-phase recoil don't swing)
         const hk = heroAnimKey(g);
+        if (DASH_REACH.hero[hk] != null)
+            dashPush(b, "hero", en.id, b.__hitDelay || 0, hd, hk);
         if (HERO_BOLT[hk]) // display: the Keyboard Broadsword's ice crescent lands on this enemy as the slash does
             b.atkFx = (b.atkFx || []).concat([{ id: b.fxSeq = (b.fxSeq || 0) + 1, hero: true, k: hk, alt: b.hero.animAtk % 2 === 0, en: en.id, ts: Date.now(), land: hd }]).slice(-48);
     }
@@ -23754,6 +23756,8 @@ function enemyAttackHero(b, g, en, dmg, lifesteal) {
     // user (Nov 13): the missile burst / claw marks / lifesteal magic REPLACE the damage slash (the hero only flinches)
     b.__noSlash = !!(F && (F.kind === "missile" || F.kind === "marks" || F.kind === "drain" || F.kind === "bite" || F.kind === "sled" || F.kind === "web" || F.kind === "beam"));
     b.__shotK = shot;
+    if (!b.enemyNoAtk && DASH_REACH.foe[en.name] != null && !DASH_NOT[en.name + "|" + en.__atkK])
+        dashPush(b, en.id, "hero", s0, s0 + hitAt, en.name);
     try {
         return enemyAttackHeroBody(b, g, en, dmg, lifesteal);
     }
@@ -27510,7 +27514,7 @@ function blimpLayout(el, grp, gs) {
     el.style.setProperty("--bdy", dy.toFixed(1) + "px");
     gs.dy = dy;
     const barMid = eb && hb ? up(mid(hb)) : bar ? up(bar.getBoundingClientRect().top + bar.getBoundingClientRect().height / 2) : 60;
-    const feet = hero ? up(hero.getBoundingClientRect().bottom) : barMid + 20;
+    const feet = hero ? up(homeRect(hero).bottom) : barMid + 20;
     let sceneTop = up(scene.getBoundingClientRect().top);
     const sceneH = scene.getBoundingClientRect().height / z;
     // phones: the top bar floats over the scene's sky - the hydra heads stop under it
@@ -28441,7 +28445,7 @@ function BattleText({ b }) {
         el.style.left = "0px";
         el.style.width = "100px";
         const r0 = el.getBoundingClientRect(), k = r0.width / 100 || 1, S = sc.getBoundingClientRect();
-        const rects = (q) => Array.from(sc.querySelectorAll(q)).map((e) => e.getBoundingClientRect()).filter((r) => r.width && r.height);
+        const rects = (q) => Array.from(sc.querySelectorAll(q)).map((e) => homeRect(e)).filter((r) => r.width && r.height);
         const foes = rects(".et-foe .et-intent-top > *, .et-foe .et-eanim-box, .et-foe .et-eimg img, .et-foe .et-esprite, .et-blimpgrp canvas, .et-blimpgrp .et-blimp");
         const hero = rects(".et-hero .et-heroanim .et-eanim-box"), most = Math.min(760 * k, S.width * 0.8);
         const put = (L, R) => {
@@ -28844,7 +28848,8 @@ function AnimeLayer({ b }) {
         if (!s.box || !ANIME.on)
             return;
         const later = (f, ms) => { s.timers = s.timers.slice(-120); s.timers.push(setTimeout(f, ms)); };
-        const rect = (q, el) => { const e = (el || document).querySelector(q), r = e && e.getBoundingClientRect(); return r && r.width && r.height ? r : null; };
+        const rect = (q, el) => { const e = (el || document).querySelector(q), r = e && homeRect(e); return r && r.width && r.height ? r : null; };
+        const bodyNow = (q, el) => { const e = (el || document).querySelector(q), r = e && e.getBoundingClientRect(); return r && r.width && r.height ? r : null; }; // where it is this moment, mid-dash too
         const flush = () => {
             const now = Date.now();
             s.wait = s.wait.filter((p) => now - p.at < POP_LATE);
@@ -28856,8 +28861,8 @@ function AnimeLayer({ b }) {
             }
         };
         const hit = (x) => { // a damage number jumps out of the one who was struck
-            const f = x.to === "hero" ? rect(".et-hero .et-heroanim .et-eanim-box") || rect(".et-hero-imgwrap") : null, foe = x.to === "hero" ? null : document.querySelector('.et-battle [data-eid="' + x.to + '"]');
-            const r = f || (foe && (rect(".et-eanim-box, .et-eimg, .et-esprite, .et-vineslot", foe) || foe.getBoundingClientRect()));
+            const f = x.to === "hero" ? bodyNow(".et-hero .et-heroanim .et-eanim-box") || rect(".et-hero-imgwrap") : null, foe = x.to === "hero" ? null : document.querySelector('.et-battle [data-eid="' + x.to + '"]');
+            const r = f || (foe && (bodyNow(".et-eanim-box, .et-eimg, .et-esprite, .et-vineslot", foe) || foe.getBoundingClientRect()));
             if (!r || !r.width || !s.box)
                 return;
             const k = Math.max(0.7, Math.min(1.3, (rect(".et-hero-imgwrap") || r).height / 200)), i = s.hits = ((s.hits || 0) + 1) % 8; // a flurry spreads out
@@ -28892,7 +28897,7 @@ function AnimeLayer({ b }) {
             // each text has a spot of its own, all at the same time: as near as possible to the one it is about, on open sky or ground before anyone's
             // body, bars or intent
             const big = rect(".et-battle .et-btext.ink:not(.gone) .et-inktext"), solid = [];
-            const mark = (q, w) => document.querySelectorAll(q).forEach((e) => { const r = e.getBoundingClientRect(); if (r.width && r.height) solid.push([r, w]); });
+            const mark = (q, w) => document.querySelectorAll(q).forEach((e) => { const r = homeRect(e); if (r.width && r.height) solid.push([r, w]); });
             mark(".et-battle .et-hero .et-heroanim .et-eanim-box, .et-battle .et-shadow", 420);
             mark(".et-battle .et-foe .et-eanim-box, .et-battle .et-foe .et-eimg, .et-battle .et-foe .et-esprite", 420);
             mark(".et-battle .et-intent-top, .et-battle .et-hprow, .et-battle .et-ehprow, .et-battle .et-fury-orb", 1800);
@@ -29031,6 +29036,120 @@ function InkText({ lines, pals }) {
         return () => { on = false; if (el) el.textContent = ""; };
     }, []);
     return React.createElement("div", { ref, className: "et-inktext", "aria-hidden": "true" });
+}
+// DASH ATTACKS (Dec 30 2026, user: "attacking characters dash forward and make their attack animations land directly on the character they attack";
+// "if the hero faces multiple enemies, make them all move forwards slightly so the dash is shorter"). DISPLAY ONLY, both versions. dashPush notes who
+// swings at whom and when it lands (b.dashes); DashLayer moves the sprites: lean back, run in with a trail, hold for the blows, hop home. The one attacked
+// steps in and is knocked back. Only close fighters dash (DASH_REACH: how far the weapon sticks out of the body box on the frame that lands, in sheet px,
+// measured from the sheets); shooters, casters, the Hydra, Chimera, Vineman, Blimp and Gnome Village stay where they are.
+const DASH_REACH = { hero: { rogue: 57, rogue_piano: 74, iceknight: 126, iceknight_piano: 115, iceknight_guitar: 117, necromancer_guitar: 81 },
+    foe: { "Skeleton Warrior": 28, "Snake": 41, "Troll": -30, "Yeti": 43, "Bruiser": 26, "Gray Gnome": -9, "Red Gnome": 1, "Yellow Gnome": 23, "Troll Hoard": 22, "Troll King": -9, "Golem": 60, "Growing Mass": 15, "Fire Imp": 40, "Ice Troll Chieftain": 66, "Ice Wraith": 23,
+        "Salamander": 11, "Magpie": 12, "Dire Wolf": 10, "Phoenix": 40, "Dwarf Queen": 12, "Gryphon": 31, "Baby Gryphon": 98, "Butterfly": 0, "Dragon": -3, "Glow Worm": 0, "Sunguard Knight": 45, "Centaur": 40, "Zombie": 16, "Zombie Arm": 221, "Zombie Leg": 250, "Zombie Head": 240, "Snow Golem": 137, "Lizard Rider": 176 } };
+const DASH_NOT = { "Dragon|attackfly": 1, "Dragon|attack": 1, "Phoenix|fire": 1 }; // their fire is thrown
+// the box of a sprite as if it stood at home: whatever lays out the field (texts, the Hydra's size) must not follow a dashing fighter
+function homeRect(e) {
+    const r = e.getBoundingClientRect(), m = e.closest(".et-heroanim, .et-espwrap");
+    if (!m || !m.getAnimations || !m.getAnimations().length)
+        return r;
+    const p = m.parentElement, h = m.__home, P = p.getBoundingClientRect();
+    if (h && h.e === e) // noted before it set off
+        return new DOMRect(P.left + h.x * P.width, P.top + h.y * P.height, h.w * P.width, h.h * P.height);
+    const t = getComputedStyle(m).transform, z = p.getBoundingClientRect().width / (p.offsetWidth || 1) || 1;
+    if (!t || t === "none")
+        return r;
+    const q = new DOMMatrix(t);
+    return new DOMRect(r.left - q.m41 * z, r.top - q.m42 * z, r.width, r.height);
+}
+const DASH_SID = Math.random().toString(36).slice(2);
+// the blow lands where the hero stands, so the weapon's burst goes off on the enemy the moment it hits (no flying bolt)
+for (const k in DASH_REACH.hero)
+    if (HERO_BOLT[k]) {
+        HERO_BOLT[k].fly = 0;
+        HERO_STRIKE_MS[k] = HERO_BOLT[k].at;
+    }
+function dashPush(b, from, to, start, hit, key) { // from / to: "hero" or an enemy id; start, hit: ms from now
+    if (BOT.__simming)
+        return;
+    const now = Date.now(), d = (b.dashes || []).find((x) => x.from === from && x.sid === DASH_SID && now - x.made < 60);
+    if (d) { // more blows of the same swing
+        d.last = Math.max(d.last, now + hit);
+        if (!d.to.includes(to))
+            d.to.push(to);
+        return;
+    }
+    b.dashSeq = (b.dashSeq || 0) + 1;
+    b.dashes = (b.dashes || []).slice(-11).concat([{ id: b.dashSeq, sid: DASH_SID, made: now, from, to: [to], key, start: now + start, hit: now + hit, last: now + hit }]);
+}
+function DashLayer({ b }) {
+    const S = useRef(null);
+    if (!S.current)
+        S.current = { seen: 0, timers: [], anims: new Map() };
+    useEffect(() => () => { S.current.timers.forEach(clearTimeout); S.current.anims.forEach((a) => a.cancel()); }, []);
+    useEffect(() => {
+        const s = S.current, later = (f, ms) => { s.timers = s.timers.slice(-80); s.timers.push(setTimeout(f, Math.max(0, ms))); };
+        const mover = (id) => id === "hero" ? document.querySelector(".et-battle .et-hero .et-heroanim") : document.querySelector('.et-battle .et-foe[data-eid="' + id + '"] .et-espwrap');
+        const body = (m) => m.querySelector(".et-eanim-box, .et-eimg, .et-esprite") || m;
+        const place = (m) => { // where it stands when nothing moves it: { r: screen box, x: px it is moved now, z: screen px per own px }
+            const p = m.parentElement, z = p.getBoundingClientRect().width / (p.offsetWidth || 1) || 1, t = getComputedStyle(m).transform, x = t && t !== "none" ? new DOMMatrix(t).m41 : 0, e = body(m), q = e.getBoundingClientRect();
+            if (!m.getAnimations().length) {
+                const P = p.getBoundingClientRect();
+                m.__home = { e, x: (q.left - P.left) / P.width, y: (q.top - P.top) / P.height, w: q.width / P.width, h: q.height / P.height };
+            }
+            return { r: { left: q.left - x * z, right: q.right - x * z, width: q.width, height: q.height }, x, z };
+        };
+        const move = (m, kf, T) => {
+            const old = s.anims.get(m), a = m.animate(kf.map((k) => ({ offset: Math.min(1, Math.max(0, k[0] / T)), transform: "translate(" + k[1].toFixed(1) + "px," + (k[2] || 0) + "px) rotate(" + (k[3] || 0) + "deg)", easing: k[4] || "linear" })), { duration: T });
+            m.style.transformOrigin = "50% 90%";
+            if (old)
+                old.cancel();
+            s.anims.set(m, a);
+        };
+        const run = (d) => {
+            const me = mover(d.from), hero = d.from === "hero", dir = hero ? 1 : -1, now = Date.now();
+            const them = d.to.map(mover).filter(Boolean);
+            if (!me || !them.length)
+                return;
+            const hit = Math.max(120, d.hit - now), last = Math.max(hit, d.last - now), A = place(me), T = them.map(place);
+            const near = hero ? Math.min(...T.map((t) => t.r.left)) : T[0].r.right, gap = Math.max(0, (near - (hero ? A.r.right : A.r.left)) * dir);
+            const row = hero ? Array.from(document.querySelectorAll(".et-battle .et-foe[data-eid]:not(.et-dead):not(.et-dying) .et-espwrap")) : them, many = hero && row.length > 1;
+            const step = Math.max(Math.min(gap * 0.5, 26 * A.z), Math.min(gap * (many ? 0.2 : 0.12), (many ? 200 : 90) * A.z)); // a whole row comes further out to meet the hero
+            const sheet = hero ? HERO_ANIM[d.key] : ENEMY_ANIM[d.key], k = sheet ? A.r.height / sheet.body[3] : 1, reach = (hero ? DASH_REACH.hero : DASH_REACH.foe)[d.key] * k;
+            const aim = T.reduce((n, t) => n + (hero ? t.r.left : t.r.right) + dir * Math.min(t.r.width * 0.42, 70 * A.z), 0) / T.length - dir * step;
+            const dx = dir * Math.max(0, dir * (aim - (hero ? A.r.right : A.r.left)) - reach) / A.z, go = Math.min(300, hit - 50), t0 = Math.max(0, hit - go - 40), out = last + (hero ? 330 : 240), end = out + 330;
+            const host = me.closest(hero ? ".et-hero" : ".et-foe");
+            host.style.zIndex = 9;
+            move(me, [[0, A.x], [t0, A.x, 0, 0, "ease-out"], [t0 + go * 0.2, A.x - dir * 11, 0, -dir * 4, "cubic-bezier(.5,0,.3,1)"], [t0 + go * 0.6, dx * 0.55, -11, dir * 7], [hit - 30, dx, 0, dir * 2], [hit + 40, dx + dir * 5, 0, dir * 3], [out, dx, 0, 0, "cubic-bezier(.4,0,.4,1)"], [out + 170, dx * 0.45, -13, -dir * 4, "cubic-bezier(.4,0,.3,1)"], [end, 0]], end);
+            later(() => { host.style.zIndex = ""; }, end);
+            if (Math.abs(dx) > 60) // it leaves a trail
+                [0.3, 0.45, 0.6, 0.76].forEach((q) => later(() => {
+                    const from = hero ? me : me.querySelector(".et-esprite") || me, r = from.getBoundingClientRect(), g = from.cloneNode(true), L = me.parentElement;
+                    if (!r.width || !me.isConnected)
+                        return;
+                    g.style.cssText += ";position:absolute;left:0;top:0;margin:0;transform:none;pointer-events:none;z-index:-1";
+                    if (!hero)
+                        g.style.fontSize = getComputedStyle(from).fontSize;
+                    L.appendChild(g);
+                    const o = g.getBoundingClientRect();
+                    g.style.left = (r.left - o.left) / A.z + "px";
+                    g.style.top = (r.top - o.top) / A.z + "px";
+                    g.animate([{ opacity: 0.4 }, { opacity: 0 }], { duration: 260, fill: "both" });
+                    setTimeout(() => g.remove(), 270);
+                }, t0 + q * go));
+            for (const m of row) {
+                const P = them.includes(m) ? T[them.indexOf(m)] : place(m), mv = -dir * step / P.z, s0 = Math.max(0, hit - 260), struck = them.includes(m) && !m.closest(".chim, .et-vinegrp"), home = last + 640;
+                move(m, struck ? [[0, P.x], [s0, P.x, 0, 0, "ease-out"], [hit - 20, mv, 0, -dir * 3], [hit, mv], [last + 80, mv + dir * Math.min(24, Math.abs(mv)), 0, dir * 7, "ease-out"], [last + 330, mv + dir * Math.min(16, Math.abs(mv)), 0, dir * 2, "ease-in-out"], [home, 0]]
+                    : [[0, P.x], [s0, P.x, 0, 0, "ease-out"], [hit - 20, mv], [last + 330, mv, 0, 0, "ease-in-out"], [home, 0]], home);
+            }
+        };
+        for (const d of b.dashes || []) {
+            if (d.sid !== DASH_SID || d.id <= s.seen)
+                continue;
+            s.seen = d.id;
+            if (d.hit > Date.now())
+                later(() => run(d), d.start - Date.now());
+        }
+    });
+    return null;
 }
 const SHURIKEN_SVG = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="-50 -50 100 100"><defs><linearGradient id="a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4f8fb"/><stop offset=".5" stop-color="#9fb0bd"/><stop offset="1" stop-color="#4d5c68"/></linearGradient></defs>'
     + [0, 90, 180, 270].map((r) => '<g transform="rotate(' + r + ')"><path d="M0 -49 L13 -13 L0 -7 L-9 -17 Z" fill="url(#a)" stroke="#1b242b" stroke-width="2.4" stroke-linejoin="round"/><path d="M0 -49 L0 -7 L-9 -17 Z" fill="#26323b" opacity=".5"/></g>').join("")
@@ -29439,7 +29558,7 @@ function HydraSize({ b }) {
             const hero = scene.querySelector(".et-hero .et-eanim-box") || scene.querySelector(".et-hero-imgwrap"), end = scene.querySelector(".et-endturn");
             if (!heads.length || !hero)
                 return;
-            const S = scene.getBoundingClientRect(), R = row.getBoundingClientRect(), H = hero.getBoundingClientRect(), z = R.width / (row.offsetWidth || 1) || 1;
+            const S = scene.getBoundingClientRect(), R = row.getBoundingClientRect(), H = homeRect(hero), z = R.width / (row.offsetWidth || 1) || 1;
             const bar = document.querySelector(".et-battle > .et-topbar"), B = bar && bar.getBoundingClientRect(), F = HYDRA_FIT;
             const top = Math.max(S.top + 6, B && B.bottom < H.bottom ? B.bottom + 3 : 0), feet = H.bottom; // enemies stand on the hero's feet line
             const E = end && end.getBoundingClientRect(), left = H.right + H.width * (S.width < 560 ? 0.2 : 0.25);
@@ -29492,7 +29611,7 @@ function BattleBg({ src, biome, b }) {
                 sc.style.setProperty("--heroU", u.toFixed(3));
             const R = sc.getBoundingClientRect(), z = R.width / (sc.offsetWidth || 1) || 1;
             const W = sc.clientWidth, Hs = sc.clientHeight;
-            const feet = (hero.getBoundingClientRect().bottom - R.top) / z - sc.clientTop;
+            const feet = (homeRect(hero).bottom - R.top) / z - sc.clientTop;
             // hold still through small layout wobbles during play (a log line, a card's text, an attack frame): only a new
             // scene width, a real move of the feet line or a gap in the cover re-fits the picture (Nov 13 2026, user:
             // "the screen resizes a lot" — the picture zoomed in and out on every card play)
@@ -36867,6 +36986,7 @@ function EldertoneInner() {
                     React.createElement(SpellWind, { b, key: "sw" + ((b.spellFx && b.spellFx.seq) || 0) }),
                     React.createElement(AttackFxLayer, { b }),
                     React.createElement(AnimeLayer, { b }),
+                    React.createElement(DashLayer, { b }),
                     React.createElement("div", { className: "et-foes" + (hydraRow(b) ? " hydra" : ""), style: { "--fs": hydraRow(b) ? 446 /* always as crowded as three heads: the hero keeps one size too */ : (b.__fsMax = Math.max(b.__fsMax || 0, b.enemies.filter((e) => !e.dead || foeHolds(b, e) || (CHIMERA_PART[e.name] && b.enemies.some((x) => !x.dead && CHIMERA_PART[x.name]))).reduce((t, e) => { const bgF = blimpGroup(b); if (bgF && (e === bgF.bl || bgF.elves.includes(e))) return t + (e === bgF.bl ? 330 : 0); const vmF = vineGroup(b); if (vmF && e !== vmF && e.armSlot && e.summonerId === vmF.id) return t; const z = foeSize(e); return t + Math.max(FOE_MIN_W, z.h ? z.h * z.a : FOE_MIN_W) + FOE_GAP + (e === vmF ? z.h * 1.12 : 0); }, 0) + ((() => { const zF = zombieGroup(b); return zF ? (3 - b.enemies.filter((x) => !x.dead && x.zSlot && x.zOf === zF.id).length) * (FOE_MIN_W + FOE_GAP) : 0; })()) || 1)) } }, hydraRow(b) && React.createElement(HydraSize, { b }), (() => { const vmG = vineGroup(b); const zG = zombieGroup(b); const renderFoe = (en, ei, armMode, asFill) => {
                         if (en.spotTaken && !asFill) // a newcomer stands in its place now (takeSpot)
                             return null;
