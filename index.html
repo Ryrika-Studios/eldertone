@@ -62,8 +62,14 @@
         for (var i = 0; i < 3 && need > H + 0.5 && val > 0.45; i++) {
           var stage = (need - height(val * 0.8)) / 0.2; // how much of the page the stage takes
           if (stage < 20) break;
+          var over = val;
           val = Math.max(0.45, val * (1 - (need - H) / stage));
           need = height(val);
+        }
+        for (var u = 0; over && u < 5 && need < H - 3; u++) {
+          var mid = (val + over) / 2, h2 = height(mid);
+          if (h2 > H + 0.5) over = mid;
+          else { val = mid; need = h2; }
         }
       } else {
         var notMine = false; // something other than the content is too wide: only the height counts
@@ -18241,6 +18247,9 @@ Object.assign(V3_ART, {"After Effects": "cardart_v3/after-effects.webp?v=1", "Ba
 // Technology, ablebodied -> Amplify, buffandtough -> Bigger is Better (renamed ET_CMA_<card> on Drive); the Josh pictures were renamed in place above
 Object.assign(V3_ART, {"Bookworm": "cardart_v3/bookworm.webp?v=1", "Advancing Technology": "cardart_v3/advancing-technology.webp?v=1", "Amplify": "cardart_v3/amplify.webp?v=1", "Bigger is Better": "cardart_v3/bigger-is-better.webp?v=1"});
 Object.assign(V3_ART, {"Again!": "cardart_v3/again.webp?v=1", "Aggressive Learning": "cardart_v3/aggressive-learning.webp?v=1", "Ambivalent Planning": "cardart_v3/ambivalent-planning.webp?v=1", "Ample Arsenic": "cardart_v3/ample-arsenic.webp?v=1", "Apothecary": "cardart_v3/apothecary.webp?v=1", "Bigger Shurikens": "cardart_v3/bigger-shurikens.webp?v=1", "Blade of Venom": "cardart_v3/blade-of-venom.webp?v=1", "Block and Learn": "cardart_v3/block-and-learn.webp?v=1", "Burning Blades": "cardart_v3/burning-blades.webp?v=1", "Cabaret": "cardart_v3/cabaret.webp?v=1", "Can't touch this": "cardart_v3/can-t-touch-this.webp?v=1", "Changeling": "cardart_v3/changeling.webp?v=1", "Coat it All": "cardart_v3/coat-it-all.webp?v=1", "Dart storm": "cardart_v3/dart-storm.webp?v=1", "Dig Deep": "cardart_v3/dig-deep.webp?v=1", "Discipline": "cardart_v3/discipline.webp?v=1", "Early symptoms": "cardart_v3/early-symptoms.webp?v=1", "Elusiveness": "cardart_v3/elusiveness.webp?v=1", "Enhancements": "cardart_v3/enhancements.webp?v=1", "Evasive maneuvering": "cardart_v3/evasive-maneuvering.webp?v=1", "Fast Recovery": "cardart_v3/fast-recovery.webp?v=1", "Faster!": "cardart_v3/faster.webp?v=1", "Final meal": "cardart_v3/final-meal.webp?v=1", "Fire Thrower": "cardart_v3/fire-thrower.webp?v=1", "Flabbergast": "cardart_v3/flabbergast.webp?v=1", "Flight of Metal": "cardart_v3/flight-of-metal.webp?v=1", "Gas Pixie": "cardart_v3/gas-pixie.webp?v=1", "Guard for Hire": "cardart_v3/guard-for-hire.webp?v=1"});
+// the solid part of each card picture, without its torn see-through margin: x0, y0, x1, y1 as shares, height / width (trailer_build/deliver_dec30_longcards/art_boxes.py)
+const V3_ART_BOX = {"Antique Cutlass":[0.044,0.232,0.959,0.856,0.797],"Bitter Cold":[0.021,0.22,0.982,0.881,0.788],"Chu Ko Nu":[0.044,0.229,0.956,0.852,0.797],"Cold Sharpened":[0.021,0.217,0.974,0.873,0.785],"Dark Army":[0.018,0.231,0.979,0.888,0.788],"Darkness":[0.032,0.224,0.974,0.886,0.774],"Earnin It":[0.047,0.232,0.956,0.849,0.797],"Enough!":[0.141,0.282,0.85,0.792,0.75],"Entangle":[0.044,0.235,0.95,0.846,0.8],"Equal opportunity":[0.047,0.232,0.959,0.856,0.797],"Frost Shield":[0.029,0.221,0.979,0.863,0.797],"A Pinch Of This...":[0.047,0.232,0.959,0.856,0.797],"Absolutely Not!":[0.047,0.232,0.959,0.856,0.797],"Accuracy":[0.047,0.232,0.959,0.856,0.797],"Ace in the Hole":[0.047,0.232,0.959,0.856,0.797],"Agility":[0.047,0.232,0.959,0.852,0.797],"Angelic Wrath":[0.044,0.232,0.959,0.856,0.797],"Antivenom":[0.047,0.232,0.959,0.856,0.797],"Ape":[0.044,0.232,0.959,0.856,0.797],"Armadillo":[0.053,0.24,0.941,0.845,0.797],"Attack":[0.047,0.232,0.959,0.852,0.797],"Auto Defend":[0.047,0.232,0.959,0.856,0.797],"Avenge":[0.047,0.232,0.959,0.856,0.797],"Average":[0.047,0.232,0.959,0.856,0.797],"Barrage":[0.044,0.232,0.959,0.856,0.797],"Battering Ram":[0.047,0.232,0.959,0.856,0.797],"Beast mode":[0.044,0.232,0.959,0.856,0.797],"Buff and tough":[0.041,0.235,0.953,0.849,0.8],"Cat paw":[0.044,0.232,0.959,0.856,0.797],"Coated shield":[0.047,0.232,0.959,0.856,0.797],"Crowd Control":[0.047,0.232,0.956,0.849,0.797],"Dagger Spray":[0.047,0.232,0.959,0.856,0.797],"Defend":[0.047,0.232,0.959,0.856,0.797],"Eagle":[0.047,0.232,0.956,0.849,0.797],"Edgy":[0.047,0.232,0.956,0.849,0.797],"Egg":[0.047,0.232,0.956,0.849,0.797],"Electric shield":[0.047,0.232,0.959,0.856,0.797],"Elephant":[0.047,0.232,0.956,0.849,0.797],"Engineering":[0.047,0.232,0.956,0.849,0.797],"Explode":[0.047,0.232,0.959,0.856,0.797],"Feint":[0.047,0.232,0.959,0.856,0.797],"Fighter":[0.044,0.232,0.959,0.856,0.797],"Gadgets":[0.047,0.232,0.959,0.856,0.797],"Animal Magnetism":[0.003,0.226,0.994,0.869,0.832],"Balls in the air":[0.003,0.217,0.994,0.886,0.8],"BananaRang":[0.003,0.217,0.994,0.886,0.8],"Bandit":[0.047,0.232,0.959,0.849,0.8],"Battery charger":[0.047,0.232,0.959,0.849,0.8],"Bear":[0.047,0.232,0.959,0.849,0.8],"Bomb":[0.003,0.226,0.994,0.869,0.832],"Burn Brighter":[0.003,0.226,0.994,0.869,0.832],"Canary":[0.024,0.22,0.971,0.873,0.788],"Candle":[0.021,0.22,0.971,0.873,0.788],"Cat":[0.021,0.22,0.971,0.873,0.788],"Cheat code":[0.024,0.22,0.971,0.873,0.788],"Cheers":[0.024,0.22,0.971,0.873,0.788],"Cheese trap":[0.021,0.22,0.971,0.873,0.788],"Chip Away":[0.024,0.22,0.971,0.873,0.788],"Chop":[0.047,0.232,0.959,0.849,0.8],"Come Here":[0.024,0.22,0.971,0.869,0.788],"Confrontational Behavior":[0.024,0.22,0.971,0.873,0.788],"Control Your Fate":[0.047,0.232,0.959,0.849,0.8],"Counter":[0.024,0.22,0.971,0.873,0.788],"Deficient Instructions":[0.05,0.221,0.95,0.863,0.774],"Don't Even Think About It":[0.053,0.245,0.95,0.903,0.756],"Donkey":[0.035,0.253,0.95,0.879,0.803],"Dragon":[0.044,0.259,0.953,0.874,0.818],"Drink Up":[0.041,0.241,0.962,0.904,0.768],"Due diligence":[0.115,0.234,0.897,0.86,0.691],"Eat up!":[0.044,0.235,0.956,0.864,0.8],"Eccentricity":[0.047,0.232,0.956,0.849,0.8],"Bad intentions":[0.044,0.239,0.959,0.868,0.8],"Ent":[0.044,0.235,0.956,0.864,0.8],"Evolving Equipment":[0.044,0.235,0.956,0.864,0.8],"Erratic leadership":[0.044,0.235,0.956,0.864,0.8],"Getaway":[0.044,0.235,0.956,0.864,0.8],"Everybody plays":[0.041,0.232,0.956,0.86,0.8],"Everybody's Doing It!":[0.044,0.235,0.956,0.864,0.8],"Execute":[0.044,0.235,0.956,0.864,0.8],"Fade Away":[0.044,0.235,0.956,0.864,0.8],"Fairy Friend":[0.044,0.235,0.956,0.864,0.8],"Family Fun":[0.038,0.235,0.95,0.864,0.8],"Firefox":[0.044,0.235,0.956,0.864,0.8],"Firewall":[0.044,0.235,0.956,0.864,0.8],"Flower Power":[0.047,0.25,0.959,0.879,0.8],"Flush it Away":[0.044,0.235,0.956,0.864,0.8],"Fly trap":[0.044,0.235,0.956,0.864,0.8],"Foldable Blockade":[0.044,0.235,0.956,0.864,0.8],"Follow Up":[0.044,0.235,0.956,0.864,0.8],"All together":[0.044,0.235,0.956,0.864,0.8],"Fortify":[0.044,0.235,0.956,0.864,0.8],"Fortitude":[0.044,0.235,0.956,0.864,0.8],"Free Fall":[0.044,0.235,0.956,0.864,0.8],"Collector":[0.044,0.235,0.956,0.864,0.8],"Frost":[0.044,0.235,0.956,0.864,0.8],"Fudge it":[0.044,0.235,0.956,0.864,0.8],"General George":[0.044,0.235,0.956,0.864,0.8],"Get Ready…":[0.044,0.235,0.956,0.864,0.8],"Ghostly Shield":[0.015,0.223,0.979,0.898,0.776],"Giddy up":[0.044,0.235,0.959,0.868,0.8],"Glasses":[0.044,0.235,0.956,0.864,0.8],"Glug Glug…":[0.026,0.239,0.974,0.871,0.8],"Gnomes":[0.044,0.235,0.956,0.864,0.8],"Go Away.":[0.044,0.235,0.956,0.864,0.8],"Gateway to the Underworld":[0.044,0.235,0.956,0.864,0.8],"Goodnight":[0.118,0.287,0.9,0.827,0.8],"Goop":[0.044,0.235,0.956,0.864,0.8],"Gotcha!":[0.044,0.235,0.956,0.864,0.8],"Grail":[0.044,0.235,0.956,0.864,0.8],"Grapeshot":[0.035,0.235,0.95,0.864,0.8],"Grass Shield":[0.044,0.235,0.956,0.864,0.8],"Great Job!":[0.059,0.236,0.944,0.863,0.774],"Growing pains":[0.026,0.243,0.974,0.879,0.8],"Guessing Game":[0.044,0.235,0.956,0.864,0.8],"X Randomizer Chilled Edition TM":[0.047,0.232,0.956,0.849,0.8],"X Randomizer Disipline Edition TM":[0.047,0.232,0.956,0.849,0.8],"X Randomizer Poison Edition TM":[0.047,0.232,0.956,0.849,0.8],"X Randomizer: Attack! TM":[0.047,0.232,0.956,0.849,0.8],"X Randomizer: Darkness":[0.047,0.232,0.956,0.849,0.8],"X Randomizer: Minions":[0.047,0.232,0.956,0.849,0.8],"X Randomizer: Short Circuit":[0.047,0.232,0.956,0.849,0.8],"X Randomizer: Skeletons":[0.047,0.232,0.956,0.849,0.8],"Alliance":[0.024,0.221,0.971,0.873,0.785],"Amber wand":[0.024,0.221,0.971,0.873,0.785],"Annihilate":[0.024,0.221,0.971,0.873,0.785],"Anvil":[0.024,0.221,0.971,0.873,0.785],"Apex Predator":[0.024,0.221,0.971,0.873,0.785],"Band in Darkness":[0.024,0.221,0.971,0.873,0.785],"Bit of Both":[0.024,0.221,0.971,0.873,0.785],"Bite Hard":[0.024,0.221,0.971,0.873,0.785],"Bone Crusher":[0.024,0.221,0.971,0.873,0.785],"Boom":[0.024,0.221,0.971,0.873,0.785],"Burn powder":[0.024,0.221,0.971,0.873,0.785],"Calcium supplements":[0.024,0.221,0.971,0.873,0.785],"Calm in Battle":[0.024,0.221,0.971,0.873,0.785],"Can-Do Attitude":[0.024,0.221,0.971,0.873,0.785],"Crypt Robber":[0.024,0.221,0.971,0.873,0.785],"Darkness Acolyte":[0.024,0.221,0.971,0.873,0.785],"Defensive formation":[0.024,0.221,0.971,0.873,0.785],"Delirium":[0.024,0.221,0.971,0.873,0.785],"Employer benefits":[0.024,0.221,0.971,0.873,0.785],"Enchanted Blade":[0.024,0.221,0.971,0.873,0.785],"Entropy":[0.024,0.221,0.971,0.873,0.785],"Equalizer":[0.024,0.221,0.971,0.873,0.785],"Ethereal Cloak":[0.024,0.221,0.971,0.873,0.785],"Everlasting night":[0.024,0.221,0.971,0.873,0.785],"Evil protection":[0.024,0.221,0.971,0.873,0.785],"Famished":[0.024,0.221,0.971,0.873,0.785],"Fiend":[0.024,0.221,0.971,0.873,0.785],"Flow of Power":[0.024,0.221,0.971,0.873,0.785],"Forced March":[0.024,0.221,0.971,0.873,0.785],"Forced efficiency":[0.024,0.221,0.971,0.873,0.785],"Fully committed":[0.024,0.221,0.971,0.873,0.785],"Ghost":[0.024,0.221,0.971,0.873,0.785],"Grit":[0.024,0.221,0.971,0.873,0.785],"Abracadabra":[0.047,0.232,0.959,0.849,0.8],"Analyze":[0.047,0.232,0.959,0.849,0.8],"Apprentice":[0.047,0.232,0.959,0.849,0.8],"Arcane Wind":[0.047,0.232,0.959,0.849,0.8],"Arsonist":[0.047,0.232,0.959,0.849,0.8],"Aurora":[0.047,0.232,0.959,0.849,0.8],"Avalanche":[0.047,0.232,0.959,0.849,0.8],"Ball of Lightning":[0.047,0.232,0.959,0.849,0.8],"Big Shot":[0.047,0.232,0.959,0.849,0.8],"Blade enhancements":[0.047,0.232,0.959,0.849,0.8],"Blast":[0.047,0.232,0.959,0.849,0.8],"Bound in Ice":[0.047,0.232,0.959,0.849,0.8],"Chain lightning":[0.047,0.232,0.959,0.849,0.8],"Charm":[0.047,0.235,0.959,0.849,0.8],"Chill":[0.047,0.232,0.959,0.849,0.8],"Cold Weather":[0.047,0.232,0.959,0.849,0.8],"Decoy":[0.047,0.232,0.959,0.849,0.8],"Dependable":[0.047,0.232,0.959,0.849,0.8],"Diabolical":[0.047,0.232,0.959,0.849,0.8],"Dirty Dealing":[0.047,0.232,0.959,0.849,0.8],"Distributors":[0.047,0.232,0.959,0.849,0.8],"Electric shock":[0.047,0.232,0.959,0.849,0.8],"Elemental mastery":[0.047,0.232,0.959,0.849,0.8],"Enchanter":[0.047,0.232,0.959,0.849,0.8],"Energy barrier":[0.047,0.232,0.959,0.849,0.8],"Envelop":[0.047,0.232,0.959,0.849,0.8],"Fire Starters":[0.047,0.232,0.959,0.849,0.8],"Fizzle":[0.047,0.232,0.959,0.849,0.8],"Freeze":[0.047,0.232,0.959,0.849,0.8],"Frostburn":[0.047,0.232,0.959,0.849,0.8],"Galactic Fury":[0.047,0.232,0.959,0.849,0.8],"Gale":[0.047,0.232,0.959,0.849,0.8],"Glacial Freeze":[0.047,0.232,0.959,0.849,0.8],"Glimmering Strike":[0.047,0.232,0.932,0.849,0.8],"Guiding light":[0.047,0.232,0.959,0.849,0.8],"After Effects":[0.047,0.235,0.959,0.86,0.8],"Bag of Sand":[0.047,0.239,0.956,0.864,0.8],"Barricade":[0.047,0.235,0.956,0.86,0.8],"Bat (vampire)":[0.047,0.235,0.959,0.86,0.8],"Beautiful disaster":[0.047,0.239,0.956,0.86,0.8],"Block":[0.047,0.235,0.956,0.86,0.8],"Borrow":[0.047,0.239,0.956,0.864,0.8],"Charismatic Personality":[0.044,0.235,0.956,0.864,0.8],"Creative accounting":[0.047,0.239,0.956,0.86,0.8],"Cut the Breaks":[0.047,0.239,0.956,0.864,0.8],"Dart":[0.044,0.235,0.956,0.86,0.8],"Death wish":[0.044,0.235,0.956,0.864,0.8],"Deflect":[0.047,0.235,0.956,0.86,0.8],"Diminishing Returns":[0.044,0.235,0.956,0.864,0.8],"Dino":[0.044,0.235,0.956,0.864,0.8],"Don Quixote":[0.044,0.235,0.956,0.864,0.8],"Downgrade":[0.047,0.235,0.959,0.857,0.8],"Drive by":[0.044,0.235,0.956,0.864,0.8],"Dynamite":[0.044,0.235,0.956,0.86,0.8],"Excellent Craftsmanship":[0.047,0.239,0.956,0.86,0.8],"Fireblast":[0.047,0.239,0.956,0.86,0.8],"Fireworks":[0.047,0.239,0.956,0.86,0.8],"Fog":[0.047,0.239,0.956,0.86,0.8],"Gorgon":[0.047,0.235,0.956,0.86,0.8],"Bookworm":[0.047,0.232,0.959,0.857,0.8],"Advancing Technology":[0.047,0.232,0.959,0.857,0.8],"Amplify":[0.047,0.232,0.959,0.857,0.8],"Bigger is Better":[0.041,0.234,0.953,0.85,0.803]};
+const V3_EDGE = { rogue: "#2e9a4a", necro: "#b04ae6", ice: "#6cc8f2" };
 function v3Frame(cls) { return V3_FRAMES[cls === "rogue" ? "rogue" : cls === "necro" ? "necro" : cls === "ice" ? "ice" : "common"]; }
 // V3 (Sep 25 2026, user): same rules as V2, new card presentation — one line per effect,
 // scaling values written "1 / 2 / 3" in black with the live one bold + underlined, everything
@@ -25909,6 +25918,7 @@ html body .et-encmeet .et-esprite.et-eanim{font-size:140px}
 .v3-art{position:absolute;left:12.1%;top:10.5%;width:77%;height:40.3%;object-fit:cover;z-index:0}
 .v3-noart{display:flex;align-items:center;justify-content:center;font-size:16cqw;background:linear-gradient(180deg,#2d3b46,#1b242c)}
 .v3-panel{display:none}
+.v3-pic{display:contents}
 .v3-ring{position:absolute;left:4.2%;top:3%;width:20%;aspect-ratio:1;border-radius:50%;background:#1b252b;box-shadow:0 0 0 .5cqw rgba(255,255,255,.2),0 .4cqw .8cqw rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:3}
 .v3-ring svg{width:118%;height:118%}
 
@@ -26020,6 +26030,26 @@ html body .et-battle .et-scene .et-chords.v3slots{grid-auto-rows:172px;margin-le
 html body .et-battle .et-scene:not(.nodiag) .et-chords.v3slots{row-gap:60px}
 html body .et-battle .et-scene .et-chords.v3slots .v3-panel{border-width:1px;border-top-width:3px;border-radius:6px}
 html body .et-battle .et-scene .et-chords.v3slots .v3-footbelow{font-size:9px}
+}
+/* PICTURE = TEXT BOX WIDTH (Dec 30 2026, user): the picture is only scaled, until its solid part spans the card; --x0 .. = that part (V3_ART_BOX) */
+html body .et-battle .et-scene .et-chords.v3slots .cf.v3card{background-size:0 0}
+html body .et-battle .et-scene .et-chords.v3slots .v3-pic{display:block;position:absolute;left:0;right:0;top:2.5%;height:35%;overflow:hidden;z-index:0;border-radius:8px 8px 0 0;background:#231a12}
+html body .et-battle .et-scene .et-chords.v3slots .v3-pic::after{content:'';position:absolute;inset:0;border:3px solid var(--edge,#5f6468);border-bottom:0;border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(0,0,0,.45)}
+html body .et-battle .et-scene .et-chords.v3slots .v3-art{left:0;top:0;width:100%;height:100%}
+html body .et-battle .et-scene .et-chords.v3slots img.v3-art.boxed{--w:max(100cqw / (var(--x1) - var(--x0)),35.5cqh / (var(--y1) - var(--y0)) / var(--hw));width:calc(var(--w));max-width:none;height:auto;left:calc(50cqw - var(--w) * (var(--x0) + var(--x1)) / 2);top:calc(17.5cqh - var(--w) * var(--hw) * (var(--y0) + var(--y1)) / 2)}
+/* the chord pictures are drawn wider (116 : 50) and stand almost as wide as the card's picture */
+html body .et-battle .et-scene .et-chords.v3slots .et-fingering{width:92%;height:auto;left:4%;transform:none;bottom:calc(100% + 4px)}
+@media (min-width:900px) and (min-height:521px){
+html body .et-root.et-battle{min-height:calc((100vh - 1px) / var(--etz,1))}
+html body .et-battle .et-scene .et-chords.v3slots{flex-basis:250px;margin-top:calc(5.5% + 10px)}
+}
+@media (orientation:landscape) and (max-height:520px){
+html body .et-battle .et-scene:not(.nodiag) .et-chords.v3slots{margin-top:calc(5.5% + 6px)}
+html body .et-battle .et-scene .et-chords.v3slots .v3-pic::after{border-width:2px 2px 0}
+}
+@media (max-width:700px) and (orientation:portrait){
+html body .et-battle .et-scene:not(.nodiag) .et-chords.v3slots{row-gap:46px;margin-top:48px}
+html body .et-battle .et-scene .et-chords.v3slots .v3-pic::after{border-width:2px 2px 0}
 }
 .et-scene{position:relative;max-width:960px;width:100%;margin:0 auto 10px;border-radius:14px;overflow:hidden;border:2px solid #3c3226;min-height:400px;background:#a34b2c;box-shadow:inset 0 0 70px rgba(0,0,0,.22)}
 .et-scenebg{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
@@ -30849,12 +30879,12 @@ const CHORD_SHAPES_MINOR = {
     E: { f: "022000", n: " 23   " }, F: { f: "133111", n: "134   ", barre: [0, 5] }, G: { f: "355333", n: "134   ", barre: [0, 5], at: 3 }
 };
 // drawn sideways like the neck and guitar tabs (user, Dec 19 2026): nut on the left, low E string at the bottom; the strings are named e B G D A E from the top (user, Dec 20 2026)
-function ChordFingering({ L, minor }) {
-    const S = (minor ? CHORD_SHAPES_MINOR : CHORD_SHAPES)[L], e = React.createElement, at = S.at || 1, Y = (i) => 41.5 - i * 7, X = (fr) => 19 + (fr - at) * 19 + 9.5, ink = "#23180f", out = [];
+function ChordFingering({ L, minor, wide }) {
+    const S = (minor ? CHORD_SHAPES_MINOR : CHORD_SHAPES)[L], e = React.createElement, at = S.at || 1, Y = (i) => 41.5 - i * 7, F = wide ? 30.6 : 19, X = (fr) => 19 + (fr - at + 0.5) * F, ink = "#23180f", out = [];
     for (let k = 0; k < 4; k++)
-        out.push(e("line", { key: "f" + k, x1: 19 + k * 19, x2: 19 + k * 19, y1: 6.5, y2: 41.5, stroke: ink, strokeWidth: k === 0 && at === 1 ? 2.6 : 0.9, strokeLinecap: "square" }));
+        out.push(e("line", { key: "f" + k, x1: 19 + k * F, x2: 19 + k * F, y1: 6.5, y2: 41.5, stroke: ink, strokeWidth: k === 0 && at === 1 ? 2.6 : 0.9, strokeLinecap: "square" }));
     for (let i = 0; i < 6; i++)
-        out.push(e("line", { key: "s" + i, x1: 19, x2: 76, y1: Y(i), y2: Y(i), stroke: ink, strokeWidth: 0.9 }), e("text", { key: "t" + i, x: 6, y: Y(i) + 2.4, textAnchor: "middle", fill: ink }, "EADGBe"[i]));
+        out.push(e("line", { key: "s" + i, x1: 19, x2: 19 + 3 * F, y1: Y(i), y2: Y(i), stroke: ink, strokeWidth: 0.9 }), e("text", { key: "t" + i, x: 6, y: Y(i) + 2.4, textAnchor: "middle", fill: ink }, "EADGBe"[i]));
     if (S.barre)
         out.push(e("line", { key: "b", x1: X(at), x2: X(at), y1: Y(S.barre[0]), y2: Y(S.barre[1]), stroke: "#14683a", strokeWidth: 7.4, strokeLinecap: "round" }));
     S.f.split("").forEach((f, i) => {
@@ -30867,7 +30897,7 @@ function ChordFingering({ L, minor }) {
     });
     if (at > 1)
         out.push(e("text", { key: "at", x: X(at) + (S.barre && S.barre[0] === 0 ? 11 : 0), y: 48, textAnchor: "middle", fill: ink, className: "at" }, at + "fr"));
-    return e("svg", { className: "et-fingering", viewBox: "0 0 81 50", role: "img", "aria-label": L + (minor ? " minor" : " major") + " guitar chord: " + S.f }, e("rect", { x: 0.75, y: 0.75, width: 79.5, height: 48.5, rx: 4, fill: "#f3ead6", stroke: "#4a3420", strokeWidth: 1.5 }), out);
+    return e("svg", { className: "et-fingering", viewBox: "0 0 " + (wide ? 116 : 81) + " 50", role: "img", "aria-label": L + (minor ? " minor" : " major") + " guitar chord: " + S.f }, e("rect", { x: 0.75, y: 0.75, width: wide ? 114.5 : 79.5, height: 48.5, rx: 4, fill: "#f3ead6", stroke: "#4a3420", strokeWidth: 1.5 }), out);
 }
 // PIANO MAJOR CHORDS (user, Dec 20 2026: "make another version with piano major chords"): root position, right hand 1-3-5. Eight white keys from C
 // (C D E F) or from G (G A B), so the black-key groups show where you are. Keys are semitones above that first key; the pressed ones are named below.
@@ -30880,25 +30910,25 @@ const PIANO_CHORDS_MINOR = {
     G: { from: "G", k: [0, 3, 7], n: ["G", "B\u266d", "D"] }, A: { from: "G", k: [2, 5, 9], n: ["A", "C", "E"] }, B: { from: "G", k: [4, 7, 11], n: ["B", "D", "F\u266f"] }
 };
 const PIANO_WHITES = { C: [0, 2, 4, 5, 7, 9, 11, 12], G: [0, 2, 4, 5, 7, 9, 10, 12] };
-function PianoChord({ L, minor }) {
-    const S = (minor ? PIANO_CHORDS_MINOR : PIANO_CHORDS)[L], e = React.createElement, W = PIANO_WHITES[S.from || "C"], w = 9.4, x0 = 2.9, ink = "#23180f", white = [], black = [], over = [];
+function PianoChord({ L, minor, wide }) {
+    const S = (minor ? PIANO_CHORDS_MINOR : PIANO_CHORDS)[L], e = React.createElement, W = PIANO_WHITES[S.from || "C"], w = wide ? 13.75 : 9.4, bw = wide ? 8.6 : 6.2, x0 = wide ? 3 : 2.9, ink = "#23180f", white = [], black = [], over = [];
     for (let s = 0; s <= 12; s++) {
         const i = W.indexOf(s), hit = S.k.indexOf(s), isW = i >= 0, cx = x0 + w * (isW ? i + 0.5 : W.findIndex((v) => v > s));
-        (isW ? white : black).push(e("rect", { key: "k" + s, x: cx - (isW ? w / 2 : 3.1), y: 3.6, width: isW ? w : 6.2, height: isW ? 35.4 : 21.5, rx: 0.8, fill: hit >= 0 ? (isW ? "#2f9a5c" : "#14683a") : isW ? "#fffdf6" : ink, stroke: ink, strokeWidth: 0.9 }));
+        (isW ? white : black).push(e("rect", { key: "k" + s, x: cx - (isW ? w : bw) / 2, y: 3.6, width: isW ? w : bw, height: isW ? 35.4 : 21.5, rx: 0.8, fill: hit >= 0 ? (isW ? "#2f9a5c" : "#14683a") : isW ? "#fffdf6" : ink, stroke: ink, strokeWidth: 0.9 }));
         if (hit >= 0)
             over.push(e("text", { key: "n" + s, x: cx, y: isW ? 35.5 : 22, textAnchor: "middle", fill: "#fff" }, [1, 3, 5][hit]), e("text", { key: "t" + s, x: cx, y: 46.6, textAnchor: "middle", fill: ink }, S.n[hit]));
     }
-    return e("svg", { className: "et-fingering", viewBox: "0 0 81 50", role: "img", "aria-label": L + (minor ? " minor" : " major") + " piano chord: " + S.n.join(" ") }, e("rect", { x: 0.75, y: 0.75, width: 79.5, height: 48.5, rx: 4, fill: "#f3ead6", stroke: "#4a3420", strokeWidth: 1.5 }), white, black, over);
+    return e("svg", { className: "et-fingering", viewBox: "0 0 " + (wide ? 116 : 81) + " 50", role: "img", "aria-label": L + (minor ? " minor" : " major") + " piano chord: " + S.n.join(" ") }, e("rect", { x: 0.75, y: 0.75, width: wide ? 114.5 : 79.5, height: 48.5, rx: 4, fill: "#f3ead6", stroke: "#4a3420", strokeWidth: 1.5 }), white, black, over);
 }
 // SHEET MUSIC (user, Dec 20 2026: an option for the piano looks): the same root-position chords on a treble staff, note names beside them.
 // Notes: letter, octave, "#" or "b" (flat). TREBLE_CLEF = our own drawing (mockups/chord_sheet/make_clef.py) in staff spaces, 0,0 on the G line, so no music font is needed.
 const SHEET_CHORDS = { A: "A4 C5# E5", B: "B4 D5# F5#", C: "C4 E4 G4", D: "D4 F4# A4", E: "E4 G4# B4", F: "F4 A4 C5", G: "G4 B4 D5" };
 const SHEET_CHORDS_MINOR = { A: "A4 C5 E5", B: "B4 D5 F5#", C: "C4 E4b G4", D: "D4 F4 A4", E: "E4 G4 B4", F: "F4 A4b C5", G: "G4 B4b D5" };
 const TREBLE_CLEF = "M.03 .47L-.04 .43L-.14 .38L-.24 .31L-.29 .25L-.32 .17L-.34 .07L-.34 -.02L-.32 -.11L-.27 -.19L-.20 -.29L-.11 -.37L-.03 -.42L.06 -.44L.17 -.45L.29 -.43L.38 -.40L.48 -.33L.59 -.22L.69 -.11L.74 -.00L.76 .11L.77 .26L.74 .41L.69 .54L.60 .66L.46 .78L.29 .87L.11 .93L-.08 .93L-.28 .89L-.47 .82L-.63 .72L-.77 .60L-.89 .44L-.98 .27L-1.04 .10L-1.05 -.08L-1.04 -.29L-1.00 -.51L-.94 -.72L-.85 -.91L-.72 -1.11L-.57 -1.32L-.42 -1.53L-.26 -1.72L-.08 -1.91L.09 -2.10L.25 -2.31L.39 -2.52L.50 -2.73L.60 -2.94L.67 -3.15L.71 -3.36L.72 -3.56L.70 -3.76L.66 -3.93L.60 -4.09L.50 -4.24L.40 -4.35L.28 -4.41L.15 -4.38L.02 -4.28L-.11 -4.16L-.21 -4.00L-.28 -3.83L-.32 -3.64L-.35 -3.43L-.35 -3.20L-.34 -2.95L-.30 -2.68L-.25 -2.40L-.19 -2.09L-.13 -1.74L-.05 -1.37L.02 -.98L.10 -.59L.17 -.19L.25 .23L.32 .63L.38 .96L.42 1.22L.44 1.42L.46 1.59L.45 1.74L.42 1.90L.37 2.05L.31 2.18L.24 2.28L.15 2.33L.05 2.37L-.06 2.38L-.16 2.37L-.26 2.32L-.36 2.24L-.46 2.15L-.53 2.08L-.59 2.16L-.53 2.22L-.43 2.32L-.32 2.41L-.20 2.47L-.07 2.49L.07 2.48L.20 2.44L.32 2.36L.42 2.25L.49 2.10L.55 1.94L.59 1.76L.60 1.58L.58 1.40L.55 1.20L.50 .94L.45 .60L.38 .21L.30 -.21L.22 -.61L.15 -1.00L.08 -1.39L.01 -1.77L-.05 -2.11L-.10 -2.42L-.13 -2.71L-.16 -2.97L-.17 -3.20L-.15 -3.41L-.12 -3.60L-.08 -3.77L-.03 -3.92L.04 -4.06L.12 -4.19L.20 -4.28L.26 -4.31L.31 -4.27L.35 -4.16L.38 -4.01L.40 -3.87L.40 -3.73L.40 -3.58L.37 -3.41L.33 -3.25L.27 -3.08L.18 -2.90L.07 -2.71L-.05 -2.53L-.20 -2.36L-.37 -2.18L-.56 -1.99L-.74 -1.79L-.91 -1.59L-1.09 -1.37L-1.25 -1.14L-1.38 -.88L-1.46 -.61L-1.50 -.33L-1.50 -.05L-1.44 .22L-1.33 .46L-1.16 .66L-.97 .83L-.77 .96L-.55 1.04L-.32 1.08L-.08 1.09L.13 1.07L.34 1.03L.55 .95L.75 .84L.91 .70L1.02 .52L1.10 .32L1.12 .10L1.10 -.12L1.01 -.31L.87 -.48L.71 -.62L.54 -.72L.36 -.78L.17 -.79L-.01 -.76L-.17 -.70L-.31 -.60L-.42 -.46L-.51 -.32L-.56 -.17L-.57 -.03L-.55 .11L-.50 .24L-.43 .35L-.32 .43L-.19 .48L-.07 .51L.01 .53ZM-.68 2a.35 .35 0 1 0 .7 0a.35 .35 0 1 0-.7 0Z";
-function SheetChord({ L, minor }) {
-    const e = React.createElement, s = 6.2, y0 = 36, cx = 47, ink = "#23180f", out = []; // y0 = the bottom line (E4)
+function SheetChord({ L, minor, wide }) {
+    const e = React.createElement, s = 6.2, y0 = 36, cx = wide ? 64 : 47, ink = "#23180f", out = []; // y0 = the bottom line (E4)
     for (let i = 0; i < 5; i++)
-        out.push(e("line", { key: "l" + i, x1: 5, x2: 76, y1: y0 - i * s, y2: y0 - i * s, stroke: ink, strokeWidth: 0.7 }));
+        out.push(e("line", { key: "l" + i, x1: 5, x2: wide ? 111 : 76, y1: y0 - i * s, y2: y0 - i * s, stroke: ink, strokeWidth: 0.7 }));
     out.push(e("path", { key: "clef", d: TREBLE_CLEF, transform: "translate(14.6 " + (y0 - s) + ") scale(" + s + ")", fill: ink }));
     let sharps = 0;
     (minor ? SHEET_CHORDS_MINOR : SHEET_CHORDS)[L].split(" ").reverse().forEach((n) => {
@@ -30916,7 +30946,7 @@ function SheetChord({ L, minor }) {
         out.push(e("ellipse", { key: "n" + n, cx, cy: y, rx: 4.3, ry: 2.4, fill: "#f3ead6", stroke: "#14683a", strokeWidth: 1.9 }),
             e("text", { key: "t" + n, x: cx + 10.6, y: y + 2.3, fill: ink, stroke: "#f3ead6", strokeWidth: 2.6, style: { paintOrder: "stroke" } }, n[0] + (sharp ? "\u266f" : flat ? "\u266d" : "")));
     });
-    return e("svg", { className: "et-fingering", viewBox: "0 0 81 50", role: "img", "aria-label": L + (minor ? " minor" : " major") + " sheet music: " + (minor ? PIANO_CHORDS_MINOR : PIANO_CHORDS)[L].n.join(" ") }, e("rect", { x: 0.75, y: 0.75, width: 79.5, height: 48.5, rx: 4, fill: "#f3ead6", stroke: "#4a3420", strokeWidth: 1.5 }), out);
+    return e("svg", { className: "et-fingering", viewBox: "0 0 " + (wide ? 116 : 81) + " 50", role: "img", "aria-label": L + (minor ? " minor" : " major") + " sheet music: " + (minor ? PIANO_CHORDS_MINOR : PIANO_CHORDS)[L].n.join(" ") }, e("rect", { x: 0.75, y: 0.75, width: wide ? 114.5 : 79.5, height: 48.5, rx: 4, fill: "#f3ead6", stroke: "#4a3420", strokeWidth: 1.5 }), out);
 }
 // how a piano look shows its chords; picked beside the look, kept in g.chordGuide
 const CHORD_GUIDES = [{ id: "keys", name: "Piano Keys" }, { id: "sheet", name: "Sheet Music" }];
@@ -31277,8 +31307,9 @@ function V3CardFace({ name, baseName, slot, lv, rows, cls, footer, extra, onClic
     const lvN = lvNum(lv);
     const card = (React.createElement("div", { className: "cf v3card" + (lvN >= 3 ? " lv3" : lvN === 2 ? " lv2" : "") + (ready ? " ready" : "") + (locked ? " locked" : "") + (v3.fury ? " furious" : ""),
         style: Object.assign({ backgroundImage: "url(" + v3Frame(cls) + ")" }, style || {}), onClick: onClick },
-        art ? React.createElement("img", { className: "v3-art", src: art, alt: "" })
-            : React.createElement("div", { className: "v3-art v3-noart" }, (() => { const a = cardArt(baseName, lv); return a.e; })()),
+        React.createElement("div", { className: "v3-pic", style: { "--edge": V3_EDGE[cls] } },
+            art ? React.createElement("img", { className: "v3-art" + (V3_ART_BOX[baseName] ? " boxed" : ""), src: art, alt: "", style: V3_ART_BOX[baseName] ? ((q) => ({ "--x0": q[0], "--y0": q[1], "--x1": q[2], "--y1": q[3], "--hw": q[4] }))(V3_ART_BOX[baseName]) : undefined })
+                : React.createElement("div", { className: "v3-art v3-noart" }, (() => { const a = cardArt(baseName, lv); return a.e; })())),
         React.createElement("div", { className: "v3-ring" },
             React.createElement(ChargeRingV3, { charge: shown, max: v3.max || (ring && ring.max) || 1 })),
         React.createElement("div", { className: "v3-rune" },
@@ -37177,7 +37208,7 @@ function EldertoneInner() {
                 if (!itemMode(g)) return b.chords.map(renderChord);
                 // V2: seven fixed slot frames A-G, each tinted its letter colour with the letter orb over it
                 const cells = "ABCDEFG".split("").map((L, li) => React.createElement("div", { key: "slot" + L, className: "et-slot" + (b.chords.some((c) => c.slot === L) ? "" : " empty"), style: { gridColumn: li + 1 } },
-                    b.chords.map((c, i) => c.slot === L ? renderChord(c, i) : null), chordDiagram(g) && b.chords.some((c) => c.slot === L) ? React.createElement(chordDiagram(g), { key: "fing", L, minor: isMinorChord(g.chordQuality, L) }) : null));
+                    b.chords.map((c, i) => c.slot === L ? renderChord(c, i) : null), chordDiagram(g) && b.chords.some((c) => c.slot === L) ? React.createElement(chordDiagram(g), { key: "fing", wide: isV3(g), L, minor: isMinorChord(g.chordQuality, L) }) : null));
                 return cells.concat(b.chords.map((c, i) => "ABCDEFG".includes(c.slot) ? null : renderChord(c, i)));
                 })()))));
     }
