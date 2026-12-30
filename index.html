@@ -34907,9 +34907,23 @@ const BOT = {
 };
 // ---- Test options: custom loadout / starting biome / single-battle arena ----
 const ARENA_GROUPS = {
-    "Blimp + 2 Elves": { names: ["Blimp", "Elf", "Elf"], kind: "arena" },
-    "Hydra (all 5 heads)": { names: ["Hydra Nature Head"], kind: "hydra" },
+    // enemies made of several units, picked as one (user, Dec 30 2026)
+    "Chimera": { names: ["Chimera Lion", "Chimera Goat", "Chimera Snake"], kind: "arena", note: "all 3 heads" },
+    "Hydra": { names: ["Hydra Nature Head"], kind: "hydra", note: "all 5 heads" },
+    "Sunguard Knight + Mage": { names: ["Sunguard Knight", "Sunguard Mage"], kind: "arena" },
 };
+// pieces and helpers of other enemies: listed apart, under "Single parts"
+const ARENA_PART = /^(Chimera |Hydra |Zombie |Sunguard )|^(Vine Arm|Phoenix Egg|Griffin Egg|Baby Gryphon|Boulder|Elf|Sled Goblin)$/;
+const ARENA_NOTE = { "Blimp": "with 2 Elves", "Dire Wolf": "pack of 3", "Gryphon": "with 3 eggs" };
+function arenaOptions() {
+    const opt = (nm) => {
+        const u = ARENA_GROUPS[nm], d = ENEMIES[u ? u.names[0] : nm], note = u ? u.note : ARENA_NOTE[nm];
+        return React.createElement("option", { key: nm, value: nm }, nm + " (" + [d.kind, BIOME_NAME[d.biome] || d.biome, note].filter(Boolean).join(", ") + ")");
+    };
+    const all = Object.keys(ENEMIES), part = (nm) => ARENA_PART.test(nm);
+    return [React.createElement("optgroup", { key: "whole", label: "Enemies" }, all.filter((nm) => !part(nm)).concat(Object.keys(ARENA_GROUPS)).sort().map(opt)),
+        React.createElement("optgroup", { key: "parts", label: "Single parts" }, all.filter(part).sort().map(opt))];
+}
 // Published by the start menu into window.__eldertoneTestOpts; consumed here in
 // a newGame hook so manual runs, bot Auto runs, and simulations all honor them.
 const TESTOPT_SLOT_CARDS = (() => {
@@ -34954,14 +34968,21 @@ newGame = function (opts) {
             }
         }
         if (c.arena) {
-            const grp = ARENA_GROUPS[c.arena];
-            let names = grp ? grp.names : (ENEMIES[c.arena] ? [c.arena] : null);
+            const unit = (n) => ARENA_GROUPS[n] ? ARENA_GROUPS[n].names : ENEMIES[n] ? [n] : null;
+            let names = unit(c.arena), kind = (ARENA_GROUPS[c.arena] || {}).kind || "arena";
             // Test options can add up to 3 more enemies (4 picks in total) to the single battle
             if (names && c.arenaMore && c.arenaMore.length)
-                names = names.concat(c.arenaMore.filter((n) => ENEMIES[n]).slice(0, 3));
+                for (const n of c.arenaMore.slice(0, 3)) {
+                    const u = unit(n);
+                    if (!u || (ARENA_GROUPS[n] && u.some((x) => names.includes(x))))
+                        continue; // one Chimera / Hydra a battle
+                    names = names.concat(u);
+                    if (ARENA_GROUPS[n] && ARENA_GROUPS[n].kind === "hydra")
+                        kind = "hydra";
+                }
             if (names) {
                 g.arenaMode = true;
-                g.battle = startBattle(g, names, grp ? grp.kind : "arena");
+                g.battle = startBattle(g, names, kind);
                 g.screen = "battle";
             }
         }
@@ -36207,25 +36228,12 @@ function EldertoneInner() {
                                 React.createElement("label", null, "Single battle vs"),
                                 React.createElement("select", { value: testArena, onChange: (e) => setTestArena(e.target.value) },
                                     React.createElement("option", { value: "" }, "\u2014 no, full run \u2014"),
-                                    Object.keys(ARENA_GROUPS).map((nm) => React.createElement("option", { key: "grp" + nm, value: nm }, nm + " (group)")),
-                                    Object.keys(ENEMIES).sort().map((nm) => React.createElement("option", { key: nm, value: nm },
-                                        nm,
-                                        " (",
-                                        ENEMIES[nm].kind,
-                                        ", ",
-                                        BIOME_NAME[ENEMIES[nm].biome] || ENEMIES[nm].biome,
-                                        ")")))),
+                                    arenaOptions())),
                             testArena && [0, 1, 2].map((ai) => (React.createElement("div", { className: "et-field", key: "am" + ai },
                                 React.createElement("label", null, "Enemy " + (ai + 2)),
                                 React.createElement("select", { value: testArenaMore[ai] || "", onChange: (e) => { const v = e.target.value; setTestArenaMore((p) => { const q = p.slice(); q[ai] = v; return q; }); } },
                                     React.createElement("option", { value: "" }, "\u2014 none \u2014"),
-                                    Object.keys(ENEMIES).sort().map((nm) => React.createElement("option", { key: nm, value: nm },
-                                        nm,
-                                        " (",
-                                        ENEMIES[nm].kind,
-                                        ", ",
-                                        BIOME_NAME[ENEMIES[nm].biome] || ENEMIES[nm].biome,
-                                        ")")))))),
+                                    arenaOptions())))),
                             testArena && (React.createElement("div", { className: "et-note", style: { margin: "2px 0 4px" } }, "Up to 4 enemies: add enemies 2\u20134 to the single battle (escorts like Elves or a Dire Wolf pack still join on their own).")),
                             React.createElement("div", { className: "et-note", style: { margin: "4px 0" } }, "Slot overrides \u2014 applied on top of the 3 starting chords. Lv2 = upgraded."),
                             "ABCDEFG".split("").map((L) => (React.createElement("div", { className: "et-field", key: L },
