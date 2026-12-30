@@ -3,6 +3,7 @@
 // the next time they are online; if the network is down (or slower than NET_TIMEOUT)
 // the copy cached on the device is served instead. Icons and the Google Fonts are
 // cached on first use.
+// The title screen's "Download for Offline Play" fills this same cache (OFF_CACHE in the game): a new name here throws every download away.
 const CACHE = "eldertone-v2";
 const NET_TIMEOUT = 4000;
 const CORE = ["./", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png",
@@ -38,7 +39,7 @@ function pageFirst(req) {
 
 // cache first for everything else (icons, manifest, fonts), storing what the network returns
 function cacheFirst(req) {
-  return caches.match(req).then((hit) => hit || fetch(req).then((res) => {
+  return caches.match(req, { ignoreVary: true }).then((hit) => hit || fetch(req).then((res) => {
     if (res && (res.ok || res.type === "opaque")) {
       const copy = res.clone();
       caches.open(CACHE).then((c) => c.put(req, copy));
@@ -50,6 +51,8 @@ function cacheFirst(req) {
 self.addEventListener("fetch", (e) => {
   const req = e.request;
   if (req.method !== "GET")
+    return;
+  if (req.cache === "no-cache") // the download button stores these itself
     return;
   const url = new URL(req.url);
   const sameOrigin = url.origin === self.location.origin;

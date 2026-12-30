@@ -25510,6 +25510,12 @@ html body .et-mix-b .et-fingering{position:static;width:64px;filter:none}
 .et-ts-side.l{grid-column:1;justify-self:end}
 .et-ts-side.r{grid-column:3;justify-self:start}
 .et-ts-new{grid-column:2;grid-row:2;justify-self:center;padding:clamp(4px,.9vh,6px) clamp(17px,2.1vw,29px);font-size:clamp(13px,1.47vw,20px);color:#efe6cf;background:#1d150b;border-color:#8a744c}
+.et-ts-off{grid-column:3;grid-row:4;justify-self:start;position:relative;max-width:100%}
+.et-ts-off button{font-family:'Cormorant SC',serif;font-weight:700;font-size:clamp(12px,1.25vw,17px);line-height:1.1;padding:clamp(3px,.7vh,6px) clamp(10px,1.2vw,18px) clamp(4px,.9vh,8px);border:2px solid #8a744c;border-radius:99px;background:linear-gradient(#7a5a1e,#7a5a1e) 0 0/0 100% no-repeat #1d150b;color:#efe6cf;cursor:pointer;white-space:nowrap}
+.et-ts-off.loading button{background-size:var(--p) 100%}.et-ts-off.ready button{color:#a9d9a0;border-color:#5d8a55}
+.et-ts-off button:hover{filter:brightness(1.16)}.et-ts-off button:focus-visible{outline:2px solid #fff0c8;outline-offset:2px}.et-ts-off small{font-size:.82em;opacity:.8;margin-left:.3em}
+.et-ts-offmsg{position:absolute;left:0;bottom:calc(100% + 8px);width:max-content;max-width:min(300px,31vw);box-sizing:border-box;padding:7px 11px;border-radius:9px;background:#1d150b;border:1px solid #b8913a;color:#efe6cf;font:500 14px/1.3 'Alegreya',Georgia,serif;z-index:3}
+@media (max-height:520px){.et-ts-off button{font-size:12px;padding:2px 10px 3px}}
 .et-ts-ver{grid-column:1 / -1;grid-row:4;justify-self:center;display:flex;border:2px solid #b8913a;border-radius:99px;overflow:hidden;background:#1d150b}
 .et-ts-ver button{font-family:'Cormorant SC',serif;font-weight:700;font-size:clamp(13px,1.4vw,19px);line-height:1.1;padding:clamp(3px,.7vh,6px) clamp(12px,1.4vw,20px) clamp(4px,.9vh,8px);border:0;background:none;color:#cdbf9d;cursor:pointer;white-space:nowrap}
 .et-ts-ver button.on{background:linear-gradient(#ffd98c,#e9a93f);color:#1c1206}
@@ -25534,6 +25540,7 @@ html body .et-mix-b .et-fingering{position:static;width:64px;filter:none}
 .et-ts-side{grid-row:3;padding:6px 4px;font-size:clamp(12px,3.7vw,21px)}
 .et-ts-side.l{grid-column:1;justify-self:stretch}
 .et-ts-side.r{grid-column:2;justify-self:stretch}
+.et-ts-off{grid-column:1 / 3;grid-row:5;justify-self:center}.et-ts-offmsg{left:50%;transform:translateX(-50%);max-width:min(320px,86vw)}
 }
 /* DESKTOP ONE-SCREEN LAYOUTS (Oct 5 2026): loadout as two columns + one chord row, store
    sections side by side, less empty sky on short windows; the head-script fit zoom covers the rest */
@@ -31354,6 +31361,152 @@ function CharSelect({ hero, onPick, maxHp, furyMax, deck, onKit, onBack, onProce
             React.createElement("button", { className: "et-cs-btn go", onClick: next }, rune("E"), "Continue")));
 }
 // ---- Title screen: logo background, Trailer / Play (or Continue + New Run) / Test Options ----
+// DOWNLOAD FOR OFFLINE PLAY (Dec 30 2026, user: "Add the button"). Saves the game page, every picture it names and its fonts in the cache sw.js reads from
+// (same name: OFF_CACHE = CACHE in sw.js). The list is read from the page itself, so new pictures are found without any upkeep; names put together
+// in code ("sprites/cs-" + ..., minion icons) are added in offPictures. Not the trailer video. Once downloaded, later visits fetch what a new version added.
+const OFF_CACHE = "eldertone-v2", OFF_KEY = "eldertone_offline", OFF_MB = 140;
+const offline = { phase: "idle", pct: 0, msg: "", subs: new Set(), stop: false };
+const offCan = () => { try { return !!(window.isSecureContext && window.caches && navigator.serviceWorker && /github\.io$|^localhost$|^127\.0\.0\.1$/.test(location.hostname)); } catch (e) { return false; } };
+const offSet = (o) => {
+    Object.assign(offline, o);
+    if (o.msg) { // a message closes by itself
+        clearTimeout(offline.timer);
+        offline.timer = setTimeout(() => offSet({ msg: "" }), 9000);
+    }
+    offline.subs.forEach((f) => f());
+};
+function offPictures(text) {
+    const s = new Set(text.match(/(?:sprites|cardart_v3|backgrounds)\/[A-Za-z0-9_.\-]+\.webp(?:\?v=\d+)?/g) || []);
+    Object.keys(HEROES).forEach((h) => { s.add("sprites/cs-portrait-" + h + ".webp?v=1"); s.add("sprites/cs-fury-" + h + ".webp?v=2"); });
+    Object.values(MINION_ICON).forEach((m) => { s.add(m + ".webp?v=1"); s.add(m + "-glow.webp?v=1"); });
+    Object.keys(PACKED).forEach((k) => s.delete(k)); // the old sheets, replaced by the packed ones
+    s.forEach((x) => { if (!x.includes("?")) for (const y of s) if (y.startsWith(x + "?")) { s.delete(x); break; } }); // named without its version in a comment
+    return Array.from(s, (x) => new URL(x, location.href).href);
+}
+const offPage = () => Array.from(document.scripts, (x) => x.textContent).join("\n");
+const offGet = (u, o) => fetch(u, Object.assign({ cache: "no-cache" }, o)); // "no-cache": sw.js leaves these to us
+const offMissing = (c, L) => c.keys().then((k) => { const have = new Set(k.map((r) => r.url)); return L.filter((u) => !have.has(u)); });
+async function offFonts(c, text) {
+    const m = text.match(/@import url\('(https:\/\/fonts\.googleapis\.com\/[^']+)'\)/);
+    if (!m)
+        return;
+    const r = await offGet(m[1]), css = await r.clone().text(), latin = css.split("/*").filter((x) => /^ latin \*\//.test(x)).join("") || css;
+    if (!r.ok)
+        throw new Error("fonts");
+    const F = Array.from(new Set(latin.match(/https:\/\/fonts\.gstatic\.com\/[^)'"]+/g) || []));
+    for (const u of await offMissing(c, F)) {
+        const f = await offGet(u);
+        if (!f.ok)
+            throw new Error("fonts");
+        await c.put(u, f);
+    }
+    await c.put(m[1], r);
+}
+async function offDownload() {
+    if (offline.phase === "loading") { // a second press stops it; what is saved stays saved
+        offline.stop = true;
+        return;
+    }
+    offline.stop = false;
+    offSet({ phase: "loading", pct: 0, msg: "" });
+    try {
+        if (navigator.storage && navigator.storage.persist)
+            navigator.storage.persist().catch(() => { });
+        await Promise.race([navigator.serviceWorker.ready, new Promise((r, no) => setTimeout(() => no(new Error("worker")), 15000))]);
+        const c = await caches.open(OFF_CACHE), page = await offGet("./"), text = await page.clone().text();
+        if (!page.ok || !/OFF_CACHE/.test(text))
+            throw new Error("page");
+        const L = offPictures(text), todo = await offMissing(c, L);
+        let done = L.length - todo.length, fail = null;
+        offSet({ pct: Math.floor(done / L.length * 100) });
+        const one = async (u) => {
+            for (let k = 0;; k++)
+                try {
+                    const r = await offGet(u);
+                    if (r.ok)
+                        await c.put(u, r);
+                    else if (r.status !== 404) // a name that has no file is not needed
+                        throw new Error("status " + r.status);
+                    return;
+                }
+                catch (e) {
+                    if (k >= 2 || offline.stop || e.name === "QuotaExceededError" || navigator.onLine === false)
+                        throw e;
+                    await new Promise((r) => setTimeout(r, 800 * (k + 1)));
+                }
+        };
+        await Promise.all(Array.from({ length: 6 }, async () => {
+            while (todo.length && !fail && !offline.stop) {
+                try { await one(todo.shift()); }
+                catch (e) { fail = fail || e; return; }
+                offSet({ pct: Math.min(99, Math.floor(++done / L.length * 100)) });
+            }
+        }));
+        if (fail)
+            throw fail;
+        if (offline.stop) {
+            offSet({ phase: "part", msg: "Stopped. Press again to go on from " + offline.pct + "%." });
+            return;
+        }
+        await offFonts(c, text);
+        await c.put("./", page); // last, so that a new page is never saved without its pictures
+        const keep = new Set(L); // pictures of older versions
+        for (const r of await c.keys())
+            if (new RegExp("^" + new URL("./", location.href).href.replace(/[.]/g, "\\.") + "(sprites|cardart_v3|backgrounds)/").test(r.url) && !keep.has(r.url))
+                await c.delete(r);
+        try { localStorage.setItem(OFF_KEY, "1"); } catch (e) { }
+        offSet({ phase: "ready", pct: 100, msg: "" });
+    }
+    catch (e) {
+        offSet({ phase: "part", msg: e && e.name === "QuotaExceededError" ? "Not enough free space on this device." : "The download was interrupted. Press again to go on." });
+    }
+}
+// title screen: is everything there? A few new pictures after an update are fetched by themselves; a lot missing (the browser cleared them) = the button again
+let offChecked = false;
+async function offCheck() {
+    if (offChecked || !offCan())
+        return;
+    offChecked = true;
+    try {
+        if (localStorage.getItem(OFF_KEY) !== "1")
+            return;
+        const n = (await offMissing(await caches.open(OFF_CACHE), offPictures(offPage()))).length;
+        if (!n)
+            offSet({ phase: "ready", pct: 100 });
+        else if (n <= 40 && navigator.onLine !== false)
+            offDownload();
+        else
+            offSet({ phase: "part", msg: "" });
+    }
+    catch (e) { }
+}
+function OfflineButton() {
+    const [, draw] = useState(0);
+    useEffect(() => {
+        const f = () => draw((n) => n + 1);
+        offline.subs.add(f);
+        offCheck();
+        return () => { offline.subs.delete(f); };
+    }, []);
+    if (!offCan())
+        return null;
+    const p = offline.phase, apple = /iPhone|iPad/.test(navigator.userAgent) && navigator.standalone === false;
+    const press = () => {
+        if (p === "ready")
+            offSet({ msg: offline.msg ? "" : "The whole game is saved on this device. Open it the same way without internet." });
+        else if (apple && !offline.told) { // an iPhone clears a website it has not seen for a while, but not one on the Home Screen
+            offline.told = true;
+            offSet({ msg: "First add Eldertone to your Home Screen (Share, then Add to Home Screen), open it there and download it there. Press again to download it here anyway." });
+        }
+        else
+            offDownload();
+    };
+    return React.createElement("div", { className: "et-ts-off " + p },
+        offline.msg ? React.createElement("div", { className: "et-ts-offmsg", role: "status" }, offline.msg) : null,
+        React.createElement("button", { onClick: press, style: { "--p": offline.pct + "%" }, title: p === "loading" ? "Press to stop" : "" },
+            p === "loading" ? "Downloading " + offline.pct + "%" : p === "ready" ? "✓ Ready for Offline Play" : p === "part" ? "Continue Download" : "Download for Offline Play",
+            p === "idle" ? React.createElement("small", null, " " + OFF_MB + " MB") : null));
+}
 function TitleScreen({ saved, warn, onPlay, onContinue, onTest }) {
     const [anime, pickAnime] = useState(ANIME.on);
     return React.createElement("div", { className: "et-ts" },
@@ -31367,6 +31520,7 @@ function TitleScreen({ saved, warn, onPlay, onContinue, onTest }) {
                     React.createElement("small", null, (BIOME_NAME[BIOMES[saved.biomeIdx || 0]] || "") + " " + saved.node + "/" + biomeLen(saved) + " · " + saved.hp + "/" + saved.maxHp + " hp"))
                 : React.createElement("button", { className: "et-ts-btn et-ts-main", onClick: onPlay }, "Play Game"),
             React.createElement("button", { className: "et-ts-btn et-ts-side r", onClick: onTest }, "Test Options"),
+            React.createElement(OfflineButton),
             saved ? React.createElement("button", { className: "et-ts-btn et-ts-new", onClick: onPlay }, "Start a New Run") : null,
             React.createElement("div", { className: "et-ts-ver", role: "radiogroup", "aria-label": "Version" }, [[false, "Original"], [true, "Anime Version"]].map(([v, t]) =>
                 React.createElement("button", { key: t, role: "radio", "aria-checked": anime === v, className: anime === v ? "on" : "", onClick: () => { setAnime(v); pickAnime(v); } }, t)))));
