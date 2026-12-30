@@ -20211,6 +20211,7 @@ const FX_SAME_MS = 60, FX_STACK_MS = 160, KILL_FX_MS = 1350;
 // value before and after a change that lands d ms from now; shownBar draws the value of the last change that has landed
 // (or the value before the first one still on its way). Display only: sims never read it.
 function holdBar(obj, pre, post, d) {
+    popNum(obj, pre, post, d);
     if (!obj || !(d > 30))
         return;
     const now = Date.now();
@@ -27056,6 +27057,10 @@ function MinionGiftItem({ fx }) {
             s.textContent = "+" + fx.n + (src ? "" : " " + ((STATUS_INFO[fx.gift] || [fx.gift])[0]));
             el.appendChild(s);
             layer.appendChild(el);
+            if (ANIME.on && fx.gift === "shield") {
+                s.textContent = "";
+                inkSpan(s, "+" + fx.n, INK.shield);
+            }
             const at = (x, y, k) => "translate(" + x.toFixed(1) + "px," + y.toFixed(1) + "px) translate(-15px,-50%) scale(" + k + ")"; // the icon's middle on the point, +N to its right
             const lift = Math.min(46, 14 + 0.12 * Math.hypot(x1 - x0, y1 - y0)), T = GIFT_FLY + GIFT_STAY, f = GIFT_FLY / T, kf = [];
             for (let i = 0; i <= 8; i++) {
@@ -28596,6 +28601,7 @@ const INK_CREAM = ["#fffdf2", "#fbf1d6", "#ecd9a8"], INK_GOLD = ["#ffe9a8", "#fa
 const INK = { // [letters, their outline, blot, blot edge]
     rogue: [INK_CREAM, "#0f1f18", "#26623e", "#123322"], necromancer: [INK_CREAM, "#1d0a28", "#70288c", "#3a1149"], iceknight: [INK_CREAM, "#08203a", "#1868b0", "#0b3a66"],
     effect: [INK_GOLD, "#2a0d08", "#8f2f20", "#4d150d"], foe: [INK_CREAM, "#2a0d08", "#8f2f20", "#4d150d"], foeEffect: [INK_GOLD, "#1c0d0a", "#4a1f1c", "#1f0c0b"],
+    hurt: [["#fffdf2", "#ffe9a8", "#ffc45a"], "#30060a", "#c0202a", "#6d0d14"], soaked: [INK_CREAM, "#16202a", "#5a6b7c", "#2c3946"], shield: [INK_CREAM, "#062a33", "#12879b", "#0a4a57"],
     gone: [INK_CREAM, "#08203a", "#1868b0", "#0b3a66"], // a buff is green, a debuff red, whoever has it (user); their effect lines are the same colour, darker
     buff: [INK_CREAM, "#0a2412", "#23803d", "#0f4a20"], buffEffect: [INK_GOLD, "#07180d", "#155029", "#0a2f17"],
     debuff: [INK_CREAM, "#30060a", "#c0202a", "#6d0d14"], debuffEffect: [INK_GOLD, "#24060a", "#7c131b", "#45090e"],
@@ -28726,11 +28732,37 @@ function popEffect(f, t, max) {
     const lo = f(t[0], max), hi = f(t[t.length - 1], max), a = lo.split(" "), c = hi.split(" ");
     return lo === hi || a.length !== c.length ? hi : a.map((w, i) => w === c[i] ? w : /^[-+]|%$/.test(w) ? w.replace("%", "") + "/" + c[i].replace(/^[-+]/, "") : w + "-" + c[i]).join(" ");
 }
-const POP_HOLD = 3000, POP_LATE = 9500, POP_UNDER = 3200; // ms: how long a text stands (or until the next click, key or played note) / a waiting one older than this is dropped (totems and summons never) / longest wait for a big text to leave
+const POP_HOLD = 3500, POP_LATE = 6000, POP_MIN = 1200; // ms: how long a text stands (or until the next click, key or played note) / a text still without a place is dropped / no place left: the oldest gives way after this
+// ---- the numbers: damage dealt (red; grey when Shield took all of it) and Shield gained, in the same letters ----
+// called by holdBar, which sees every hit on a health bar (cards, minions, Firewall, Poison)
+function popNum(obj, pre, post, d) {
+    if (!ANIME.on || !obj || BOT.__simming)
+        return;
+    const hp = Math.max(0, pre.hp - post.hp), sh = Math.max(0, pre.shield - post.shield);
+    if (hp + sh > 0)
+        obj.numQ = (obj.numQ || []).slice(-20).concat([{ id: ++POP_ID, sid: ANIME.sid, at: Date.now() + Math.max(0, d || 0), n: Math.round(hp + sh), soaked: hp <= 0 }]);
+}
+// a small ink number inside another element (the Shield badges)
+function inkSpan(host, text, pal, delay) {
+    const w = 13 + text.length * 13;
+    host.style.cssText = "position:relative;display:inline-block;width:" + w + "px;height:30px";
+    return setTimeout(() => popFont().then(() => { if (host.isConnected) inkWord(host, { text, sz: 21, x: w / 2, y: 15, ang: -5, fat: 2.1, pal }); }), delay || 0);
+}
+function InkNum({ text, pal, delay }) {
+    const ref = useRef(null);
+    useEffect(() => { const t = inkSpan(ref.current, text, INK[pal], delay); return () => clearTimeout(t); }, []);
+    return React.createElement("span", { ref, role: "img", "aria-label": text });
+}
+const inkMeasure = document.createElement("canvas").getContext("2d");
+function inkWide(text, sz, max) { // how wide a line and its blot will be
+    inkMeasure.font = sz + "px " + INK_FONT;
+    const w = inkMeasure.measureText(text.toUpperCase()).width + text.length * sz * 0.03;
+    return Math.min(w, max) * 1.18 + sz * 0.5;
+}
 function AnimeLayer({ b }) {
     const S = useRef(null);
     if (!S.current)
-        S.current = { seen: 0, sid: null, up: [], wait: [], timers: [], box: null };
+        S.current = { seen: 0, num: 0, due: [], sid: null, up: [], wait: [], timers: [], box: null };
     useEffect(() => {
         popFont();
         const s = S.current, box = s.box = document.createElement("div");
@@ -28755,47 +28787,92 @@ function AnimeLayer({ b }) {
         const rect = (q, el) => { const e = (el || document).querySelector(q), r = e && e.getBoundingClientRect(); return r && r.width && r.height ? r : null; };
         const flush = () => {
             const now = Date.now();
-            s.wait = s.wait.filter((p) => now - p.at < POP_LATE || /^(totem|min|shadow|foe)/.test(p.k));
+            s.wait = s.wait.filter((p) => now - p.at < POP_LATE);
             for (let i = 0; i < s.wait.length;) {
-                if (play(s.wait[i]))
+                if (play(s.wait[i], 0))
                     s.wait.splice(i, 1);
                 else
                     i++;
             }
         };
-        const play = (p) => { // false = no room yet
+        const hit = (x) => { // a damage number jumps out of the one who was struck
+            const f = x.to === "hero" ? rect(".et-hero .et-heroanim .et-eanim-box") || rect(".et-hero-imgwrap") : null, foe = x.to === "hero" ? null : document.querySelector('.et-battle [data-eid="' + x.to + '"]');
+            const r = f || (foe && (rect(".et-eanim-box, .et-eimg, .et-esprite, .et-vineslot", foe) || foe.getBoundingClientRect()));
+            if (!r || !r.width || !s.box)
+                return;
+            const k = Math.max(0.7, Math.min(1.3, (rect(".et-hero-imgwrap") || r).height / 200)), i = s.hits = ((s.hits || 0) + 1) % 8; // a flurry spreads out
+            const el = document.createElement("div");
+            el.style.cssText = "position:absolute;left:" + (r.left + r.width / 2 + [0, 34, -32, 18, -44, 46, -14, 4][i] * k) + "px;top:" + (r.top + Math.min(r.height * 0.42, 70 * k) + [0, -22, 6, 26, -26, 8, 34, -44][i] * k) + "px;width:0;height:0;z-index:2";
+            s.box.appendChild(el);
+            inkWord(el, { text: String(x.n), sz: (24 + Math.min(16, x.n * 0.5)) * k, fat: 2.2, ang: i % 2 ? 5 : -6, pal: x.soaked ? INK.soaked : INK.hurt });
+            el.animate([{ transform: "scale(1.7)", opacity: 1 }, { transform: "scale(1)", opacity: 1, offset: 0.12 }, { transform: "translateY(-6px)", opacity: 1, offset: 0.72 }, { transform: "translateY(-34px) scale(.9)", opacity: 0 }], { duration: 1250, easing: "ease-out", fill: "both" });
+            later(() => el.remove(), 1270);
+        };
+        const play = (p, small) => { // false = no room yet
             const scene = rect(".et-battle .et-scene");
             if (!scene || !s.box)
                 return true;
-            const hero = rect(".et-hero .et-heroanim .et-eanim-box") || rect(".et-hero-imgwrap") || scene, k = Math.max(0.7, Math.min(1.3, hero.height / 125));
+            const now = Date.now(), load = s.up.length + s.due.filter((t) => t > now && t < now + 1500).length; // many at once: a little smaller
+            const hero = rect(".et-hero .et-heroanim .et-eanim-box") || rect(".et-hero-imgwrap") || scene, k = Math.max(0.7, Math.min(1.3, hero.height / 125)) * (load >= 7 ? 0.8 : load >= 4 ? 0.9 : 1) * (small || 1);
             const cols = p.to[0] === "hero" ? null : p.to.map((id) => {
                 const f = document.querySelector('.et-battle .et-foe[data-eid="' + id + '"], .et-battle [data-eid="' + id + '"]');
                 if (!f)
                     return null;
                 const body = rect(".et-eanim-box, .et-eimg, .et-esprite, .et-vineslot", f) || f.getBoundingClientRect(), top = rect(".et-intent-top", f);
-                return body.width ? { x: body.left + body.width / 2, top: Math.min(top ? top.top : body.top, body.top), body } : null;
+                return body.width ? { x: body.left + body.width / 2, top: Math.min(top ? top.top : body.top, body.top) } : null;
             }).filter(Boolean);
             if (cols && !cols.length)
                 return true; // already gone from the field
-            const cx = cols ? cols.reduce((a, c) => a + c.x, 0) / cols.length : hero.left + hero.width / 2;
-            const top = cols ? Math.min(...cols.map((c) => c.top)) : hero.top, mid = cols ? cols[0].body : hero;
-            const [a, b2] = popText(p), max = 172 * k, sz = (p.gone ? 16.5 : 20) * k, H = (b2 ? 86 : 52) * k, half = max * 0.62;
-            const x = Math.max(scene.left + half, Math.min(scene.right - half, cx)), bar = rect(".et-battle > .et-topbar");
-            const low = Math.max(scene.top, bar && bar.bottom > scene.top ? bar.bottom : 0) + 2;
-            // the open sky over it, never on the fighters: several for the same spot take turns. No sky there (a boss, a phone): on its body
-            const spots = [];
-            for (let y = top - 4 * k; y - H >= low && spots.length < 3; y -= H * 0.94)
-                spots.push(y);
-            if (!spots.length)
-                spots.push(Math.max(low + H, mid.top + mid.height * 0.62));
-            const big = rect(".et-battle .et-btext.ink:not(.gone) .et-inktext"); // Darkness Rises / Shuriken attack is standing there
-            const free = spots.find((y) => !s.up.some((u) => Math.abs(u.x - x) < (u.half + half) * 0.86 && y > u.y - u.H && y - H < u.y));
-            if (free == null || (big && cols && Math.abs(big.left + big.width / 2 - x) < big.width * 0.4 + half && free - H < big.bottom && Date.now() - p.at < POP_UNDER))
+            const cx = cols ? cols.reduce((a, c) => a + c.x, 0) / cols.length : hero.left + hero.width / 2, top = cols ? Math.min(...cols.map((c) => c.top)) : hero.top;
+            if (p.gone && cols && s.up.some((u) => u.gone === p.k))
+                return true; // the same thing wears off one enemy after another: said once
+            const [a, b2] = popText(p), max = 205 * k, sz = (p.gone ? 16.5 : 20) * k, H = (b2 ? 86 : 52) * k;
+            const half = Math.max(inkWide(a, sz, max), b2 ? inkWide(b2, sz * 0.92, max) + (p.cnt ? 60 * k : 0) : 0) / 2, bar = rect(".et-battle > .et-topbar"), inner = rect(".et-battle .et-scene-inner") || scene;
+            const low = Math.max(scene.top, bar && bar.bottom > scene.top ? bar.bottom : 0) + 2, deep = Math.max(low, Math.min(scene.bottom, inner.bottom) - H);
+            // each text has a spot of its own, all at the same time: as near as possible to the one it is about, on open sky or ground before anyone's
+            // body, bars or intent
+            const big = rect(".et-battle .et-btext.ink:not(.gone) .et-inktext"), solid = [];
+            const mark = (q, w) => document.querySelectorAll(q).forEach((e) => { const r = e.getBoundingClientRect(); if (r.width && r.height) solid.push([r, w]); });
+            mark(".et-battle .et-hero .et-heroanim .et-eanim-box, .et-battle .et-shadow", 420);
+            mark(".et-battle .et-foe .et-eanim-box, .et-battle .et-foe .et-eimg, .et-battle .et-foe .et-esprite", 420);
+            mark(".et-battle .et-intent-top, .et-battle .et-hprow, .et-battle .et-ehprow, .et-battle .et-fury-orb", 1800);
+            mark(".et-battle .et-endturn", 1500);
+            mark(".et-battle .et-scene .et-log, .et-battle .et-scene .et-badgerow", 250);
+            // a status or an attack stays on its own side of the field, so it never seems to be the other's
+            const foeX = Array.from(document.querySelectorAll(".et-battle .et-foe[data-eid]")).map((e) => e.getBoundingClientRect()).filter((r) => r.width).map((r) => r.left);
+            const mid = foeX.length ? (hero.right + Math.min(...foeX)) / 2 : scene.left + scene.width / 2, side = cols ? 1 : POP_ST[p.k] ? -1 : 0;
+            const want = top - 4 * k - H, pull = cols && !p.act ? 1.5 : 1;
+            let best = null, cost = Infinity;
+            const cut = (l, t, r, m, q) => Math.max(0, Math.min(r, q.right) - Math.max(l, q.left)) * Math.max(0, Math.min(m, q.bottom) - Math.max(t, q.top));
+            for (let y = low; y <= deep; y += 9 * k)
+                for (let x = scene.left + half; x <= scene.right - half; x += 14 * k) {
+                    if (side ? (x - mid) * side < half * 0.35 : x + half * 0.5 > mid + scene.width * 0.08)
+                        continue;
+                    if (s.up.some((u) => Math.abs(u.x - x) < (u.half + half) * 0.95 && y < u.y + u.H * 0.96 && y + H * 0.96 > u.y) || (big && cut(x - half, y, x + half, y + H, big) > 0))
+                        continue;
+                    let c = Math.hypot(x - cx, (y - want) * 1.15) * pull / k;
+                    for (const [r, w] of solid)
+                        if (c < cost)
+                            c += cut(x - half, y, x + half, y + H, r) / Math.min(r.width * r.height, 2 * half * H) * w;
+                    if (c < cost) {
+                        cost = c;
+                        best = [x, y];
+                    }
+                }
+            if (!small && (!best || cost > 350))
+                return play(p, 0.8); // no open place at this size: try it smaller
+            if (!best) { // the field is full: the oldest text makes room
+                const o = s.up.find((u) => now - u.t0 > POP_MIN && u.foe === !!cols);
+                if (o)
+                    o.end();
+                else
+                    later(flush, 300);
                 return false;
-            const u = { x, y: free, half, H, made: p.made };
+            }
+            const [x, free] = best, u = { x, y: free, half, H, made: p.made, t0: now, p, foe: !!cols, gone: p.gone && cols ? p.k : null };
             s.up.push(u);
             const el = document.createElement("div");
-            el.style.cssText = "position:absolute;left:" + x + "px;top:" + (free - H) + "px;width:0;height:0";
+            el.style.cssText = "position:absolute;left:" + x + "px;top:" + free + "px;width:0;height:0";
             s.box.appendChild(el);
             const mine = INK[p.hero] || INK.rogue, tone = popTone(p);
             const w1 = inkWord(el, { text: a, sz, max, y: 26 * k, ang: p.gone ? -4 : -6, pal: p.gone ? INK.gone : tone ? INK[tone] : p.foe ? INK.foe : mine });
@@ -28829,14 +28906,33 @@ function AnimeLayer({ b }) {
             p.hero = b.__popHero;
             p.max = b.__popMax;
             const ms = p.at - Date.now();
+            s.due = s.due.slice(-30).concat([p.at]);
             if (ms > -1500)
                 later(() => popFont().then(() => { if (!s.box) return;
                     if (s.cut && p.made >= s.cut) { // from the player's newest choice: texts from before it make room
                         s.wait = s.wait.filter((q) => q.made >= s.cut);
                         s.up.filter((u) => u.made < s.cut).forEach((u) => u.end());
                     }
-                    if (s.wait.length || !play(p)) { s.wait.push(p); flush(); later(flush, POP_UNDER + 50); } }), Math.max(0, ms));
+                    if (!play(p)) s.wait.push(p); }), Math.max(0, ms));
         }
+        for (const x of (b.banners || []).concat(b.darkText || [])) // a big text arrives: what stands in its place moves aside
+            if (!x.gone && x.at > Date.now() - 200 && x.at > (s.bigAt || 0)) {
+                s.bigAt = x.at;
+                later(() => {
+                    const q = rect(".et-battle .et-btext.ink:not(.gone) .et-inktext");
+                    if (q)
+                        s.up.filter((u) => u.x + u.half > q.left && u.x - u.half < q.right && u.y + u.H > q.top && u.y < q.bottom).forEach((u) => { u.end(); if (!play(u.p)) s.wait.push(u.p); });
+                }, Math.max(0, x.at - Date.now()) + 70);
+            }
+        const nums = s.num;
+        for (const o of [b.hero].concat(b.enemies))
+            for (const x of o.numQ || [])
+                if (x.sid === ANIME.sid && x.id > nums) {
+                    s.num = Math.max(s.num, x.id);
+                    const ms = x.at - Date.now();
+                    if (ms > -600)
+                        later(() => popFont().then(() => hit({ n: x.n, soaked: x.soaked, to: o === b.hero ? "hero" : o.id })), Math.max(0, ms));
+                }
     });
     return null;
 }
@@ -29378,7 +29474,7 @@ function FxHost({ b, tgt }) {
                 React.createElement("div", { className: "et-fx shieldup", style: dl }, React.createElement("span", { className: "et-fx-shieldup", style: dl })),
                 f.n > 0 && React.createElement("div", { className: "et-shieldpop", style: dl },
                     React.createElement("img", { src: SHIELD_BADGE, alt: "" }),
-                    React.createElement("span", null, "+" + f.n)));
+                    ANIME.on ? React.createElement(InkNum, { text: "+" + f.n, pal: "shield", delay: f.d || 0 }) : React.createElement("span", null, "+" + f.n)));
         }
         return React.createElement("div", { key: f.id, className: "et-fx " + art.anim, style: { animationDelay: ((f.d || 0) / 1000) + "s", animationDuration: f.slow ? f.slow + "ms" : undefined } },
             art.anim === "sheet" ? React.createElement(FxSheet, { art, delay: f.d || 0 }) : art.img
