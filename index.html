@@ -20895,6 +20895,9 @@ function killEnemy(b, g, en) {
         return;
     // phoenix egg
     if (en.special === "phoenix_egg" && en.name !== "Phoenix Egg") {
+        const fell = (en.__dieD != null && Date.now() - (en.__dieT || 0) < 40) ? en.__dieD : (b.__hitDelay || 0); // display: when the blow lands
+        morphHold(en, fell, 1500, 0);
+        en.__dieD = null;
         en.name = "Phoenix Egg";
         en.flags.wasEgg = true;
         // Enemies Final (Nov 20 2026): the egg is H2; the turn the Phoenix dies is turn 1, it hatches on turn 3
@@ -20906,6 +20909,8 @@ function killEnemy(b, g, en) {
             en.st[k2] = 0; // the egg is a separate entity: poison etc. do not carry over
         en.intent = { kind: "charge", label: "Incubating…" };
         enemyAnimEv(en, "burn", b); // display: the Phoenix bursts into flame and leaves the egg (shared sheet)
+        en.animEv.d = fell;
+        dispMark(b, fell + 2300);
         log(b, "The Phoenix collapses into an egg!");
         return;
     }
@@ -24078,6 +24083,7 @@ function enemyPhase(b, g) {
         }
         if (en.name === "Phoenix Egg") {
             if (b.turn >= (en.flags.eggTurn || 0) + 2) {
+                morphHold(en, b.__hitDelay || 0, 1900, en.hp);
                 en.name = "Phoenix";
                 en.maxHp = en.flags.birdMax || en.maxHp;
                 en.hp = Math.floor(en.maxHp / 2);
@@ -26896,7 +26902,9 @@ function dropText(b) {
 }
 // an enemy's health / Shield as shown: the volley's damage appears when the stars land
 function shownHp(en) {
-    const now = Date.now(), hold = (en.hpHold || []).find((x) => x.until > now);
+    const now = Date.now(), hold = (en.hpHold || []).find((x) => x.until > now), M = morphNow(en);
+    if (M)
+        return shownBar({ barQ: (en.barQ || []).filter((x) => x.at <= M.hit + 40) }, { hp: M.hp, shield: 0 });
     return hold || shownBar(en, en);
 }
 function dispMark(b, t) { if (b && b.__enemyPhase) b.__phaseEnd = Math.max(b.__phaseEnd || 0, t); }
@@ -27324,6 +27332,12 @@ function MinionWall({ g, b, groups, x, y, stroke }) {
         }));
 }
 // ask an animated enemy for a one-shot animation (display only; skipped when its sheet has no such animation)
+// the form an enemy still shows while it turns into another (Phoenix <-> egg): d = ms until it starts, len = until the flames uncover the new one
+function morphHold(en, d, len, hp) {
+    const now = Date.now();
+    en.morph = { hit: now + d, show: now + d + len, name: en.name, max: en.maxHp, hp };
+}
+function morphNow(en) { return en.morph && en.morph.show > Date.now() ? en.morph : null; }
 function enemyAnimEv(en, k, b) {
     const A = ENEMY_ANIM[en.name];
     if (A && A.a[k]) {
@@ -27360,31 +27374,34 @@ function EnemyAnim({ name, atk, hit, cls, data, fitH, still, idle, ev, atkK, hit
     useEffect(() => {
         const s = st.current;
         let timer = null, gone = false;
+        s.form = ev && ev.seq !== s.ev && ev.d > 0 && s.A && s.A !== A && s.A.src === A.src ? s.A : null; // the old form, until the change begins
+        s.A = A;
         const draw = () => {
-            const E = A.a[s.anim], i = E[0] + (E[3] ? E[1] - 1 - s.f : s.f); // E[3]: play backwards (the Phoenix's burn = its hatch reversed)
+            const C = s.form || A, E = C.a[s.anim], i = E[0] + (E[3] ? E[1] - 1 - s.f : s.f); // E[3]: play backwards (the Phoenix's burn = its hatch reversed)
             if (ref.current)
-                Object.assign(ref.current.style, sheetFrame(A, i));
+                Object.assign(ref.current.style, sheetFrame(C, i));
         };
         const tick = () => {
             if (gone)
                 return;
             s.f += 1;
-            if (s.f >= A.a[s.anim][1]) {
-                if (A.rest && A.rest[s.anim] && A.a[A.rest[s.anim]])
-                    s.idle = A.rest[s.anim]; // the Dragon's take-off leaves it hovering, its landing back on the ground
-                s.f = 0, s.anim = (A.next && A.next[s.anim] && A.a[A.next[s.anim]]) ? A.next[s.anim] : (s.after && A.a[s.after]) ? s.after : s.idle;
+            const C = s.form || A;
+            if (s.f >= C.a[s.anim][1]) {
+                if (C.rest && C.rest[s.anim] && C.a[C.rest[s.anim]])
+                    s.idle = C.rest[s.anim]; // the Dragon's take-off leaves it hovering, its landing back on the ground
+                s.f = 0, s.anim = (C.next && C.next[s.anim] && C.a[C.next[s.anim]]) ? C.next[s.anim] : (s.after && C.a[s.after]) ? s.after : s.idle;
                 s.after = null;
                 s.slow = 1;
             }
             draw();
-            let dt = A.a[s.anim][2] * (s.slow || 1); // slow motion (the ninja attack) lasts for that one animation
+            let dt = C.a[s.anim][2] * (s.slow || 1); // slow motion (the ninja attack) lasts for that one animation
             if (s.hold && s.anim === s.atkAnim && s.f === s.hold.f) { // a volley: the launch pose holds while the next missiles form
                 dt += s.hold.ms;
                 s.hold = null;
             }
             timer = setTimeout(tick, dt);
         };
-        s.play = (k, slow) => { if (!A.a[k]) return; s.slow = slow || 1; s.anim = k; s.f = 0; draw(); clearTimeout(timer); timer = setTimeout(tick, A.a[k][2] * s.slow); };
+        s.play = (k, slow) => { if (k === s.evAnim) s.form = null; const C = s.form || A; if (!C.a[k]) return; s.slow = slow || 1; s.anim = k; s.f = 0; draw(); clearTimeout(timer); timer = setTimeout(tick, C.a[k][2] * s.slow); };
         if (still) { // pre-battle screens: a static picture (first idle frame), no animation loop
             s.play = null;
             draw();
@@ -27393,6 +27410,13 @@ function EnemyAnim({ name, atk, hit, cls, data, fitH, still, idle, ev, atkK, hit
         if (ev && ev.mount && A.a[ev.k]) { // born mid-battle into a one-shot (a chick still in its egg): hold its first frame until it plays
             s.anim = ev.k, s.f = 0, s.ev = 0;
             draw();
+        }
+        else if (s.form) {
+            s.evAnim = null;
+            if (!s.form.a[s.anim])
+                s.anim = "idle", s.f = 0;
+            draw();
+            timer = setTimeout(tick, s.form.a[s.anim][2]);
         }
         else
             s.play(s.idle);
@@ -35508,6 +35532,8 @@ function EldertoneInner() {
             for (const sq of e.stQ || []) // a minion's debuff arrives
                 if (sq.at > now)
                     next = Math.min(next, sq.at);
+            if (morphNow(e)) // the Phoenix's flames uncover the egg, or the bird
+                next = Math.min(next, e.morph.show);
             if (e.leaveEnd > now) // the Butterfly's orb fades out, its replacement steps in
                 next = Math.min(next, e.leaveEnd);
             if (!e.dead && e.arriveAt > now) // a newcomer steps into a defeated enemy's place (takeSpot)
@@ -37261,7 +37287,7 @@ function EldertoneInner() {
                             React.createElement(FxHost, { b, tgt: en.id }),
                             !en.dead && (en.st.stun || 0) > 0 && React.createElement(StunBirds, null),
                             !en.dead && (en.confused || (en.haloUntil || 0) > Date.now()) && React.createElement(SpellHalo, { en }),
-                            React.createElement("div", { className: "et-intent-top" }, en.intent && !en.dead ? React.createElement("span", { className: "pill" },
+                            React.createElement("div", { className: "et-intent-top" }, en.intent && !en.dead && !morphNow(en) ? React.createElement("span", { className: "pill" },
                                 iconizeLabel(intentLabel(b, en)),
                                 (() => { const ls = intentTipLines(b, en); return ls.length ? React.createElement("div", { className: "et-inttip" }, ls.map((t, k2) => React.createElement("div", { key: k2 }, t))) : null; })()) : null),
                             React.createElement("div", { className: "et-eslot", title: "press " + (L || "?") + " to target" }, L || "\u2022"),
@@ -37275,16 +37301,16 @@ function EldertoneInner() {
                                 en.name === "Sunguard Knight" && fz.h ? React.createElement(SgWard, { en }) : null,
                                 dying && en.puff ? React.createElement("div", { className: "et-killsmoke" }, [0, 1, 2, 3, 4, 5].map((i) => React.createElement("span", { key: i, className: "et-pf et-pf" + i }))) : null) : CHIMERA_PART[en.name] ? chimeraStrip(b, en) : FoeSpriteView(en, b),
                             React.createElement("div", { className: "et-foename" },
-                                CHIMERA_PART[en.name] ? CHIMERA_PART[en.name][0] : en.name,
+                                CHIMERA_PART[en.name] ? CHIMERA_PART[en.name][0] : (morphNow(en) || en).name,
                                 en.kind !== "normal" ? " \u2605" : ""),
                             React.createElement("div", { className: "et-ehprow" },
                                 React.createElement(HpIcon, { shield: shownHp(en).shield }),
                                 React.createElement("div", { className: "et-ehp" + (shownHp(en).shield > 0 ? " shielded" : "") },
-                                    React.createElement("u", { style: { width: `${Math.max(0, (shownHp(en).hp / en.maxHp) * 100)}%` } }), React.createElement("i", { style: { width: `${Math.max(0, (shownHp(en).hp / en.maxHp) * 100)}%` } }),
+                                    React.createElement("u", { style: { width: `${Math.max(0, (shownHp(en).hp / ((morphNow(en) || {}).max || en.maxHp)) * 100)}%` } }), React.createElement("i", { style: { width: `${Math.max(0, (shownHp(en).hp / ((morphNow(en) || {}).max || en.maxHp)) * 100)}%` } }),
                                     React.createElement("span", null,
                                         shownHp(en).hp,
                                         "/",
-                                        en.maxHp))),
+                                        ((morphNow(en) || {}).max || en.maxHp)))),
                             (() => {
                                 const es = charStatusEntries(en.shield, en.st);
                                 if (en.flags && en.flags.tkRage)
