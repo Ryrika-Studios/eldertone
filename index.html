@@ -26079,6 +26079,10 @@ html body .et-encmeet .et-esprite.et-eanim{font-size:140px}
 .et-spellhalo svg{display:block;width:100%;height:100%;overflow:visible}
 @keyframes haloIn{0%{opacity:0;transform:scale(1.6) translateY(-10px)}100%{opacity:1;transform:none}}
 @keyframes haloOut{0%{opacity:1}100%{opacity:0;transform:scale(.6)}}
+.et-totrow [data-totem]{transition:transform .3s ease-out,box-shadow .3s;transform:translate(var(--tx,0px),var(--ty,0px))}
+.et-totrow [data-totem].lit{position:relative;z-index:8;color:#fff3c4 !important;border-color:#ffd76a !important;background:#6b4310 !important;animation:totPop .42s cubic-bezier(.2,1.6,.4,1) both,totGlow .8s ease-in-out .42s infinite alternate}
+@keyframes totPop{0%{transform:translate(0,0) scale(1)}45%{transform:translate(var(--tx,0px),calc(var(--ty,0px) - 4px)) scale(1.7)}100%{transform:translate(var(--tx,0px),var(--ty,0px)) scale(1.45);box-shadow:0 0 10px 3px rgba(255,200,80,.9)}}
+@keyframes totGlow{from{transform:translate(var(--tx,0px),var(--ty,0px)) scale(1.43);box-shadow:0 0 7px 2px rgba(255,200,80,.75)}to{transform:translate(var(--tx,0px),var(--ty,0px)) scale(1.47);box-shadow:0 0 16px 6px rgba(255,214,110,1)}}
 .et-pops{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:30}
 .et-inktext{position:relative;width:100%;height:clamp(64px,27cqw,132px)}
 .et-btext.ink .et-btext-in{animation:none}.et-btext.ink.gone .et-btext-in{animation:btextOut 600ms ease-in forwards}
@@ -28701,6 +28705,7 @@ function popEffect(f, t, max) {
     const lo = f(t[0], max), hi = f(t[t.length - 1], max), a = lo.split(" "), c = hi.split(" ");
     return lo === hi || a.length !== c.length ? hi : a.map((w, i) => w === c[i] ? w : /^[-+]|%$/.test(w) ? w.replace("%", "") + "/" + c[i].replace(/^[-+]/, "") : w + "-" + c[i]).join(" ");
 }
+const TOT_GROW = 1.45; // an active totem's badge
 const POP_HOLD = 3500, POP_LATE = 6000, POP_MIN = 1200; // ms: how long a text stands (or until the next click, key or played note) / a text still without a place is dropped / no place left: the oldest gives way after this
 // ---- the numbers: damage dealt (red; grey when Shield took all of it) and Shield gained, in the same letters ----
 // called by holdBar, which sees every hit on a health bar (cards, minions, Firewall, Poison)
@@ -28798,7 +28803,7 @@ function AnimeLayer({ b }) {
             }).filter(Boolean);
             if (cols && !cols.length)
                 return true; // already gone from the field
-            const cx = cols ? cols.reduce((a, c) => a + c.x, 0) / cols.length : hero.left + hero.width / 2, top = cols ? Math.min(...cols.map((c) => c.top)) : hero.top;
+            const cx = cols ? cols.reduce((a, c) => a + c.x, 0) / cols.length : hero.left + hero.width / 2, chips = rect(".et-battle .et-totrow"), top = cols ? Math.min(...cols.map((c) => c.top)) : chips ? Math.min(hero.top, chips.top) : hero.top;
             if (p.gone && cols && s.up.some((u) => u.gone === p.k))
                 return true; // the same thing wears off one enemy after another: said once
             const [a, b2] = popText(p), max = 205 * k, sz = (p.gone ? 16.5 : 20) * k, H = (b2 ? 86 : 52) * k;
@@ -28812,6 +28817,7 @@ function AnimeLayer({ b }) {
             mark(".et-battle .et-foe .et-eanim-box, .et-battle .et-foe .et-eimg, .et-battle .et-foe .et-esprite", 420);
             mark(".et-battle .et-intent-top, .et-battle .et-hprow, .et-battle .et-ehprow, .et-battle .et-fury-orb", 1800);
             mark(".et-battle .et-endturn", 1500);
+            mark(".et-battle .et-totrow > span", 1500);
             mark(".et-battle .et-scene .et-log, .et-battle .et-scene .et-badgerow", 250);
             // a status or an attack stays on its own side of the field, so it never seems to be the other's
             const foeX = Array.from(document.querySelectorAll(".et-battle .et-foe[data-eid]")).map((e) => e.getBoundingClientRect()).filter((r) => r.width).map((r) => r.left);
@@ -28846,6 +28852,23 @@ function AnimeLayer({ b }) {
             }
             const [x, free] = best, u = { x, y: free, half, H, made: p.made, t0: now, p, foe: !!cols, gone: p.gone && cols ? p.k : null };
             s.up.push(u);
+            const tot = / Totem$/.test(a) ? a.slice(0, -6) : null; // its badge over the hero glows and pops out while the text stands
+            const lit = () => {
+                const chips = Array.from(document.querySelectorAll(".et-battle .et-totrow [data-totem]")), rows = {};
+                chips.forEach((e) => { e.classList.toggle("lit", s.up.some((v) => v.tot === e.dataset.totem)); (rows[e.offsetTop] = rows[e.offsetTop] || []).push(e); });
+                const tops = Object.keys(rows).map(Number).sort((p, q) => p - q);
+                tops.forEach((t, i) => { // the neighbours move aside, so a grown badge covers nobody's name
+                    const grow = rows[t].map((e) => e.classList.contains("lit") ? e.offsetWidth * (TOT_GROW - 1) : 0), all = grow.reduce((p, q) => p + q, 0);
+                    let x = -all / 2;
+                    rows[t].forEach((e, j) => { e.style.setProperty("--tx", (x + grow[j] / 2).toFixed(1) + "px"); e.style.setProperty("--ty", (i - tops.length + 1) * 9 - (e.classList.contains("lit") ? 4 : 0) + "px"); x += grow[j]; });
+                    if (!chips.some((e) => e.classList.contains("lit")))
+                        rows[t].forEach((e) => { e.style.removeProperty("--tx"); e.style.removeProperty("--ty"); });
+                });
+            };
+            if (tot) {
+                u.tot = tot;
+                lit();
+            }
             const el = document.createElement("div");
             el.style.cssText = "position:absolute;left:" + x + "px;top:" + free + "px;width:0;height:0";
             s.box.appendChild(el);
@@ -28869,6 +28892,8 @@ function AnimeLayer({ b }) {
                     w3.close(p.gone);
                 later(() => { el.remove(); }, p.gone ? 900 : 200);
                 s.up = s.up.filter((v) => v !== u);
+                if (tot)
+                    lit();
                 later(flush, 30);
             };
             later(u.end, POP_HOLD);
@@ -29634,7 +29659,7 @@ function HeroFigure({ g, b }) {
     return (React.createElement("div", { className: "et-hero" },
         React.createElement(FxHost, { b, tgt: "hero" }),
         b.heroStunned && React.createElement(StunBirds, { sel: ".et-heroanim .et-eanim-box, .et-hero-img, .et-hero-sprite svg" }),
-        totemMode(g) && (g.totems || []).length > 0 && (React.createElement("div", { className: "et-totrow" + tutGlow(g, "totems"), style: { display: "flex", justifyContent: "center", gap: 5, flexWrap: "wrap", marginBottom: 4 } }, g.totems.map((t) => (React.createElement("span", { key: t.id, title: totemDesc(t.id, t.lv), style: { fontSize: 10.5, background: "rgba(30,22,13,.85)", border: "1px solid #8a744c",
+        totemMode(g) && (g.totems || []).length > 0 && (React.createElement("div", { className: "et-totrow" + tutGlow(g, "totems"), style: { display: "flex", justifyContent: "center", gap: 5, flexWrap: "wrap", marginBottom: 4 } }, g.totems.map((t) => (React.createElement("span", { key: t.id, "data-totem": t.id, title: totemDesc(t.id, t.lv), style: { fontSize: 10.5, background: "rgba(30,22,13,.85)", border: "1px solid #8a744c",
                 borderRadius: 6, padding: "2px 7px", color: "#e2cf9f" } },
             "\u{1F5FF}",
             " ",
