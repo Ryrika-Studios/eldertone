@@ -28664,7 +28664,7 @@ function popText(p) { // -> [first line, second line]
     const n = vals(p.amt).sort((x, y) => x - y), t = vals(p.tot), all = p.to.length > 1 && p.to.length >= p.alive;
     return [n[0] + (n.length > 1 ? "-" + n[n.length - 1] : "") + (p.k === "ls" ? "" : " ") + (all ? "AOE " : "") + S[0], t.length === 1 ? S[1](t[0], (p.max || {})[p.k] || 10) : null];
 }
-const POP_HOLD = 1250, POP_HURRY = 760, POP_LATE = 3200; // ms: how long a text stands / with others waiting / a waiting one older than this is dropped (totems and summons never)
+const POP_HOLD = 3000, POP_LATE = 9500, POP_UNDER = 3200; // ms: how long a text stands (or until the next click, key or played note) / a waiting one older than this is dropped (totems and summons never) / longest wait for a big text to leave
 function AnimeLayer({ b }) {
     const S = useRef(null);
     if (!S.current)
@@ -28674,7 +28674,16 @@ function AnimeLayer({ b }) {
         const s = S.current, box = s.box = document.createElement("div");
         box.className = "et-pops";
         document.body.appendChild(box);
-        return () => { s.timers.forEach(clearTimeout); s.timers = []; box.remove(); s.box = null; s.up = []; s.wait = []; };
+        // the player's next click, key or played note ("et-next", heardNote): what stands leaves, what waits comes up
+        const next = (e) => {
+            if (e.type === "keydown" && (e.repeat || /^(Shift|Control|Alt|Meta|CapsLock|Tab)$/.test(e.key)))
+                return;
+            s.cut = Date.now();
+            s.up.slice().forEach((u) => u.end());
+        };
+        const on = ["pointerdown", "keydown", "et-next"];
+        on.forEach((t) => window.addEventListener(t, next, true));
+        return () => { on.forEach((t) => window.removeEventListener(t, next, true)); s.timers.forEach(clearTimeout); s.timers = []; box.remove(); s.box = null; s.up = []; s.wait = []; };
     }, []);
     useEffect(() => {
         const s = S.current;
@@ -28719,9 +28728,9 @@ function AnimeLayer({ b }) {
                 spots.push(Math.max(low + H, mid.top + mid.height * 0.62));
             const big = rect(".et-battle .et-btext.ink:not(.gone) .et-inktext"); // Darkness Rises / Shuriken attack is standing there
             const free = spots.find((y) => !s.up.some((u) => Math.abs(u.x - x) < (u.half + half) * 0.86 && y > u.y - u.H && y - H < u.y));
-            if (free == null || (big && cols && Math.abs(big.left + big.width / 2 - x) < big.width * 0.4 + half && free - H < big.bottom && Date.now() - p.at < POP_LATE))
+            if (free == null || (big && cols && Math.abs(big.left + big.width / 2 - x) < big.width * 0.4 + half && free - H < big.bottom && Date.now() - p.at < POP_UNDER))
                 return false;
-            const u = { x, y: free, half, H };
+            const u = { x, y: free, half, H, made: p.made };
             s.up.push(u);
             const el = document.createElement("div");
             el.style.cssText = "position:absolute;left:" + x + "px;top:" + (free - H) + "px;width:0;height:0";
@@ -28730,19 +28739,21 @@ function AnimeLayer({ b }) {
             const w1 = inkWord(el, { text: a, sz, max, y: 26 * k, ang: p.gone ? -4 : -6, pal: p.gone ? (p.hero === "iceknight" ? INK.goneIce : INK.gone) : p.foe ? INK.foe : mine });
             let w2 = null;
             if (b2) // it lands while the first line is still landing, over its lower edge
-                later(() => { if (el.isConnected) w2 = inkWord(el, { text: b2, sz: sz * 0.92, max, x: 3 * k, y: 59 * k, ang: 3, pal: p.foe ? INK.foeEffect : INK.effect }); }, 90);
+                later(() => { if (!u.done) w2 = inkWord(el, { text: b2, sz: sz * 0.92, max, x: 3 * k, y: 59 * k, ang: 3, pal: p.foe ? INK.foeEffect : INK.effect }); }, 90);
             if (!p.gone)
                 playShake(0.16);
-            const hold = (p.gone ? 750 : POP_HOLD), end = (ms) => later(() => {
+            u.end = () => {
+                if (u.done)
+                    return;
+                u.done = true;
                 w1.close(p.gone);
                 if (w2)
                     w2.close(p.gone);
                 later(() => { el.remove(); }, p.gone ? 900 : 200);
                 s.up = s.up.filter((v) => v !== u);
                 later(flush, 30);
-            }, ms);
-            const hurry = Math.min(hold, POP_HURRY);
-            later(() => end(s.wait.length ? 0 : hold - hurry), hurry);
+            };
+            later(u.end, POP_HOLD);
             return true;
         };
         for (const p of b.pops || []) {
@@ -28753,7 +28764,12 @@ function AnimeLayer({ b }) {
             p.max = b.__popMax;
             const ms = p.at - Date.now();
             if (ms > -1500)
-                later(() => popFont().then(() => { if (s.box && (s.wait.length || !play(p))) { s.wait.push(p); flush(); } }), Math.max(0, ms));
+                later(() => popFont().then(() => { if (!s.box) return;
+                    if (s.cut && p.made >= s.cut) { // from the player's newest choice: texts from before it make room
+                        s.wait = s.wait.filter((q) => q.made >= s.cut);
+                        s.up.filter((u) => u.made < s.cut).forEach((u) => u.end());
+                    }
+                    if (s.wait.length || !play(p)) { s.wait.push(p); flush(); later(flush, POP_UNDER + 50); } }), Math.max(0, ms));
         }
     });
     return null;
@@ -35816,6 +35832,7 @@ function EldertoneInner() {
         const names = foes.map((x) => x.L).join(", ").replace(/, ([^,]*)$/, " or $1");
         if (uiBusy(b))
             return micSay("Heard " + said + ". Wait for the turn to finish.");
+        window.dispatchEvent(new Event("et-next"));
         if (letter === "G#") {
             if (kind === "minor") return;
             if (aimRef.current) { aimRef.current = null; return micSay("Card put back."); }
