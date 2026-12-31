@@ -17567,7 +17567,7 @@ function migrateSaveNames(g) {
         return g;
     // enemy renames (Green Wand Fairy -> Blue Wand Fairy, Oct 2026): fix a fight in progress or queued
     {
-        const EN_REN = { "Green Wand Fairy": "Blue Wand Fairy", "Dwarf King": "Dwarf Queen", "Ice Shell": "Icy Shell" };
+        const EN_REN = { "Green Wand Fairy": "Blue Wand Fairy", "Dwarf King": "Dwarf Queen", "Ice Shell": "Icy Shell", ["Griffin " + "Egg"]: "Gryphon Egg" };
         if (g.battle && Array.isArray(g.battle.enemies))
             g.battle.enemies.forEach((e) => { if (e && EN_REN[e.name]) e.name = EN_REN[e.name]; });
         if (g.pendingEnc && Array.isArray(g.pendingEnc.names))
@@ -17723,7 +17723,7 @@ CARDS.push(...[{"n": "Burn powder", "lv": 1, "c": 2, "slot": "B", "cls": "necro"
 const ENEMIES = DATA.ENEMIES;
 // synthetic entities (Enemies_Final sub-entries)
 ENEMIES["Boulder"] = { biome: "R", kind: "normal", special: "inert", hp: 2, moves: [] };
-ENEMIES["Griffin Egg"] = { biome: "C", kind: "normal", special: "griffin_egg", hp: 1, moves: [] };
+ENEMIES["Gryphon Egg"] = { biome: "C", kind: "normal", special: "griffin_egg", hp: 1, moves: [] };
 ENEMIES["Baby Gryphon"] = { biome: "C", kind: "normal", special: null, hp: 2, moves: [
         [25, [["D", 2]]], [25, [["D", 1], ["D", 1]]], [25, [["deb", "weaken", 3]]], [25, [["S", 2]]]
     ] };
@@ -17785,7 +17785,7 @@ function zombieStageMoves(en) {
     return ZOMBIE_STAGE_MOVES[ZOMBIE_STAGE_MOVES.length - 1][1];
 }
 // keep synthetics out of encounter/spawn pools
-const SYNTH = new Set(["Boulder", "Griffin Egg", "Baby Gryphon", "Zombie Arm", "Zombie Leg", "Zombie Head", "Vine Arm"]);
+const SYNTH = new Set(["Boulder", "Gryphon Egg", "Baby Gryphon", "Zombie Arm", "Zombie Leg", "Zombie Head", "Vine Arm"]);
 const ENCOUNTERS = DATA.ENCOUNTERS;
 const CURVES = DATA.CURVES;
 const TIER = { D: DATA.DMG, S: DATA.SHD, H: DATA.HP };
@@ -19765,6 +19765,8 @@ function intentTipLinesBase(b, en) {
         return [];
     const lines = [];
     if ((en.st.stun || 0) > 0) {
+        if (en.flags && en.flags.wardStun === b.turn)
+            lines.push("You broke her ward and wounded the Knight: that stuns the Sunguard Mage for a turn.");
         lines.push("\u{1F4AB} Stunned — it loses its next turn, then still does the move it had planned.");
         return lines;
     }
@@ -20070,7 +20072,9 @@ function startBattle(game, enemyNames, kindLabel, hps) {
     }
     b.enemies.filter((e) => e.name === "Gryphon").forEach((gy) => {
         for (let i = 0; i < 3; i++) {
-            const eg = makeEnemy("Griffin Egg");
+            const eg = makeEnemy("Gryphon Egg"), met = expandEnemyUnits(enemyNames), at = met.length + encSpawns(met).indexOf("Gryphon Egg") + i;
+            if (hps && hps[at] > 0)
+                eg.hp = eg.maxHp = hps[at]; // as shown on the pre-battle screen
             eg.summonerId = gy.id;
             b.enemies.push(eg);
         }
@@ -20079,7 +20083,9 @@ function startBattle(game, enemyNames, kindLabel, hps) {
     b.enemies.forEach((e) => rollIntent(e, b)); // pass the battle (forEach used to hand rollIntent the array INDEX)
     direWolfPack(b);
     log(b, "— " + kindLabel.toUpperCase() + " battle begins —");
+    b.__turnOpen = Date.now() + (b.__popLead || 0);
     heroTurnStart(b, g);
+    b.__turnOpen = 0;
     // next-battle boosts (after turn start so shield/status wipes don't erase them)
     (g.boosts || []).forEach((k) => {
         if (k === "str2")
@@ -20455,7 +20461,9 @@ function heroTakeDamage(b, g, n, src) {
     const shPre = h.shield;
     h.shield -= abs;
     n -= abs;
+    h.__numTag = src === "Poison" ? "Poison" : /Firewall$/.test(src || "") ? "Firewall" : null; // Anime Version: named beside the number
     holdBar(h, { hp: g.hp, shield: shPre }, { hp: g.hp - Math.max(0, n), shield: h.shield }, b.__hitDelay || 0); // the hero's bar drops as the blow lands
+    h.__numTag = null;
     if (abs > 0 && h.flags && h.flags.gnr > 0) {
         const s2 = Math.floor(abs * h.flags.gnr / 100);
         if (s2 > 0) {
@@ -20772,11 +20780,16 @@ function damageEnemy(b, g, en, raw, opts = {}) {
         const mg = b.enemies.find((e) => e.special === "mage_shields_knight" && !e.dead);
         if (mg && !(mg.st.stun > 0)) {
             mg.st.stun = 1;
+            mg.flags.wardStun = b.turn;
+            if (popOn(b) && b.__pop && b.__pop.e[mg.id]) { // display: the reason, in place of a bare "Stunned"
+                b.__pop.e[mg.id].stun = 1;
+                popAdd(b, { k: "wardbreak", to: mg.id, a: "Ward Broken", b2: "Stuns the Mage", at: Date.now() + hd });
+            }
             log(b, "The ward shatters — " + mg.name + " is stunned!");
         }
     }
     if (en.special === "magpie_gold") {
-        g.gold += 1; // magpie drops a coin whenever damaged
+        goldUp(b, g, 1, hd); // magpie drops a coin whenever damaged
         fxPush(b, "coin", en.id, hd);
     }
     if (en.special === "griffin_egg" && !opts.minion) {
@@ -20895,6 +20908,16 @@ function vmPush(b, arm, ev, parent) {
     if (vm.vmEv.length > 12)
         vm.vmEv.splice(0, vm.vmEv.length - 12);
 }
+// gold gained in a battle, said on the battlefield (user, Dec 31 2026)
+function goldUp(b, g, n, d) {
+    g.gold += n;
+    if (!b || !(n > 0) || BOT.__simming)
+        return;
+    const wait = d != null ? d : b.__hitDelay || 0;
+    fxPush(b, "gain", "hero", wait, n, "gold"); // Original
+    if (popOn(b))
+        popAdd(b, { k: "gold", to: "hero", n, t: g.gold, at: Date.now() + wait }); // Anime Version
+}
 function killEnemy(b, g, en) {
     if (en.dead)
         return;
@@ -20974,17 +20997,17 @@ function killEnemy(b, g, en) {
         });
     }
     if (g.relics.includes("Assassin's Blade"))
-        g.gold += 5;
+        goldUp(b, g, 5);
     // hydra staging
     if (b.hydraStage === 1 && en.name === "Hydra Nature Head") {
         b.hydraStage = 2;
-        ["Hydra Root Head", "Hydra Fire Head"].forEach((n2) => { const e2 = makeEnemy(n2); e2._justSpawned = !!b.__enemyPhase; rollIntent(e2, b); takeSpot(b, e2); });
+        ["Hydra Root Head", "Hydra Fire Head"].forEach((n2) => { const e2 = makeEnemy(n2); e2._justSpawned = !!b.__enemyPhase; rollIntent(e2, b); takeSpot(b, e2); e2.arriveAt = Math.max(e2.arriveAt || 0, en.puffAt + KILL_FX_MS); });
         log(b, "Two more heads rise!");
     }
     else if (b.hydraStage === 2 && (en.name === "Hydra Root Head" || en.name === "Hydra Fire Head")) {
         // Enemies Final: as soon as ONE of the Root/Fire heads falls, the Ice and Canopy heads join
         b.hydraStage = 3;
-        ["Hydra Ice Head", "Hydra Canopy Head"].forEach((n2) => { const e2 = makeEnemy(n2); e2._justSpawned = !!b.__enemyPhase; rollIntent(e2, b); takeSpot(b, e2); });
+        ["Hydra Ice Head", "Hydra Canopy Head"].forEach((n2) => { const e2 = makeEnemy(n2); e2._justSpawned = !!b.__enemyPhase; rollIntent(e2, b); takeSpot(b, e2); e2.arriveAt = Math.max(e2.arriveAt || 0, en.puffAt + KILL_FX_MS); });
         log(b, "The final heads emerge!");
     }
     // zombie parts spawn handled on thresholds in enemyPhase
@@ -21164,7 +21187,7 @@ function runOps(b, g, ops, ctx) {
             if (stat === "shield")
                 gainShield(b, g, n + (ctx.shieldGrow || 0));
             else if (stat === "gold")
-                g.gold += n;
+                goldUp(b, g, n);
             else if (stat === "fury") {
                 g.fury = Math.min(g.furyMax, g.fury + n);
                 checkFuryBurst(b, g);
@@ -22154,7 +22177,7 @@ function runOps(b, g, ops, ctx) {
         }
         else if (k === "shield_div_gold") {
             if (h.shield > 0 && h.shield % op[1] === 0) {
-                g.gold += op[2];
+                goldUp(b, g, op[2]);
                 log(b, "+" + op[2] + " gold (shield aligned).");
             }
         }
@@ -23108,8 +23131,8 @@ function playChord(b, g, idx) {
         log(b, c.name + " needs an active minion.");
         return;
     }
-    if (b.noTarget && /"damage|"dmg_|"drain_all_dmg"/.test(JSON.stringify(c.stages[Math.min(stageIdx, c.stages.length - 1)]))) {
-        log(b, c.name + " has no one to strike — you cannot target enemies this turn.");
+    if (b.noTarget && aimsAtFoe(c.stages[Math.min(stageIdx, c.stages.length - 1)])) {
+        log(b, c.name + " cannot be played — you cannot target enemies this turn.");
         return;
     }
     if (b.sirenMark === idx) {
@@ -23597,7 +23620,7 @@ function heroTurnStart(b, g) {
     b.hpAtTurnStart = g.hp;
     b.enemies.forEach((e2) => { if (e2.animEv && e2.animEv.mount && e2.hatchTurn !== b.turn) e2.animEv.mount = false; }); // a reload doesn't re-hatch
     if (b.turn === 4) {
-        b.enemies.filter((e2) => e2.name === "Griffin Egg" && !e2.dead).forEach((eg) => {
+        b.enemies.filter((e2) => e2.name === "Gryphon Egg" && !e2.dead).forEach((eg) => {
             {
                 eg.dead = true;
                 eg.hp = 0;
@@ -23727,8 +23750,10 @@ function endTurn(b, g) {
         h.flags.erratic_next = 0;
         h.flags.minions_mult = Math.random() * 100 < e2.pct ? e2.mult : -1;
     }
+    b.__turnOpen = Date.now() + shown;
     if (!b.over)
         heroTurnStart(b, g);
+    b.__turnOpen = 0;
     popSync(b);
     b.__hitDelay = 0;
 }
@@ -25894,7 +25919,7 @@ html body .et-encfoe .et-esprite.et-eanim{font-size:104px}
 .et-encmeet{max-width:1100px;margin-top:18px}
 .et-encmeet .et-encfoe{width:250px;padding:14px 16px}
 .et-encmeet .et-eimg img{height:140px;max-width:220px}
-html body .et-encmeet .et-esprite.et-eanim{font-size:140px}
+html body .et-encmeet .et-esprite.et-eanim{font-size:140px}html body .et-encmeet .et-esprite.et-eanim.et-chimwhole{font-size:118px}
 .et-encmeet .et-esprite{font-size:76px}
 .et-encmeet .ef-name{font-size:21px}
 .et-encmeet .ef-hp{font-size:15px}
@@ -26374,6 +26399,7 @@ html body .et-battle .et-scene .et-chords.v3slots .v3-rune{top:27.5%}
 .et-foe{width:112px;text-align:center;cursor:pointer}
 .et-foe .et-esprite{font-size:50px;line-height:1.1;filter:drop-shadow(0 6px 6px rgba(0,0,0,.35));transition:filter .15s}
 .et-foe.tgt .et-esprite{filter:drop-shadow(0 0 10px #ffd76a)}
+html body .et-foe.tgt .et-esprite.esp-elite{filter:drop-shadow(0 0 10px #ffd76a)}html body .et-foe.tgt .et-esprite.vine,html body .et-foe.tgt .et-esprite.et-chim{filter:none}.et-esprite.vine .mine{filter:drop-shadow(0 0 5px #ffd76a) drop-shadow(0 0 7px #ffd76a)}
 .et-foe.et-dead{pointer-events:none;overflow:hidden;max-width:112px;animation:foeGone .45s ease .85s forwards}
 .et-foe.et-zhold{pointer-events:none;cursor:default;align-self:flex-end}
 @keyframes foeGone{to{max-width:0;opacity:0}}
@@ -26532,7 +26558,7 @@ const ENEMY_SPECIAL_DESC = {
 };
 // Pre-battle taglines — the "Pre Battle Enemy Descriptions" Google Sheet (id
 // 13OjRUUqVXQ_qPqaLCk117wkeFULaqEgRrpUQAKdKYjw), column C. "Hydra" covers every head.
-const ENEMY_TAGLINE = { "Magpie": "It can carry a lot of gold and usually drops some when it gets hit. But it tends to hit back...", "Bruiser": "A big soldier with big armor, a big sword, a big temper and a small fuse", "Assassin": "Assassin is a funny word if you dissect it. Just don't let it dissect you", "Snail": "It can spit really far, and its spit is really sticky. It slows you down and is super gross", "Lizard Rider": "That's one big lizard...", "Troll": "Trolls love hitting stuff with big sticks. Hope you brought a piñata", "Troll Hoard": "Fun fact: It's called a troll hoard because it's a group of individual trolls, a group of individual trolls who hoard the heads of passing adventurers!", "Red Gnome": "Easily tracked by whey protein sales, red gnomes never miss a chance for strength training", "Yellow Gnome": "Yellow gnomes expose their enemies' weaknesses. Hopefully that's all they expose.", "Gray Gnome": "Very detail-oriented, gray gnomes take the time to make sure every sword swing is at full power. Just stay still and see what happens...", "Gnome Village": "It's where gnomes live! Lots and lots and lots of angry gnomes! City ordinances can help control them, but your best bet is a fast bulldozer.", "Snake": "It's technically a venomous snake, because it delivers toxins through its fangs. Poisonous creatures deliver toxins when you touch or eat them, and you probably won't be eating this guy from inside his stomach", "Troll King": "Each time it gets hit, it hits back a little harder. Troll kings are subtle diplomats", "Vineman": "I cut off its arm. It grew another and I blocked its attack. When I lowered my shield the beast had 2 more arms sprouting. I called in sick to work that day.", "Mushroom": "That green cloud of spores is not a health tonic", "Grub": "Shoots some kind of string that blinds attackers. And prey. And probably its friends too.", "Grub Group": "Groups of grubs shoot string everywhere. It's like a party for guests that are tired of how well they can see", "Skeleton Warrior": "Ugh. Just stay dead already.", "Skeleton Archer": "This archer is a real dead-eye. Hee hee.", "Golem": "Conserves a lot of energy, right up until it doesn't...", "Zombie": "The best move is to chop off its arm, that way you can simultaneously fight its body and its arm. It's important to stay active", "Growing Mass": "The more health it lost, the bigger it got. As it got bigger it got stronger. I tried to explain that it was defying physics, but it ignored me.", "Lich King": "Tends to freeze your arms, dull your weapons, slow you down and attack you magically. What a jerk!", "Dwarf Queen": "If she breaks open those boulders, they probably won't be filled with candy", "Boulder": "Mysterious boulders that wiggle more than they should...", "Fire Imp": "Fire imps love to play with fire. Who knew?!?", "Fireworks Vendor": "Fireworks are pretty dangerous. They can blind, they can hurt, and they can start fires. Burn to dispose properly.", "Glow Worm": "Uses dirt as armor while it bangs its head against unsuspecting passersby. Its neighbors take the long way home", "Red Wand Fairy": "Carries a red wand that summons fire. Color-coded magic is very helpful", "Blue Wand Fairy": "A fairy healer who probably won't heal you", "Yellow Wand Fairy": "If you see magic from a yellow wand, you should probably duck", "Phoenix": "AKA the Firebird. Has trouble with conventional nesting materials", "Salamander": "A really big lizard whose back is on fire and makes walls of fire that don't burn out for days. Popular as a pet in the frozen tundra, but rarely allowed on their owners' beds", "Dragon": "It's a dragon. It can fly, breathe fire, bite and claw. Maybe run???", "Chimera": "Lion in the front, snake in the back. Goat in the middle. The snake is venomous, the goat breathes fire and the lion head is a lion head. Perfect.", "Snow Golem": "Weakens foes as it attacks. Apparently the best defense is a good offense.", "Ice Hedgehog": "It's shielded by an ice coating that constantly replenishes. It also shoots icicles. Evolution here is wild.", "Ice Troll Chieftain": "Won the popular vote by boosting her buddies and weakening her foes. Also because she can hit really hard", "Ice Troll Axeman": "Can easily throw 10 axes a day which is bad for adventurers and great for axe salesmen", "Sled Catapult": "Most people are happy riding sleds. Goblins prefer to get fired off of them", "Sled Goblin": "The wildest segment of a wild species, sled goblins launch themselves out of sled catapults with their daggers out", "Ice Wraith": "Takes just as much damage from a sledgehammer as it would from a blow dart. No one knows why.", "Yeti": "Tricksters by nature, Yetis are known for stealing enemy moves. Literally. They usually replace them, but you never know what you're going to get…", "Icy Shell": "It's hard to stay mad around an icy shell. Because they can steal your fury.", "Dire Wolf": "Like normal wolves… but they're dire! Also they steal your life to heal the pack", "Blimp": "Blimps are great for traveling if you don't care about speed or direction. This one is set to explode if no one is driving!", "Elf": "These elves love throwing stuff. Especially spiky balls, and especially from heights", "Butterfly": "Tends to fly away when things get difficult, but there is usually something else to take its place", "Siren": "Repeatedly sings a beautiful song titled, 'Stop hitting yourself.' Be careful what moves you choose when she is around", "Centaur": "Half man, half horse,", "Hydra": "Good luck, Hercules..." };
+const ENEMY_TAGLINE = {"Magpie": "It can carry a lot of gold and usually drops some when it gets hit. But it tends to hit back...", "Bruiser": "A big soldier with big armor, a big sword, a big temper and a small fuse", "Assassin": "Assassin is a funny word if you dissect it. Just don't let it dissect you", "Snail": "It can spit really far, and its spit is really sticky. It slows you down and is super gross", "Lizard Rider": "That's one big lizard...", "Troll": "Trolls love hitting stuff with big sticks. Hope you brought a piñata", "Troll Hoard": "Fun fact: It's called a troll hoard because it's a group of individual trolls, a group of individual trolls who hoard the heads of passing adventurers!", "Red Gnome": "Easily tracked by whey protein sales, red gnomes never miss a chance for strength training", "Yellow Gnome": "Yellow gnomes expose their enemies' weaknesses. Hopefully that's all they expose.", "Gray Gnome": "Very detail-oriented, gray gnomes take the time to make sure every weapon swing is at full power. Just stay still and see what happens...", "Gnome Village": "It's where gnomes live! Lots and lots and lots of angry gnomes! City ordinances can help control them, but your best bet is a fast bulldozer.", "Snake": "It's technically a venomous snake, because it delivers toxins through its fangs. Poisonous creatures deliver toxins when you touch or eat them, and you probably won't be eating this thing from inside its stomach", "Troll King": "Each time it gets hit, it hits back a little harder. Troll kings use subtle diplomacy", "Vineman": "I cut off its arm. It grew another and I blocked its attack. When I lowered my shield the beast had 2 more arms sprouting. I called in sick to work that day.", "Mushroom": "That green cloud of spores is not a health tonic", "Grub": "Shoots some kind of string that blinds attackers. And prey. And probably its friends too.", "Grub Group": "Groups of grubs shoot string everywhere. It's like a party for guests that are tired of how well they can see", "Skeleton Warrior": "Ugh. Just stay dead already.", "Skeleton Archer": "This archer is a real dead-eye. Hee hee.", "Golem": "Conserves a lot of energy, right up until it doesn't...", "Zombie": "The best move is to chop off its arm, that way you can simultaneously fight its body and its arm. It's important to stay active", "Growing Mass": "The more health it lost, the bigger it got. As it got bigger it got stronger. I tried to explain that it was defying physics, but it ignored me.", "Lich King": "Tends to freeze your arms, dull your weapons, slow you down and attack you. What a jerk!", "Dwarf Queen": "If she breaks open those boulders, they probably won't be filled with candy", "Boulder": "Mysterious boulders that wiggle more than they should...", "Fire Imp": "Fire imps love to play with fire. Who knew?!?", "Fireworks Vendor": "Fireworks are pretty dangerous; they can blind, they can hurt, and they can start fires. When disposing, consider options besides burning.", "Glow Worm": "Uses dirt as armor while it bangs its head against unsuspecting passersby. Its neighbors take the long way home", "Red Wand Fairy": "Carries a red wand that summons fire. Color-coded magic is very helpful", "Blue Wand Fairy": "A fairy healer who probably won't heal you", "Yellow Wand Fairy": "If you see magic from a yellow wand, you should probably duck", "Phoenix": "AKA the Firebird. Has trouble with conventional nesting materials", "Salamander": "A really big lizard who can magically summon walls of fire. Popular as a pet in the frozen tundra, but rarely allowed to sleep on their owners' beds", "Dragon": "It's a dragon. It can fly, breathe fire, bite and claw. Maybe run???", "Chimera": "Lion in the front, snake in the back. Goat in the middle. The snake is venomous, the goat breathes fire and the lion head is a lion head. Perfect.", "Snow Golem": "Weakens foes as it attacks. Apparently the best defense is a good offense.", "Ice Hedgehog": "It's shielded by an ice coating that constantly replenishes. It also shoots icicles. Evolution here is wild.", "Ice Troll Chieftain": "Won the popular vote by boosting her buddies and weakening her foes. Also because she can hit really hard", "Ice Troll Axeman": "Can easily throw 10 axes a day which is bad for adventurers and great for axe salesmen", "Sled Catapult": "Most people are happy riding sleds. Goblins prefer to get fired off of them", "Sled Goblin": "The wildest segment of a wild species, sled goblins launch themselves out of sled catapults with their daggers out", "Ice Wraith": "Takes just as much damage from a sledgehammer as it would from a blow dart. No one knows why.", "Yeti": "Tricksters by nature, Yetis are known for stealing enemy moves. Literally. They usually replace them, but you never know what you're going to get…", "Icy Shell": "It's hard to stay mad around an icy shell. Because they can steal your fury.", "Dire Wolf": "Like normal wolves… but they're dire! Also they steal your life to heal the pack", "Blimp": "Blimps are great for traveling if you don't care about speed or direction. This one can even explode if no one is driving!", "Elf": "These elves love throwing stuff. Especially spiky balls, and especially from heights", "Butterfly": "Tends to fly away when things get difficult, but there is usually something else to take its place", "Siren": "Repeatedly sings a beautiful song titled, 'Stop hitting yourself.' Be careful what moves you choose when she is around", "Centaur": "50% man + 50% horse = 100% intoxicating. At least to minions; they just can't wait to run away with this guy", "Gryphon": "Attacks harder each time someone touches one of her eggs. This battle won't be over-easy.", "Gryphon Egg": "Zoologists will tell you that eggs in a gryphon's nest often hatch into baby gryphons. Zoology is generally a low-paying profession.", "Sunguard Knight": "Sunguard Knight is a simple profession. Candidates are muscular, excel at swinging swords downwards and are really really ridiculously good-looking.", "Sunguard Mage": "Can magically shield anyone she chooses. She probably won't choose you, but there is always hope", "Hydra": "They say it has 5 heads. They say it gets stronger as you attack it. They say it steals your life, breathes fire, slows you with magical ice and attacks with the strength of the sun! They say it eats kale for enjoyment. Saving the tree comes down to this battle. Good luck!"};
 const NO_PREVIEW_DESC = new Set(["Vine Arm", "Phoenix Egg"]); // user: no tagline/description for these
 function enemyTagline(name) {
     if (NO_PREVIEW_DESC.has(name)) return null;
@@ -26543,7 +26569,8 @@ function enemyTagline(name) {
 // each unit's health is rolled when the encounter is set up (Oct 17 2026, user) so the
 // pre-battle screens show the REAL numbers; startBattle uses them (index = expanded unit)
 // who else stands on the field from the start: the Dwarf Queen's three Boulders (user, Dec 30 2026: shown on the pre-battle screens, health rolled there too)
-function encSpawns(units) { return units.includes("Dwarf Queen") ? ["Boulder", "Boulder", "Boulder"] : []; }
+// ... and the Gryphon's three eggs (user, Dec 31 2026)
+function encSpawns(units) { return (units.includes("Dwarf Queen") ? ["Boulder", "Boulder", "Boulder"] : []).concat(units.includes("Gryphon") ? ["Gryphon Egg", "Gryphon Egg", "Gryphon Egg"] : []); }
 function encRollHp(pe) {
     if (!pe || !Array.isArray(pe.names))
         return [];
@@ -26634,7 +26661,7 @@ const ENEMY_EMOJI = {
     Centaur: "\u{1F40E}", Siren: "\u{1F9DC}", "Sunguard Knight": "\u{1F6E1}\uFE0F", "Sunguard Mage": "\u{1F9D9}",
     "Hydra Nature Head": "\u{1F432}", "Hydra Root Head": "\u{1F432}", "Hydra Fire Head": "\u{1F432}",
     "Hydra Ice Head": "\u{1F432}", "Hydra Canopy Head": "\u{1F432}",
-    Boulder: "\u{1FAA8}", "Griffin Egg": "\u{1F95A}", "Baby Gryphon": "\u{1F423}",
+    Boulder: "\u{1FAA8}", "Gryphon Egg": "\u{1F95A}", "Baby Gryphon": "\u{1F423}",
 };
 const MINION_EMOJI = {
     "Ice Shard": "\u{1F9CA}",
@@ -26784,11 +26811,11 @@ Object.assign(ENEMY_ANIM, {"Icy Shell":{"src":"sprites/icy-shell.webp?v=2","cw":
 // Dwarf Queen: "bigattack" when she cracks a boulder. Builder: trailer_build/deliver_nov19/web.py
 Object.assign(ENEMY_ANIM, {"Phoenix":{"src":"sprites/phoenix.webp?v=3","cw":341,"ch":226,"cols":48,"rows":8,"body":[162,61,155,150],"a":{"idle":[0,80,33],"attack":[80,40,33],"hurt":[120,20,33],"fire":[140,90,33],"hatch":[290,83,33]}},"Phoenix Egg":{"src":"sprites/phoenix.webp?v=3","cw":341,"ch":226,"cols":48,"rows":8,"body":[162,61,155,150],"a":{"idle":[230,40,33],"hurt":[270,20,33],"burn":[290,83,33,1]}},"Boulder":{"src":"sprites/boulder.webp?v=2","cw":253,"ch":235,"cols":31,"rows":4,"body":[68,94,155,110],"a":{"idle":[0,48,50],"hurt":[48,22,50],"burst":[70,50,50],"explode":[76,44,50],"gone":[120,1,600000]},"next":{"explode":"gone","burst":"gone"}},"Dwarf Queen":{"src":"sprites/dwarf-queen.webp?v=2","cw":212,"ch":209,"cols":37,"rows":4,"body":[26,40,175,150],"a":{"idle":[0,48,50],"attack":[48,30,50],"bigattack":[78,44,50],"hurt":[122,22,50]}}});
 // NOV 17 2026 FIVERR SET (user: ~/Downloads "Gryphon, Baby Gryphon, gryphon egg, butterfly, siren, dragon", Spine 30 fps;
-// builder trailer_build/deliver_nov17/build.py). The Baby Gryphon and the Griffin Egg share one sheet + body box (the egg's "egg
+// builder trailer_build/deliver_nov17/build.py). The Baby Gryphon and the Gryphon Egg share one sheet + body box (the egg's "egg
 // crack" is the baby's "hatch"). Extras: Gryphon "gold" (glows gold when an egg is hit, user), Butterfly "leave" (shrinks into an
 // orb as it flies away, then the blank "gone"), Siren "breath" (as her melody marks a chord), Dragon fly / idlefly / attackfly /
 // hurtfly / land (Dragon Flight) + bite. `rest` = the idle a one-shot leaves the sheet resting on; `hurtFor` = flinch per idle.
-Object.assign(ENEMY_ANIM, {"Gryphon":{"src":"sprites/gryphon.webp?v=1","cw":234,"ch":171,"cols":64,"rows":4,"body":[32,19,176,150],"a":{"idle":[0,80,33],"attack":[80,30,33],"hurt":[110,20,33],"gold":[130,80,33]}},"Baby Gryphon":{"src":"sprites/gryphon-nest.webp?v=1","cw":351,"ch":153,"cols":42,"rows":6,"body":[99,3,165,150],"a":{"idle":[0,80,33],"attack":[80,30,33],"hurt":[110,20,33],"hatch":[130,46,33]}},"Griffin Egg":{"src":"sprites/gryphon-nest.webp?v=1","cw":351,"ch":153,"cols":42,"rows":6,"body":[99,3,165,150],"a":{"idle":[176,50,33],"hurt":[226,20,33]}},"Butterfly":{"src":"sprites/butterfly.webp?v=1","cw":363,"ch":363,"cols":41,"rows":4,"body":[127,96,99,150],"a":{"idle":[0,40,33],"attack":[40,30,33],"hurt":[70,20,33],"leave":[90,50,33],"gone":[140,1,600000]},"next":{"leave":"gone"}},"Siren":{"src":"sprites/siren.webp?v=1","cw":181,"ch":150,"cols":82,"rows":2,"body":[71,0,73,150],"a":{"idle":[0,40,33],"attack":[40,40,33],"hurt":[80,20,33],"breath":[100,40,33]}},"Dragon":{"src":"sprites/dragon.webp?v=1","cw":420,"ch":221,"cols":35,"rows":8,"body":[142,68,253,150],"a":{"idle":[0,40,66],"attack":[40,43,66],"bite":[83,20,66],"hurt":[103,10,66],"fly":[113,40,66],"idlefly":[153,20,66],"attackfly":[173,40,66],"hurtfly":[213,10,66],"land":[223,37,66]},"next":{"attackfly":"land"},"rest":{"fly":"idlefly","land":"idle"},"hurtFor":{"idlefly":"hurtfly"}}});
+Object.assign(ENEMY_ANIM, {"Gryphon":{"src":"sprites/gryphon.webp?v=1","cw":234,"ch":171,"cols":64,"rows":4,"body":[32,19,176,150],"a":{"idle":[0,80,33],"attack":[80,30,33],"hurt":[110,20,33],"gold":[130,80,33]}},"Baby Gryphon":{"src":"sprites/gryphon-nest.webp?v=1","cw":351,"ch":153,"cols":42,"rows":6,"body":[99,3,165,150],"a":{"idle":[0,80,33],"attack":[80,30,33],"hurt":[110,20,33],"hatch":[130,46,33]}},"Gryphon Egg":{"src":"sprites/gryphon-nest.webp?v=1","cw":351,"ch":153,"cols":42,"rows":6,"body":[99,3,165,150],"a":{"idle":[176,50,33],"hurt":[226,20,33]}},"Butterfly":{"src":"sprites/butterfly.webp?v=1","cw":363,"ch":363,"cols":41,"rows":4,"body":[127,96,99,150],"a":{"idle":[0,40,33],"attack":[40,30,33],"hurt":[70,20,33],"leave":[90,50,33],"gone":[140,1,600000]},"next":{"leave":"gone"}},"Siren":{"src":"sprites/siren.webp?v=1","cw":181,"ch":150,"cols":82,"rows":2,"body":[71,0,73,150],"a":{"idle":[0,40,33],"attack":[40,40,33],"hurt":[80,20,33],"breath":[100,40,33]}},"Dragon":{"src":"sprites/dragon.webp?v=1","cw":420,"ch":221,"cols":35,"rows":8,"body":[142,68,253,150],"a":{"idle":[0,40,66],"attack":[40,43,66],"bite":[83,20,66],"hurt":[103,10,66],"fly":[113,40,66],"idlefly":[153,20,66],"attackfly":[173,40,66],"hurtfly":[213,10,66],"land":[223,37,66]},"next":{"attackfly":"land"},"rest":{"fly":"idlefly","land":"idle"},"hurtFor":{"idlefly":"hurtfly"}}});
 // Nov 20 2026 (user): Glow Worm Fiverr animation (~/Downloads/"Glow Worm", 50 ms; each anim on its own canvas, aligned by frame-0 box)
 Object.assign(ENEMY_ANIM, {"Glow Worm":{"src":"sprites/glow-worm.webp?v=1","cw":323,"ch":253,"cols":43,"rows":1,"body":[18,93,280,150],"a":{"idle":[0,16,50],"attack":[16,13,50],"hurt":[29,14,50]}}});
 // ATTACK FX (Nov 13 2026, user: "make the lifesteal magic show on the hero when it is attacked, and make the projectile travel
@@ -26885,11 +26912,12 @@ const SHURIKEN_STARS_MS = 3800; // the longest a star stays in the air (only ver
 const SLASH_SLOW_MS = 1300; // the volley's slash (0.55 s at full speed); must stay under KILL_FX_MS
 const BANNER_MS = { shuriken: SHURIKEN_THROW_MS + 2 * SHURIKEN_WAVE + SHURIKEN_STARS_MS + 300 }; // how long the stars can be on screen
 const TEXT_SID = Math.random().toString(36).slice(2);
+const BIG_WAIT = 2000; // Anime Version, start of your turn: the other texts are read first (user, Dec 31 2026)
 const BANNER_LEAD = 450; // a hero card's own hits land first
 const BANNER_MAX_WAIT = 11000; // a longer backlog (a fast bot, a huge chain) skips the show
 const DARK_WAVE_HIT = 350; // ms into the fog wave: its hits and debuffs land
 function showBanner(b, k, data) {
-    const now = Date.now(), soon = now + (b.__hitDelay || 0) + BANNER_LEAD;
+    const now = Date.now(), soon = Math.max(now + (b.__hitDelay || 0) + BANNER_LEAD, ANIME.on && b.__turnOpen ? b.__turnOpen + BIG_WAIT : 0);
     const at = Math.max(soon, b.__bannerUntil || 0);
     b.bannerSeq = (b.bannerSeq || 0) + 1;
     if (k === "dark" || k === "spell") { // no __busyUntil / __bannerUntil / dispMark: play goes on
@@ -27568,6 +27596,18 @@ function blimpElfCell(i, spot) {
     const cy = (spot[i][1] + A.rail * (A.boost - 1)) * A.H * 1, cx = spot[i][0] * A.W;
     return { l: cx - cw * A.boost / 2, b: cy - ch * A.boost / 2, sc: A.EK * A.boost };
 }
+// the empty airship on the pre-battle screens: its balloon and gondola, bobbing (its Elves have cards of their own)
+function BlimpIdle({ cls }) {
+    const A = BLIMP_ANIM, ref = useRef([]), L = [A.back, A.front], [x0, y0, w, h] = A.back.crop, k = 1.25 / h;
+    useEffect(() => {
+        const t = setInterval(() => { const f = Math.floor(Date.now() / 50) % A.back.a.idle[1]; L.forEach((S, i) => { if (ref.current[i]) Object.assign(ref.current[i].style, sheetFrame(S, f)); }); }, 50);
+        return () => clearInterval(t);
+    }, []);
+    return React.createElement("div", { className: "et-esprite et-eanim" + (cls || "") },
+        React.createElement("span", { className: "et-eanim-box", role: "img", "aria-label": "Blimp", style: { width: (w * k).toFixed(3) + "em", height: "1.25em" } },
+            L.map((S, i) => React.createElement("span", { key: i, style: { position: "absolute", left: ((S.crop[0] - x0) * k).toFixed(4) + "em", top: ((S.crop[1] - y0) * k).toFixed(4) + "em", width: (S.crop[2] * k).toFixed(4) + "em", height: (S.crop[3] * k).toFixed(4) + "em", transform: i ? "scaleX(" + S.wideX + ")" : undefined, transformOrigin: i ? ((S.wideO - S.crop[0]) / S.crop[2] * 100).toFixed(1) + "% 50%" : undefined } },
+                React.createElement("span", { ref: (el) => { ref.current[i] = el; }, className: "et-sheet-in", style: Object.assign({ backgroundImage: "url(" + S.src + ")", backgroundSize: sheetSize(S) }, sheetFrame(S, 0)) })))));
+}
 function BlimpAnim({ b, grp, tgtId, geo }) {
     const A = BLIMP_ANIM, refs = useRef({}), st = useRef(null);
     const bl = grp.bl, elves = grp.elves;
@@ -27790,6 +27830,7 @@ function VineAnim({ en, b, cls }) {
     if (s.q.length > 8)
         s.q.splice(0, s.q.length - 8);
     const [bx, by, bw, bh] = V.body;
+    const aim = b && targetEnemy(b), mine = !aim ? null : aim === en ? "base" : aim.summonerId === en.id ? aim.armSlot : null; s.mine = mine; // the chosen one glows: he or one arm
     const k = 1 / bh, em = (n) => (n * k).toFixed(4) + "em";
     useEffect(() => {
         let timer = null, gone = false;
@@ -27811,7 +27852,7 @@ function VineAnim({ en, b, cls }) {
             at(R.base, V.base, i);
             // arm C is drawn over A; where A covered C's shoulder the C layer has a hole, so without A
             // showing, C uses a copy with that hole painted in (C2)
-            const c2 = !(s.S.has("A") || s.fading === "A");
+            const c2 = s.mine === "C" || !(s.S.has("A") || s.fading === "A"); // chosen: whole, or its glow would shine through the hole
             if (R.C.__c2 !== c2)
                 R.C.__c2 = c2, R.C.style.backgroundImage = "url(" + (c2 ? V.C2 : V.C).src + ")";
             ["A", "B", "C"].forEach((L) => {
@@ -27926,8 +27967,8 @@ function VineAnim({ en, b, cls }) {
         timer = setTimeout(tick, 33);
         return () => { gone = true; clearTimeout(timer); s.kick = null; };
     }, [en.id]);
-    const lay = (L, sheet, [x, y, w, h]) => React.createElement("span", { key: L, ref: (el) => { refs.current[L] = el; }, className: "et-eanim-sheet", style: { left: em(x - bx), top: em(y - by), width: em(w), height: em(h), transformOrigin: em(bx + bw * 0.45 - x) + " " + em(by + bh * 0.3 - y), backgroundImage: sheet ? "url(" + sheet.src + ")" : undefined, backgroundSize: sheet ? (sheet.cols * 100) + "% " + (sheet.rows * 100) + "%" : undefined, display: L === "full" ? "none" : undefined } });
-    return React.createElement("div", { className: "et-esprite et-eanim" + cls },
+    const lay = (L, sheet, [x, y, w, h]) => React.createElement("span", { key: L, ref: (el) => { refs.current[L] = el; }, className: "et-eanim-sheet" + (L === mine ? " mine" : ""), style: { left: em(x - bx), top: em(y - by), width: em(w), height: em(h), transformOrigin: em(bx + bw * 0.45 - x) + " " + em(by + bh * 0.3 - y), backgroundImage: sheet ? "url(" + sheet.src + ")" : undefined, backgroundSize: sheet ? (sheet.cols * 100) + "% " + (sheet.rows * 100) + "%" : undefined, display: L === "full" ? "none" : undefined } });
+    return React.createElement("div", { className: "et-esprite et-eanim vine" + cls },
         React.createElement("span", { ref: (el) => { refs.current.box = el; }, className: "et-eanim-box", role: "img", "aria-label": "Vineman", style: { width: em(bw), height: em(bh) } },
             lay("base", V.base, V.base.box), lay("A", V.A, V.A.box), lay("B", V.B, V.B.box), lay("C", V.C, V.C.box), lay("full", null, [0, 0, V.cw, V.ch])));
 }
@@ -27937,10 +27978,10 @@ function VineAnim({ en, b, cls }) {
 // sprite (measured from ENEMY_ART / ENEMY_ANIM; emoji fallbacks ~1). The battle row shrinks every foe by
 // ONE shared factor when their widths would overflow it (see foeRowSizing), so proportions hold.
 const HERO_DRAW_H = 140;
-const ENEMY_SIZE = {"Magpie": 0.45, "Bruiser": 1.05, "Assassin": 1.0, "Snail": 0.4, "Lizard Rider": 1.1, "Troll": 1.15, "Troll Hoard": 1.15, "Red Gnome": 0.6, "Yellow Gnome": 0.6, "Gray Gnome": 0.6, "Gnome Village": 0.85, "Snake": 0.5, "Troll King": 1.3, "Vineman": 1.25, "Vine Arm": 0.7, "Mushroom": 0.55, "Grub": 0.4, "Grub Group": 0.55, "Skeleton Warrior": 1.0, "Skeleton Archer": 1.0, "Golem": 1.2, "Zombie": 1.0, "Growing Mass": 0.85, "Lich King": 1.33, "Dwarf Queen": 0.85, "Boulder": 0.6, "Fire Imp": 0.6, "Fireworks Vendor": 1.0, "Glow Worm": 0.45, "Red Wand Fairy": 0.55, "Blue Wand Fairy": 0.55, "Yellow Wand Fairy": 0.55, "Phoenix": 1.1, "Phoenix Egg": 0.45, "Salamander": 0.65, "Dragon": 1.4, "Chimera Lion": 1.5, "Chimera Goat": 1.5, "Chimera Snake": 1.5, "Zombie Arm": 0.35, "Zombie Leg": 0.55, "Zombie Head": 0.42, "Snow Golem": 1.2, "Ice Hedgehog": 0.5, "Ice Troll Chieftain": 1.25, "Ice Troll Axeman": 1.15, "Sled Catapult": 0.9, "Sled Goblin": 0.7, "Ice Wraith": 1.05, "Yeti": 1.3, "Icy Shell": 1.0, "Dire Wolf": 0.85, "Blimp": 0.85, "Elf": 0.9, "Butterfly": 0.45, "Gryphon": 1.15, "Griffin Egg": 0.35, "Baby Gryphon": 0.55, "Centaur": 1.2, "Siren": 1.0, "Sunguard Knight": 1.05, "Sunguard Mage": 1.0};
+const ENEMY_SIZE = {"Magpie": 0.45, "Bruiser": 1.05, "Assassin": 1.0, "Snail": 0.4, "Lizard Rider": 1.1, "Troll": 1.15, "Troll Hoard": 1.15, "Red Gnome": 0.6, "Yellow Gnome": 0.6, "Gray Gnome": 0.6, "Gnome Village": 0.85, "Snake": 0.5, "Troll King": 1.3, "Vineman": 1.25, "Vine Arm": 0.7, "Mushroom": 0.55, "Grub": 0.4, "Grub Group": 0.55, "Skeleton Warrior": 1.0, "Skeleton Archer": 1.0, "Golem": 1.2, "Zombie": 1.0, "Growing Mass": 0.85, "Lich King": 1.33, "Dwarf Queen": 0.85, "Boulder": 0.6, "Fire Imp": 0.6, "Fireworks Vendor": 1.0, "Glow Worm": 0.45, "Red Wand Fairy": 0.55, "Blue Wand Fairy": 0.55, "Yellow Wand Fairy": 0.55, "Phoenix": 1.1, "Phoenix Egg": 0.45, "Salamander": 0.65, "Dragon": 1.4, "Chimera Lion": 1.5, "Chimera Goat": 1.5, "Chimera Snake": 1.5, "Zombie Arm": 0.35, "Zombie Leg": 0.55, "Zombie Head": 0.42, "Snow Golem": 1.2, "Ice Hedgehog": 0.5, "Ice Troll Chieftain": 1.25, "Ice Troll Axeman": 1.15, "Sled Catapult": 0.9, "Sled Goblin": 0.7, "Ice Wraith": 1.05, "Yeti": 1.3, "Icy Shell": 1.0, "Dire Wolf": 0.85, "Blimp": 0.85, "Elf": 0.9, "Butterfly": 0.45, "Gryphon": 1.15, "Gryphon Egg": 0.35, "Baby Gryphon": 0.55, "Centaur": 1.2, "Siren": 1.0, "Sunguard Knight": 1.05, "Sunguard Mage": 1.0};
 const ENEMY_ASPECT = {"Dire Wolf": 1.1, "Icy Shell": 1.01, "Magpie": 1.23, "Bruiser": 0.71, "Assassin": 0.47, "Snail": 1.87, "Troll": 1.06, "Troll Hoard": 0.73, "Red Gnome": 1.15, "Yellow Gnome": 1.12, "Gray Gnome": 1.3, "Snake": 1.25, "Troll King": 1.29, "Vineman": 1.0, "Mushroom": 0.76, "Grub": 1.46, "Grub Group": 1.04, "Skeleton Warrior": 0.81, "Skeleton Archer": 0.97, "Golem": 1.37, "Zombie": 0.93, "Growing Mass": 1.39, "Lich King": 0.94, "Dwarf Queen": 1.75, "Fire Imp": 0.74, "Fireworks Vendor": 1.11, "Glow Worm": 1.88, "Red Wand Fairy": 1.28, "Blue Wand Fairy": 1.33, "Yellow Wand Fairy": 1.35, "Phoenix": 1.68, "Salamander": 1.39, "Dragon": 1.62, "Snow Golem": 1.83, "Ice Hedgehog": 1.13, "Ice Troll Chieftain": 1.22, "Ice Troll Axeman": 1.21, "Sled Catapult": 2.86, "Ice Wraith": 1.01, "Yeti": 0.86, "Butterfly": 0.66, "Centaur": 1.1, "Siren": 0.48, "Gnome Village": 2.11, "Sled Goblin": 0.99, "Lizard Rider": 1.12, "Blimp": 0.73, "Elf": 0.58, "Zombie Arm": 3.24, "Zombie Leg": 1.05, "Zombie Head": 0.95};
 Object.assign(ENEMY_ASPECT, {"Hydra Nature Head": 0.74, "Hydra Fire Head": 0.86, "Hydra Root Head": 0.79, "Hydra Ice Head": 0.72, "Hydra Canopy Head": 0.84}); // the Hydra heads' art
-Object.assign(ENEMY_ASPECT, {"Gryphon": 1.17, "Baby Gryphon": 1.1, "Griffin Egg": 1.1, "Butterfly": 0.66, "Siren": 0.49, "Dragon": 1.69});
+Object.assign(ENEMY_ASPECT, {"Gryphon": 1.17, "Baby Gryphon": 1.1, "Gryphon Egg": 1.1, "Butterfly": 0.66, "Siren": 0.49, "Dragon": 1.69});
 Object.assign(ENEMY_ASPECT, {"Phoenix": 1.03, "Phoenix Egg": 1.03, "Boulder": 1.41, "Dwarf Queen": 1.17});
 Object.assign(ENEMY_ASPECT, {"Glow Worm": 1.87});
 // SIZES = UNITY (Nov 14 2026, user: "the enemies do not seem the right size in relation to the hero"): every enemy that has a
@@ -27950,7 +27991,7 @@ Object.assign(ENEMY_SIZE, {"Assassin": 1.0, "Blue Wand Fairy": 0.79, "Red Wand F
 ENEMY_SIZE["Phoenix Egg"] = ENEMY_SIZE["Phoenix"];
 ENEMY_SIZE.Butterfly = 0.9; // user (Nov 18 2026): twice its old 0.45
 ENEMY_ANIM.Butterfly.leaveF = 38; // its exit orb has faded out by frame 38 of 50 (frames 40-49 are empty): the newcomer steps in here
-ENEMY_SIZE["Baby Gryphon"] = ENEMY_SIZE["Griffin Egg"] = 0.6; // one shared sheet + body box (the box spans egg and chick)
+ENEMY_SIZE["Baby Gryphon"] = ENEMY_SIZE["Gryphon Egg"] = 0.6; // one shared sheet + body box (the box spans egg and chick)
 // Unity kit liftRel: how far above the floor a flyer's body hovers, in hero body heights (Wand Fairies at the Rogue's chest-ish,
 // Magpie at his chest, Fire Imp at his knees)
 const ENEMY_LIFT = { Butterfly: 0.2, Siren: 0.15, "Red Wand Fairy": 0.39, "Blue Wand Fairy": 0.39, "Yellow Wand Fairy": 0.39, Magpie: 0.47, "Fire Imp": 0.23 }; // shares the Phoenix sheet + body box: the egg sits small inside it
@@ -28053,9 +28094,9 @@ function chimeraStrip(b, en, down) {
         host ? React.createElement("div", { className: "et-chimhost", style: { left: "calc(var(--h) * " + (-A * f0).toFixed(4) + ")" } },
             React.createElement(ChimeraAnim, { sig: chimeraSig(b), tgt: t ? CHIMERA_PART[t.name][0].toLowerCase() : null, down: !!down })) : null);
 }
-function chimeraWhole() { // pre-battle card: the full beast, standing still
+function chimeraWhole() { // pre-battle card: the full beast
     return React.createElement("div", { className: "et-esprite et-eanim et-chimwhole" },
-        React.createElement(ChimeraAnim, { still: true, sig: { lion: { atk: 0, hit: 0, dead: false }, goat: { atk: 0, hit: 0, dead: false }, snake: { atk: 0, hit: 0, dead: false } } }));
+        React.createElement(ChimeraAnim, { sig: { lion: { atk: 0, hit: 0, dead: false }, goat: { atk: 0, hit: 0, dead: false }, snake: { atk: 0, hit: 0, dead: false } } }));
 }
 // SLED CATAPULT (Dec 4 2026, user: "add the sled goblin to github" = the Unity Sled Catapult, Dec 3). The Fiverr art is ONE 1920x1080
 // stage: the sled, its three goblins (on the deck, in the bowl, jumping in, riding the bowl as it fires) and the bowl's front wall all
@@ -28218,7 +28259,9 @@ function FoeSpriteView(en, b) {
 }
 function FoeSpriteViewBase(en, b) {
                                 if (en && en.name === "Sled Catapult")
-                                    return React.createElement(SledAnim, { en, still: en.id == null, cls: en.kind === "boss" ? " esp-boss" : en.kind === "elite" ? " esp-elite" : "" });
+                                    return React.createElement(SledAnim, { en, still: !!en.still, cls: en.kind === "boss" ? " esp-boss" : en.kind === "elite" ? " esp-elite" : "" });
+                                if (en.name === "Blimp" && en.id == null)
+                                    return React.createElement(BlimpIdle, { cls: en.kind === "boss" ? " esp-boss" : en.kind === "elite" ? " esp-elite" : "" });
                                 if (en.name === "Chimera")
                                     return chimeraWhole();
                                 const kindCls = en.kind === "boss" ? " esp-boss" : en.kind === "elite" ? " esp-elite" : "";
@@ -28713,8 +28756,10 @@ const POP_ST = {
     dodge: ["Dodge", (t) => popTen(t) + " Dodge Chance"], enraged: ["Enraged", (t) => "+" + t + " Fury a Turn"],
     spikes: ["Spikes", (t) => t + " to Attackers"], block: ["Block", (t) => t > 1 ? "Stops " + t + " Hits" : "Stops a Hit"],
     debuff_block: ["Debuff Block", () => "Stops a Debuff"], lifesteal: ["Lifesteal", () => "Hits Heal You"], ls: ["% Lifesteal", () => "This Battle"],
+    gold: ["Gold", (t) => t + " in Total"],
     discipline: ["Discipline", (t, m) => Math.min(t, m) + " / " + m], spellbound: ["Spellbound", (t, m) => Math.min(t, m) + " / " + m], darkness: ["Darkness", (t, m) => Math.min(t, m) + " / " + m],
 };
+const POP_TURN = { weaken: 1, blind: 1, exposed: 1, stun: 1, dodge: 1, _tempStr: 1, _tempArm: 1 }; // last one turn: their end is not announced (user, Dec 31)
 const POP_RES = { discipline: 1, spellbound: 1, darkness: 1 };
 function popOn(b) { return ANIME.on && !!b && !!b.hero && !!b.enemies && !BOT.__simming; }
 function popLook(b) {
@@ -28755,7 +28800,7 @@ function popSync(b, delay) {
                 popAdd(b, { k, to, n: q - p, t: q, at });
             else if (q < p && (k === "strength" || k === "armored") && q < 0)
                 popAdd(b, { k, to, n: q - p, t: q, at });
-            else if (q === 0 && !POP_RES[k])
+            else if (q === 0 && !POP_RES[k] && !POP_TURN[k])
                 popAdd(b, { k, to, gone: p < 0 ? "Restored" : "Removed", at });
         }
     };
@@ -28766,7 +28811,7 @@ function popSync(b, delay) {
             diff(id, old.e[id], now.e[id]);
         else {
             if (b.turn > 0 && en)
-                popAdd(b, { k: "foe" + id, to: id, a: en.name, b2: "Appears", at });
+                popAdd(b, { k: "foe" + id, to: id, a: en.name, b2: "Appears", at: Math.max(at, (en.arriveAt || 0) + 150) });
             diff(id, {}, now.e[id]);
         }
     }
@@ -28812,8 +28857,8 @@ function popAdd(b, p) {
         T.at = Math.max(T.at || 0, p.at);
         return;
     }
-    const now = Date.now(), foe = !!b.__enemyPhase && !POP_RES[p.k] && !p.sum;
-    if (b.__popBy && POP_ST[p.k])
+    const now = Date.now(), foe = !!b.__enemyPhase && !POP_RES[p.k] && !p.sum && p.k !== "gold";
+    if (b.__popBy && POP_ST[p.k] && p.k !== "gold")
         return; // what a minion or the Shadow does has no text, only its summoning (user, Dec 30)
     b.pops = (b.pops || []).slice(-40);
     // the same thing to several enemies, or several times to one: a single text (one action only)
@@ -28866,6 +28911,8 @@ const INK = { // [letters, their outline, blot, blot edge]; a buff is green, a d
     soaked: [INK_CREAM, "#16202a", "#5a6b7c", "#2c3946"],
     shield: [INK_CREAM, "#031a1e", "#33818f", "#0c414a"],
     gone: [INK_CREAM, "#0b1723", "#36699d", "#133354"],
+    gold: [INK_CREAM, "#1f1305", "#9a6a1e", "#573809"], goldEffect: [INK_GOLD, "#1c1105", "#5c3f12", "#34220a"],
+    Poison: [INK_CREAM, "#11180a", "#5f7a2c", "#2f4010"], Firewall: [INK_CREAM, "#220f06", "#b4551f", "#67290a"], // what hurt the hero, under the number
     buff: [INK_CREAM, "#0c1a0f", "#3a794a", "#153d20"],
     buffEffect: [INK_GOLD, "#0b1a0f", "#244c31", "#0a2413"],
     debuff: [INK_CREAM, "#22110f", "#ab3b34", "#5c1412"],
@@ -28873,7 +28920,7 @@ const INK = { // [letters, their outline, blot, blot edge]; a buff is green, a d
 };
 const POP_BAD = ["weaken", "blind", "exposed", "acid", "stun", "poison", "chilled"];
 // "buff" / "debuff" for a status text (losing Strength or Armored is a debuff); null = its owner's colour (minions, totems, Discipline, Spellbound, Darkness)
-const popTone = (p) => p.a || p.sum || !POP_ST[p.k] || POP_RES[p.k] ? null : POP_BAD.includes(p.k) || p.n < 0 ? "debuff" : "buff";
+const popTone = (p) => p.k === "gold" ? "gold" : p.a || p.sum || !POP_ST[p.k] || POP_RES[p.k] ? null : POP_BAD.includes(p.k) || p.n < 0 ? "debuff" : "buff";
 const INK_FONT = "'Uncial Antiqua', Georgia, serif";
 let popFontP = null;
 function popFont() { return popFontP || (popFontP = document.fonts && document.fonts.load ? Promise.race([document.fonts.load("20px 'Uncial Antiqua'", "Weakened 40%"), new Promise((r) => setTimeout(r, 1500))]).catch(() => { }) : Promise.resolve()); }
@@ -28986,6 +29033,8 @@ function popText(p) { // -> [first line, second line]
     if (p.gone)
         return [S[0].replace("% ", "") + " " + p.gone, null];
     const n = vals(p.amt).sort((x, y) => x - y), t = vals(p.tot), all = p.to.length > 1 && p.to.length >= p.alive;
+    if (p.k === "gold")
+        return ["+" + n[0] + " Gold", popEffect(S[1], t, 0)];
     return [n[0] + (n.length > 1 ? "-" + n[n.length - 1] : "") + (p.k === "ls" ? "" : " ") + (all ? "AOE " : "") + S[0], popEffect(S[1], t.sort((x, y) => x - y), (p.max || {})[p.k] || 10)];
 }
 // what the TOTAL does now, not just the part added. Several enemies with different totals: "-30/50% Damage"
@@ -29002,7 +29051,7 @@ function popNum(obj, pre, post, d) {
         return;
     const hp = Math.max(0, pre.hp - post.hp), sh = Math.max(0, pre.shield - post.shield);
     if (hp + sh > 0)
-        obj.numQ = (obj.numQ || []).slice(-20).concat([{ id: ++POP_ID, sid: ANIME.sid, at: Date.now() + Math.max(0, d || 0), n: Math.round(hp + sh), soaked: hp <= 0 }]);
+        obj.numQ = (obj.numQ || []).slice(-20).concat([{ id: ++POP_ID, sid: ANIME.sid, at: Date.now() + Math.max(0, d || 0), n: Math.round(hp + sh), soaked: hp <= 0, tag: obj.__numTag || null }]);
 }
 // a small ink number inside another element (the Shield badges)
 function inkSpan(host, text, pal, delay) {
@@ -29070,7 +29119,7 @@ function AnimeLayer({ b }) {
             if (!r || !r.width || !s.box)
                 return;
             const k = Math.max(0.7, Math.min(1.3, (rect(".et-hero-imgwrap") || r).height / 200)), i = s.hits = ((s.hits || 0) + 1) % 8; // a flurry spreads out
-            const el = document.createElement("div"), sz = (24 + Math.min(16, x.n * 0.5)) * k, rx = (inkWide(String(x.n), sz, 999) / 2) * 1.06, ry = sz * 1.2, big = rect(".et-battle .et-btext.ink:not(.gone) .et-btext-in");
+            const el = document.createElement("div"), sz = (24 + Math.min(16, x.n * 0.5)) * k, rx = (Math.max(inkWide(String(x.n), sz, 999), x.tag ? inkWide(x.tag, 17 * k, 999) : 0) / 2) * 1.06, ry = x.tag ? sz * 0.6 + 40 * k : sz * 1.2, big = rect(".et-battle .et-btext.ink:not(.gone) .et-btext-in");
             const boxes = s.up.map((u) => u.room).concat(big || []), over = ([X, Y]) => boxes.reduce((t, q) => t + Math.max(0, Math.min(X + rx, q.right) - Math.max(X - rx, q.left)) * Math.max(0, Math.min(Y + ry, q.bottom) - Math.max(Y - ry - 8 * k, q.top)), 0);
             const X0 = r.left + r.width / 2, Y0 = r.top + Math.min(r.height * 0.42, 70 * k), DX = [0, 34, -32, 18, -44, 46, -14, 4], DY = [0, -22, 6, 26, -26, 8, 34, -44];
             const spots = DX.map((_, j) => [X0 + DX[(i + j) % 8] * k, Y0 + DY[(i + j) % 8] * k]);
@@ -29087,11 +29136,13 @@ function AnimeLayer({ b }) {
                 at = all.reduce((p, q) => { const f = far(q); return f < p[2] ? [q[0], q[1], f] : p; }, [X0, Y0, Infinity]);
             }
             el.style.cssText = "position:absolute;left:" + at[0] + "px;top:" + at[1] + "px;width:0;height:0;z-index:2";
-            s.nums = (s.nums || []).filter((q) => q.until > Date.now()).concat({ left: at[0] - rx, right: at[0] + rx, top: at[1] - ry - 8 * k, bottom: at[1] + ry, until: Date.now() + 1000 }); // a text that comes up now keeps clear of it
+            s.nums = (s.nums || []).filter((q) => q.until > Date.now()).concat({ left: at[0] - rx, right: at[0] + rx, top: at[1] - ry - 8 * k, bottom: at[1] + ry, until: Date.now() + (x.tag ? 1900 : 1000) }); // a text that comes up now keeps clear of it
             s.box.appendChild(el);
             inkWord(el, { text: String(x.n), sz, fat: 2.2, ang: i % 2 ? 5 : -6, pal: x.soaked ? INK.soaked : INK.hurt });
-            el.animate([{ transform: "scale(1.7)", opacity: 1 }, { transform: "scale(1)", opacity: 1, offset: 0.12 }, { transform: "translateY(-6px)", opacity: 1, offset: 0.72 }, { transform: "translateY(-34px) scale(.9)", opacity: 0 }], { duration: 1250, easing: "ease-out", fill: "both" });
-            later(() => el.remove(), 1270);
+            if (x.tag)
+                inkWord(el, { text: x.tag, sz: 17 * k, y: 36 * k, ang: 3, fat: 2.1, pal: INK[x.tag] });
+            el.animate([{ transform: "scale(1.7)", opacity: 1 }, { transform: "scale(1)", opacity: 1, offset: 0.12 }, { transform: "translateY(-6px)", opacity: 1, offset: 0.72 }, { transform: "translateY(-34px) scale(.9)", opacity: 0 }], { duration: x.tag ? 2200 : 1250, easing: "ease-out", fill: "both" });
+            later(() => el.remove(), x.tag ? 2220 : 1270);
         };
         const play = (p, small) => { // false = no room yet
             const scene = rect(".et-battle .et-scene");
@@ -29239,7 +29290,7 @@ function AnimeLayer({ b }) {
                     s.num = Math.max(s.num, x.id);
                     const ms = x.at - Date.now();
                     if (ms > -600)
-                        later(() => popFont().then(() => hit({ n: x.n, soaked: x.soaked, to: o === b.hero ? "hero" : o.id })), Math.max(0, ms));
+                        later(() => popFont().then(() => hit({ n: x.n, soaked: x.soaked, tag: x.tag, to: o === b.hero ? "hero" : o.id })), Math.max(0, ms));
                 }
     });
     return null;
@@ -31055,10 +31106,26 @@ const CHORD_SHAPES = {
   };
 }));
 // Does this card do something different depending on which enemy is picked? Played out on copies with the same dice, so it holds for every card.
+// does this list of ops do something to an enemy? (Go Away: "You cannot target enemies next turn"; user, Dec 31 2026: Dart's Poison still could)
+const FOE_OPS = new Set(["stun_target", "stun_front_of_target", "stun_attacking", "stun_pct", "enemy_stat", "enemy_stat_turn", "enemy_stat_all", "enemy_stat_all_turn", "heal_enemy", "drain_shield", "doom_target",
+    "steal_buff", "delayed_stun", "random_debuff_all", "trigger_poison", "repeat_intent", "destroy_shield", "apply_acid_all", "poison_per_weaken", "per_fury_rand_debuff", "spellbind_all", "blind_per_play",
+    "gnome_bomb", "chain_dmg", "aoe_per_enemy", "sac_all_dmg", "drain_all_dmg", "stealth_now", "equalize", "apply_all"]);
+function aimsAtFoe(list) {
+    if (!Array.isArray(list))
+        return false;
+    const k = list[0];
+    if (typeof k !== "string")
+        return list.some(aimsAtFoe);
+    if (k === "summon" || k === "replay_add" || k === "next_turn_ops" || k === "flag") // a minion acts by itself; the others are no strike this turn
+        return false;
+    if (k === "apply")
+        return list[1] !== "burn"; // Firewall is your own wall
+    return FOE_OPS.has(k) || /^(damage|dmg_)/.test(k) || list.slice(1).some(aimsAtFoe);
+}
 function chordPlayable(b, c) {
     const xm = xmeta(c.name, c.lv);
     const stageIdx = (xm || c.stages.length === 1) ? (c.charge >= c.max ? 0 : -1) : Math.min(c.charge, c.stages.length) - 1;
-    const noTgt = b.noTarget && stageIdx >= 0 && !xm && /"damage|"dmg_|"drain_all_dmg"/.test(JSON.stringify(c.stages[Math.min(stageIdx, c.stages.length - 1)]));
+    const noTgt = b.noTarget && stageIdx >= 0 && !xm && aimsAtFoe(c.stages[Math.min(stageIdx, c.stages.length - 1)]);
     return !b.over && !b.heroStunned && !b.choice && !c.locked && c.charge >= 1 && stageIdx >= 0 && !noTgt;
 }
 function cardNeedsTarget(g, idx) {
@@ -32718,7 +32785,7 @@ const BOT = {
         };
         const skip = (c) => c.locked || c.charge < 1 || selfKill(c) || tickRisk(c) ||
             (JSON.stringify(c.stages).includes('"req_minion"') && b.minions.length === 0) ||
-            (b.noTarget && /"damage|"dmg_|"drain_all_dmg"/.test(JSON.stringify(c.stages)));
+            (b.noTarget && aimsAtFoe(c.stages));
         // planned kill: the deck can't kill this target THIS turn but CAN next
         // turn once everything charges — hold weak partial plays for the combo
         // (user doctrine: charge into a 2-turn kill instead of 3 turns of chips)
@@ -34695,7 +34762,7 @@ const BOT = {
     // summoner-family resolution: engine summons carry summonerId; the Phoenix
     // renames itself to "Phoenix Egg" (alias), synthetics get a static fallback.
     SIM_ALIAS: { "Phoenix Egg": "Phoenix" },
-    SIM_SYNTH_PARENT: { "Vine Arm": "Vineman", "Boulder": "Dwarf Queen", "Griffin Egg": "Gryphon", "Baby Gryphon": "Gryphon", "Zombie Arm": "Zombie", "Zombie Leg": "Zombie", "Zombie Head": "Zombie", "Elf": "Blimp" },
+    SIM_SYNTH_PARENT: { "Vine Arm": "Vineman", "Boulder": "Dwarf Queen", "Gryphon Egg": "Gryphon", "Baby Gryphon": "Gryphon", "Zombie Arm": "Zombie", "Zombie Leg": "Zombie", "Zombie Head": "Zombie", "Elf": "Blimp" },
     simResolveBattle(b) {
         const byId = {};
         b.enemies.forEach((e) => (byId[e.id] = e));
@@ -35535,7 +35602,7 @@ const ARENA_GROUPS = {
     "Sunguard Knight + Mage": { names: ["Sunguard Knight", "Sunguard Mage"], kind: "arena" },
 };
 // pieces and helpers of other enemies: listed apart, under "Single parts"
-const ARENA_PART = /^(Chimera |Hydra |Zombie |Sunguard )|^(Vine Arm|Phoenix Egg|Griffin Egg|Baby Gryphon|Boulder|Elf|Sled Goblin)$/;
+const ARENA_PART = /^(Chimera |Hydra |Zombie |Sunguard )|^(Vine Arm|Phoenix Egg|Gryphon Egg|Baby Gryphon|Boulder|Elf|Sled Goblin)$/;
 const ARENA_NOTE = { "Blimp": "with 2 Elves", "Dire Wolf": "pack of 3", "Gryphon": "with 3 eggs" };
 function arenaOptions() {
     const opt = (nm) => {
@@ -37542,7 +37609,7 @@ function EldertoneInner() {
                     const xm = xmeta(c.name, c.lv);
                     const single = xm ? true : c.stages.length === 1;
                     const stageIdx = (xm || single) ? (c.charge >= c.max ? 0 : -1) : Math.min(c.charge, c.stages.length) - 1;
-                    const noTgt = b.noTarget && stageIdx >= 0 && !xm && /"damage|"dmg_|"drain_all_dmg"/.test(JSON.stringify(c.stages[Math.min(stageIdx, c.stages.length - 1)]));
+                    const noTgt = b.noTarget && stageIdx >= 0 && !xm && aimsAtFoe(c.stages[Math.min(stageIdx, c.stages.length - 1)]);
                     const playable = !b.over && !b.heroStunned && !b.choice && !c.locked && c.charge >= 1 && stageIdx >= 0 && !noTgt;
                     const ready = c.charge >= c.max;
                     const sEntry = g.slots[c.slot];
@@ -37853,7 +37920,7 @@ function EldertoneInner() {
                     const tag = enemyTagline(u.nm);
                     return React.createElement("div", { key: k, className: "et-encfoe" + (u.joins ? " joins" : "") },
                         u.joins && React.createElement("div", { className: "ef-joins" }, "may join the fight"),
-                        FoeSpriteView({ name: u.sprite || u.nm, kind: def.kind || "normal", flags: {}, st: {}, still: true }),
+                        FoeSpriteView({ name: u.sprite || u.nm, kind: def.kind || "normal", flags: {}, st: {} }),
                         React.createElement("div", { className: "ef-name" }, foeName(u)),
                         hpT && React.createElement("div", { className: "ef-hp" }, hpT),
                         tag && React.createElement("div", { className: "ef-tag" }, tag));
@@ -37872,7 +37939,7 @@ function EldertoneInner() {
                 const def = u.def || ENEMIES[u.nm] || {};
                 const hpT = hpText(u);
                 return React.createElement("div", { key: k, className: "et-encfoe" + (u.nm === "Boulder" ? " wide" : "") },
-                    FoeSpriteView({ name: u.sprite || u.nm, kind: def.kind || "normal", flags: {}, st: {}, still: true }),
+                    FoeSpriteView({ name: u.sprite || u.nm, kind: def.kind || "normal", flags: {}, st: {} }),
                     React.createElement("div", { className: "ef-name" }, foeName(u)),
                     hpT && React.createElement("div", { className: "ef-hp" }, hpT));
             })),
