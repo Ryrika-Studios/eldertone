@@ -21748,7 +21748,7 @@ function runOps(b, g, ops, ctx) {
             runOps(b, g, [["gain", op[1], (op[2] || 1) * nd]], ctx);
         }
         else if (k === "random_debuff_all") {
-            alive(b).forEach((e) => applyStatusEnemy(b, g, e, pick(["weaken", "exposed", "blind", "poison"]), op[1] || 1));
+            alive(b).forEach((e) => applyStatusEnemy(b, g, e, pick(b.noTarget ? ["weaken", "exposed", "blind"] : ["weaken", "exposed", "blind", "poison"]), op[1] || 1)); // Go Away: no Poison this turn
         }
         else if (k === "discipline_dealt") {
             // Aggressive Learning: 1 Discipline per point of damage THIS play dealt, all enemies added up (as Flow of Power does
@@ -31106,10 +31106,9 @@ const CHORD_SHAPES = {
   };
 }));
 // Does this card do something different depending on which enemy is picked? Played out on copies with the same dice, so it holds for every card.
-// does this list of ops do something to an enemy? (Go Away: "You cannot target enemies next turn"; user, Dec 31 2026: Dart's Poison still could)
-const FOE_OPS = new Set(["stun_target", "stun_front_of_target", "stun_attacking", "stun_pct", "enemy_stat", "enemy_stat_turn", "enemy_stat_all", "enemy_stat_all_turn", "heal_enemy", "drain_shield", "doom_target",
-    "steal_buff", "delayed_stun", "random_debuff_all", "trigger_poison", "repeat_intent", "destroy_shield", "apply_acid_all", "poison_per_weaken", "per_fury_rand_debuff", "spellbind_all", "blind_per_play",
-    "gnome_bomb", "chain_dmg", "aoe_per_enemy", "sac_all_dmg", "drain_all_dmg", "stealth_now", "equalize", "apply_all"]);
+// does this list of ops deal damage or give Poison? (Go Away: "You cannot target enemies next turn" stops only these two; user, Dec 31 2026. Weakened, Blind,
+// Exposed, stuns and the rest stay playable)
+const FOE_OPS = new Set(["chain_dmg", "aoe_per_enemy", "sac_all_dmg", "drain_all_dmg", "trigger_poison", "poison_per_weaken", "gnome_bomb", "stealth_now"]);
 function aimsAtFoe(list) {
     if (!Array.isArray(list))
         return false;
@@ -31119,7 +31118,7 @@ function aimsAtFoe(list) {
     if (k === "summon" || k === "replay_add" || k === "next_turn_ops" || k === "flag") // a minion acts by itself; the others are no strike this turn
         return false;
     if (k === "apply")
-        return list[1] !== "burn"; // Firewall is your own wall
+        return list[1] === "poison";
     return FOE_OPS.has(k) || /^(damage|dmg_)/.test(k) || list.slice(1).some(aimsAtFoe);
 }
 function chordPlayable(b, c) {
