@@ -28732,8 +28732,8 @@ function BattleText({ b }) {
 // HOW: popSync compares every status, minion and enemy with the last look (b.__pop) and queues what changed (b.pops) for the moment it shows on
 // screen (b.__hitDelay). log(), fxPush(), resSeen() and minionGift() call it, so a new card or enemy move is picked up by itself. Changes made
 // inside asTotem(b, id, fn) come out as one "<id> Totem" text over the hero. AnimeLayer plays the queue; nothing waits for it.
-const ANIME = { on: false, sid: Math.random().toString(36).slice(2) };
-try { ANIME.on = localStorage.getItem("eldertone_anime") === "1"; } catch (e) { }
+const ANIME = { on: true, sid: Math.random().toString(36).slice(2) };
+try { ANIME.on = localStorage.getItem("eldertone_anime") !== "0"; } catch (e) { } // on by default since Jan 1 2027 (user); "0" = the player picked Original
 function setAnime(on) {
     ANIME.on = !!on;
     ANIME.sid = Math.random().toString(36).slice(2); // a battle looked at before the switch starts from a fresh look
