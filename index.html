@@ -24538,7 +24538,9 @@ function newGame(opts) {
         // the look (art only); a random hero gets the picked look when the rolled hero has it (every hero has a "guitar" and a "piano")
         heroSkin: opts.heroSkin ? ((HERO_SKINS[opts.hero] || []).find((k) => k.id && k.id === opts.heroSkin) || {}).id : undefined,
         chordGuide: opts.heroSkin === "piano" && opts.chordGuide === "sheet" ? "sheet" : undefined, // piano looks: sheet music instead of the keys
-        chordQuality: opts.heroSkin ? chordQualityOf(opts.chordQuality) : undefined, // undefined = major, "minor", or "mix:ADE" = those letters are minor
+        play: PLAY_WAYS.some((w) => w.id === opts.play) ? opts.play : undefined, // "mouse", "guitar" or "piano": an instrument listens by itself in battles
+        chordShow: CHORD_SHOWS.some((m) => m.id === opts.chordShow) ? opts.chordShow : undefined, // the pictures over the cards; undefined (older saves) = by the look
+        chordQuality: (opts.chordShow ? opts.chordShow !== "none" : opts.heroSkin) ? chordQualityOf(opts.chordQuality) : undefined, // undefined = major, "minor", or "mix:ADE" = those letters are minor
         perm: { strength: 0, armored: 0, dodge: 0, poisonBomb: 0, counter: 0, poisonBonus: 0, burnBonus: 0, minions: [] },
         seenEvents: [], egg: 0, lastEnc: null, plan: null, event: null, eventWin: null,
         biomeIdx: 0, node: 1, elites: [], battle: null,
@@ -25476,6 +25478,26 @@ html body .et-mix-b .et-fingering{position:static;width:64px;filter:none}
 @media (min-width:900px) and (min-height:561px) and (max-height:640px){
 .et-cs-head{font-size:22px;padding:6px 0 5px}.et-cs-fig{font-size:44vh}.et-cs-deck .cf.v3card{width:88px}.et-cs-port{width:80px;height:80px}.et-cs-ports{gap:10px}.et-cs-btn{font-size:21px;padding:5px 40px}.et-cs-box{padding-top:7px;padding-bottom:7px}
 }
+/* HOW DO YOU WANT TO PLAY? (Jan 1 2027): three big cards */
+.et-play-row{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;box-sizing:border-box;width:100%;max-width:1240px;max-height:620px;margin:auto;padding:20px 28px 10px}
+.et-play-card{display:flex;flex-direction:column;align-items:center;gap:10px;min-width:0;min-height:0;padding:14px 18px 16px;border:3px solid #5b4630;border-radius:10px;background:rgba(14,11,8,.68);color:#efe6cf;font:inherit;text-align:center;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.5);transition:border-color .15s,transform .15s}
+.et-play-card.on{border-color:#a98338}
+.et-play-card:hover,.et-play-card:focus-visible{border-color:#f0c24a;transform:translateY(-3px);outline:0}
+.et-play-fig{flex:1 1 auto;min-height:0;display:flex;align-items:flex-end;justify-content:center;line-height:0;font-size:min(36vh,17vw,300px);filter:drop-shadow(0 8px 10px rgba(0,0,0,.55))}
+.et-play-txt{flex:0 0 auto;display:flex;flex-direction:column;gap:5px;font-size:18px;line-height:1.35;min-height:6.8em}
+.et-play-txt b{display:flex;align-items:center;justify-content:center;gap:.35em;font-family:'Cormorant SC',serif;font-size:36px;line-height:1.1;color:#e9a83a}
+.et-play-pic{flex:0 0 auto;display:flex;align-items:center;justify-content:center;height:64px}.et-play-pic svg{height:52px}
+html body .et-play-pic .et-fingering{position:static;width:104px;height:auto;filter:none}
+@media (max-width:1100px),(max-height:700px){.et-play-row{gap:14px;padding:12px 16px 6px}.et-play-txt{font-size:15.5px}.et-play-txt b{font-size:29px}.et-play-card{gap:7px;padding:10px 12px 11px}}
+@media (max-height:520px){.et-play-row{gap:10px;padding:7px 12px 2px}.et-play-card{gap:4px;padding:6px 8px 7px}.et-play-fig{font-size:min(24vh,12vw)}.et-play-txt{font-size:12.5px;line-height:1.25;gap:2px;min-height:5.9em}.et-play-txt b{font-size:21px}.et-play-pic{height:40px}.et-play-pic svg{height:34px}html body .et-play-pic .et-fingering{width:64px}}
+@media (max-width:620px) and (orientation:portrait){.et-play-row{grid-template-columns:1fr;grid-auto-rows:1fr;gap:10px;padding:10px 12px 4px}.et-play-card{display:grid;grid-template-columns:33% minmax(0,1fr);grid-template-rows:1fr auto;justify-items:center;align-items:center;gap:4px 8px;padding:8px 10px}.et-play-fig{grid-row:1/3;font-size:min(17vh,28vw)}.et-play-txt{font-size:14.5px;min-height:0;align-self:end}.et-play-txt b{font-size:25px}.et-play-pic{height:46px;align-self:start}.et-play-pic svg{height:38px}html body .et-play-pic .et-fingering{width:72px}}
+.et-cs-guides{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:5px 18px;min-width:0;padding:0 10px}
+html body .et-cs-guides .et-cs-guide{flex:0 1 auto;margin:0;order:0}
+html body .et-cs-guide .et-cs-look.bare{padding:3px 12px}
+html body .et-cs-guides .et-fingering{width:36px}
+@media (max-width:1010px) and (min-height:561px),(max-width:620px){.et-cs-guides{order:-1;flex:0 0 100%;margin-bottom:8px;box-sizing:border-box}html body .et-cs-guides .et-cs-guide{flex-wrap:wrap}}
+@media (max-height:560px){.et-cs-guides{gap:2px 12px;padding:0 4px}html body .et-cs-guides .et-fingering{width:26px}html body .et-cs-guides .et-cs-look{font-size:11.5px;padding-top:1px;padding-bottom:1px;gap:4px}}
+@media (max-width:620px){html body .et-cs-guides .et-fingering{width:26px}html body .et-cs-guides .et-cs-look{font-size:12px;gap:5px;padding-right:8px}.et-cs-guide{gap:5px}}
 /* runes on the Character Selection buttons, as in Unity */
 .et-cs-rune{width:1.25em;height:1.25em;object-fit:contain;flex:0 0 auto;display:block}
 .et-cs-btn{display:inline-flex;align-items:center;justify-content:center;gap:.4em}
@@ -25534,7 +25556,8 @@ html body .et-mix-b .et-fingering{position:static;width:64px;filter:none}
 .et-ts-side{grid-row:1;padding:clamp(6px,1.4vh,13px) clamp(11px,1.4vw,18px);font-size:clamp(14px,1.82vw,25px);color:#fabe5e;background:#1d150b;border-color:#b8913a}
 .et-ts-side.l{grid-column:1;justify-self:end}
 .et-ts-side.r{grid-column:3;justify-self:start}
-.et-ts-new{grid-column:2;grid-row:2;justify-self:center;padding:clamp(4px,.9vh,6px) clamp(17px,2.1vw,29px);font-size:clamp(13px,1.47vw,20px);color:#efe6cf;background:#1d150b;border-color:#8a744c}
+.et-ts-tut{grid-column:2;grid-row:2;justify-self:stretch;padding:clamp(5px,1.3vh,12px) clamp(14px,1.9vw,24px);font-size:clamp(18px,2.45vw,32px);color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.45);background:linear-gradient(#57a83a,#35781f);border-color:#a6e57c}
+.et-ts-new{grid-column:2;grid-row:3;justify-self:center;padding:clamp(4px,.9vh,6px) clamp(17px,2.1vw,29px);font-size:clamp(13px,1.47vw,20px);color:#efe6cf;background:#1d150b;border-color:#8a744c}
 .et-ts-off{grid-column:3;grid-row:4;justify-self:start;position:relative;max-width:100%}
 .et-ts-off button{font-family:'Cormorant SC',serif;font-weight:700;font-size:clamp(12px,1.25vw,17px);line-height:1.1;padding:clamp(3px,.7vh,6px) clamp(10px,1.2vw,18px) clamp(4px,.9vh,8px);border:2px solid #8a744c;border-radius:99px;background:linear-gradient(#7a5a1e,#7a5a1e) 0 0/0 100% no-repeat #1d150b;color:#efe6cf;cursor:pointer;white-space:nowrap}
 .et-ts-off.loading button{background-size:var(--p) 100%}.et-ts-off.ready button{color:#a9d9a0;border-color:#5d8a55}
@@ -25552,7 +25575,7 @@ html body .et-mix-b .et-fingering{position:static;width:64px;filter:none}
 .et-ts-main{padding-top:5px;padding-bottom:5px;font-size:clamp(19px,3.22vw,24px)}
 .et-ts-main small{margin-top:1px;font-size:11px}
 .et-ts-side{padding-top:5px;padding-bottom:5px;font-size:clamp(12px,1.82vw,17px)}
-.et-ts-new{padding:3px 20px;font-size:clamp(12px,1.82vw,15px)}
+.et-ts-new{padding:3px 20px;font-size:clamp(12px,1.82vw,15px)}.et-ts-tut{padding-top:4px;padding-bottom:4px;font-size:clamp(17px,2.45vw,21px)}
 .et-ts-btns{row-gap:3px}
 }
 @media (orientation:portrait){
@@ -25561,11 +25584,11 @@ html body .et-mix-b .et-fingering{position:static;width:64px;filter:none}
 .et-ts-btns{grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:6px;row-gap:6px;width:min(434px,86%)}
 .et-ts-main{grid-column:1 / 3;grid-row:1;min-width:0;padding:8px 10px;font-size:clamp(19px,5.6vw,35px)}
 .et-ts-main small{font-size:clamp(11px,2.7vw,15px)}
-.et-ts-new{grid-column:1 / 3;grid-row:2;padding:4px 17px;font-size:clamp(12px,3.64vw,20px)}
-.et-ts-side{grid-row:3;padding:6px 4px;font-size:clamp(12px,3.7vw,21px)}
+.et-ts-tut{grid-column:1 / 3;padding:7px 10px;font-size:clamp(18px,5.2vw,31px)}.et-ts-ver{grid-row:5}.et-ts-new{grid-column:1 / 3;grid-row:3;padding:4px 17px;font-size:clamp(12px,3.64vw,20px)}
+.et-ts-side{grid-row:4;padding:6px 4px;font-size:clamp(12px,3.7vw,21px)}
 .et-ts-side.l{grid-column:1;justify-self:stretch}
 .et-ts-side.r{grid-column:2;justify-self:stretch}
-.et-ts-off{grid-column:1 / 3;grid-row:5;justify-self:center}.et-ts-offmsg{left:50%;transform:translateX(-50%);max-width:min(320px,86vw)}
+.et-ts-off{grid-column:1 / 3;grid-row:6;justify-self:center}.et-ts-offmsg{left:50%;transform:translateX(-50%);max-width:min(320px,86vw)}
 }
 /* DESKTOP ONE-SCREEN LAYOUTS (Oct 5 2026): loadout as two columns + one chord row, store
    sections side by side, less empty sky on short windows; the head-script fit zoom covers the rest */
@@ -26729,24 +26752,36 @@ function cardArt(name, lv) {
     return { e: "🎵", h: 40 };
 }
 // ---- Tutorial (📖 on the start menu): a guided arena battle vs a Snail ----
+// Jan 1 2027: it asks mouse / guitar / piano first. inst = what changes for a guitar or piano, only = "inst" / "mouse" steps, free = Next is there too
+// ("{instrument}" becomes guitar or piano). Always read the steps through tutSteps(g).
 const TUT_STEPS = [
     { title: "Welcome to Eldertone", text: "This is a battle: your hero stands on the left, the enemy waits on the right. This short practice fight walks through everything you need — and remember, you can hover almost anything in the game for details." },
     { title: "Chord slots", text: "Your chords — your cards — sit in the lettered slots along the bottom. Every chord belongs to ONE letter (A–G) and can only ever occupy that slot: two chords sharing a letter compete for the same slot, so building a deck means finding good chords across different letters.", glow: "chords" },
     { title: "The Transmuter", text: "Stuck with two great chords fighting over one letter? Stores sell a TRANSMUTER (80 gold) that moves one of your chords into a different slot — the only way around the one-chord-per-letter rule. Keep it in mind before a reward tempts you into a crowded letter.", glow: "chords" },
     { title: "Charging", text: "The ring on each chord is its CHARGE — every chord gains 1 at the start of your turn. A value written like 2 / 6 / 11 grows with charge: the BOLD number is what you'd get right now, and the last one is full charge. Playing a chord spends ALL of its charge.", glow: "chords", aim: [0.5, -0.02], img: "ring" },
-    { title: "Pick your target", text: "There are TWO enemies here. Your attacks hit your TARGET — the enemy marked with the gold frame. Click the Grub (or press B, its letter) to target it instead of the Snail.", glow: "foe", pos: "left", sel: ".et-foes .et-foe:nth-child(2)", aim: [0.55, 0.12], require: (g, b) => b.enemies[1] && b.target === b.enemies[1].id },
-    { title: "Try it: play Attack", text: "Attack is fully charged — click it (or press 1) to strike your target at full power. One full-power hit should finish the Grub!", glow: "chords", sel: ".et-chords .et-slot:nth-child(1) .cf", aim: [0.5, -0.02], require: (g, b) => b.log.some((l) => l.startsWith("You play Attack")) },
+    { only: "inst", title: "Chord pictures", text: "The picture above each card shows how to play its chord on your {instrument}. New to it? The single note works too: for the A card, just play an A. You can change these pictures, or turn them off, on the hero screen before a run.", glow: "chords", sel: ".et-chords .et-slot:nth-child(1) .et-fingering, .et-chords .et-fingering", aim: [0.5, -0.02] },
+    { only: "inst", title: "Let the game listen", text: "Press LISTEN at the top and allow the microphone when your browser asks. In a real run it starts by itself, and pressing it again turns it off. If you can't use a microphone right now, press Next: everything can be clicked too.", glow: "mic", sel: ".et-micbtn", aim: [0.5, 1.15], free: true, require: (g, b, mic) => mic },
+    { only: "mouse", title: "Pick your target", text: "There are TWO enemies here. Your attacks hit your TARGET — the enemy marked with the gold frame. Click the Grub (or press B, its letter) to target it instead of the Snail.", glow: "foe", pos: "left", sel: ".et-foes .et-foe:nth-child(2)", aim: [0.55, 0.12], require: (g, b) => b.enemies[1] && b.target === b.enemies[1].id },
+    { only: "inst", title: "Play Attack on the Grub", text: "Attack is fully charged. Play an A chord or the note A. There are TWO enemies, so the game asks which one you mean: answer with the enemy's letter. Play B to hit the Grub. (You can also click the Grub, then Attack.)", glow: "chords", sel: ".et-chords .et-slot:nth-child(1) .cf", aim: [0.5, -0.02], require: (g, b) => b.log.some((l) => l.startsWith("You play Attack")) },
+    { only: "mouse", title: "Try it: play Attack", text: "Attack is fully charged — click it (or press 1) to strike your target at full power. One full-power hit should finish the Grub!", glow: "chords", sel: ".et-chords .et-slot:nth-child(1) .cf", aim: [0.5, -0.02], require: (g, b) => b.log.some((l) => l.startsWith("You play Attack")) },
     { title: "Enemy intent", text: "The badge above each enemy is its INTENT — its next move. ⚔ numbers mean an incoming attack, 🛡 a shield, a green arrow a power-up, a status icon (Weakened, Poison…) a debuff it will put on you, and a ✦ star means a SPECIAL move unique to that enemy — a summon, a curse, a trick. Hover the badge for the details. Right now the Snail is winding up a ⚔3 attack…", glow: "foe", pos: "left", sel: ".et-foes .et-foe:nth-child(1) .et-intent-top", aim: [0, 0.5] },
-    { title: "Block it: play Defend early", text: "You don't have to wait for FULL charge — a chord can be played at any charge it has reached. Defend has just 1 charge, so it grants its first value, 3 Shield — exactly enough to blank the Snail's ⚔3. Play Defend now!", glow: "chords", sel: ".et-chords .et-slot:nth-child(4) .cf", aim: [0.5, -0.02], require: (g, b) => b.log.some((l) => l.startsWith("You play Defend")) },
-    { title: "End your turn", text: "Click END TURN, left of your hero under the totem (or press Space). The Snail's attack will break against your Shield — then a new turn begins and your chords charge.", glow: "end", aim: [1.03, 0.5], require: (g, b) => b.turn >= 2 },
+    { title: "Block it: play Defend early", text: "You don't have to wait for FULL charge — a chord can be played at any charge it has reached. Defend has just 1 charge, so it grants its first value, 3 Shield — exactly enough to blank the Snail's ⚔3. Play Defend now!", inst: { text: "You don't have to wait for FULL charge — a chord can be played at any charge it has reached. Defend has just 1 charge, so it grants its first value, 3 Shield — exactly enough to blank the Snail's ⚔3. Play a D chord or the note D now!" }, glow: "chords", sel: ".et-chords .et-slot:nth-child(4) .cf", aim: [0.5, -0.02], require: (g, b) => b.log.some((l) => l.startsWith("You play Defend")) },
+    { title: "End your turn", text: "Click END TURN, left of your hero under the totem (or press Space). The Snail's attack will break against your Shield — then a new turn begins and your chords charge.", inst: { text: "Play the note G♯ to end your turn (END TURN and the Space bar work too). The Snail's attack will break against your Shield — then a new turn begins and your chords charge." }, glow: "end", aim: [1.03, 0.5], require: (g, b) => b.turn >= 2 },
     { title: "Fury", text: "The dark orb is FURY — the glowing ring around your hero brightens as it fills. Every hit you land adds 1 charge. A full orb does something DIFFERENT for every hero. You play the ROGUE — when her Fury is full, her next damage chord triggers TWICE, and the orb empties. Fury fills at 3 in this tutorial (7 in a normal run, and some purchases lower it).", glow: "fury", aim: [0.5, -0.05] },
     { title: "Totems", text: "The coin at the left is your TOTEM: Strength I, which granted +1 Strength when this battle began. Totems are run-long passives — you can hold up to three and level them up to IV (bronze, silver, gold, then cyan), and each level makes them much stronger. Every realm offers a free totem early on, and every boss you defeat offers another: take a new totem or level up one you have.", glow: "totems", pos: "right", aim: [0.5, -0.1] },
-    { title: "Minions", text: "Your E-slot chord summons an Elephant. Play it once it's charged. MINIONS act automatically at the start of every turn and stand on your hero's glowing ring — hover one to see exactly what it does. Playing the chord again makes its minion stronger.", glow: "chords", sel: ".et-chords .et-slot:nth-child(5) .cf", aim: [0.5, -0.02], require: (g, b) => b.minions.length > 0 },
-    { title: "You're ready!", text: "That's the core loop: charge chords, read intents, spend Fury, and build up totems and minions as the run grows. Now finish off this Snail to complete the tutorial. Good luck out there!", last: true },
+    { title: "Minions", text: "Your E-slot chord summons an Elephant. Play it once it's charged. MINIONS act automatically at the start of every turn and stand on your hero's glowing ring — hover one to see exactly what it does. Playing the chord again makes its minion stronger.", inst: { text: "Your E card summons an Elephant. Once it's charged, play an E chord or the note E. MINIONS act automatically at the start of every turn and stand on your hero's glowing ring — hover one to see exactly what it does. Playing the chord again makes its minion stronger." }, glow: "chords", sel: ".et-chords .et-slot:nth-child(5) .cf", aim: [0.5, -0.02], require: (g, b) => b.minions.length > 0 },
+    { title: "You're ready!", text: "That's the core loop: charge chords, read intents, spend Fury, and build up totems and minions as the run grows. Now finish off this Snail to complete the tutorial. Good luck out there!", inst: { text: "That's the core loop: charge chords, read intents, spend Fury, and build up totems and minions as the run grows. In a battle, a card's letter plays that card and G♯ ends the turn; map, store and rewards are clicked. Now finish off this Snail on your {instrument}. Good luck out there!" }, last: true },
 ];
+function tutSteps(g) {
+    const inst = playsInstrument(g);
+    return TUT_STEPS.filter((st) => !st.only || st.only === (inst ? "inst" : "mouse")).map((st) => {
+        const x = inst && st.inst ? { ...st, ...st.inst } : st;
+        return { ...x, text: x.text.replace("{instrument}", g.play) };
+    });
+}
 const TUT_SEL = { chords: ".et-chords", foe: ".et-foe", end: ".et-endturn", fury: ".et-fury-orb", totems: ".et-totrow" };
 function tutGlow(g, key) {
-    const st = g && g.tutorial && TUT_STEPS[g.tutorial.step];
+    const st = g && g.tutorial && tutSteps(g)[g.tutorial.step];
     return st && st.glow === key ? " tut-glow" : "";
 }
 // dashed golden arrow from the tutorial panel to whatever the step describes.
@@ -31231,8 +31266,18 @@ function SheetChord({ L, minor, wide }) {
     });
     return e("svg", { className: "et-fingering", viewBox: "0 0 " + (wide ? 116 : 81) + " 50", role: "img", "aria-label": L + (minor ? " minor" : " major") + " sheet music: " + (minor ? PIANO_CHORDS_MINOR : PIANO_CHORDS)[L].n.join(" ") }, e("rect", { x: 0.75, y: 0.75, width: wide ? 114.5 : 79.5, height: 48.5, rx: 4, fill: "#f3ead6", stroke: "#4a3420", strokeWidth: 1.5 }), out);
 }
-// how a piano look shows its chords; picked beside the look, kept in g.chordGuide
-const CHORD_GUIDES = [{ id: "keys", name: "Piano Keys" }, { id: "sheet", name: "Sheet Music" }];
+// the chord pictures over the cards, kept in g.chordShow
+const CHORD_SHOWS = [{ id: "guitar", name: "Guitar" }, { id: "keys", name: "Piano Keys" }, { id: "sheet", name: "Sheet Music" }, { id: "none", name: "Off" }];
+const chordPic = (show) => (show === "guitar" ? ChordFingering : show === "keys" ? PianoChord : show === "sheet" ? SheetChord : null);
+// HOW DO YOU WANT TO PLAY? (Jan 1 2027, user): asked before hero select. It sets the weapon (skin) and the chord pictures (show) the hero select
+// screen starts with; both can be changed there, apart from each other. fig = the hero shown on the card.
+const PLAY_WAYS = [
+    { id: "mouse", name: "Mouse", skin: null, show: "none", fig: "rogue", txt: "Click or tap your cards and your enemies." },
+    { id: "guitar", name: "Guitar", skin: "guitar", show: "guitar", fig: "iceknight_guitar", txt: "Play each card\u2019s chord or note on your guitar. The game listens through your microphone." },
+    { id: "piano", name: "Piano", skin: "piano", show: "keys", fig: "necromancer_piano", txt: "Play each card\u2019s chord or note on your piano or keyboard. The game listens through your microphone." }
+];
+const playWay = (id) => PLAY_WAYS.find((w) => w.id === id) || PLAY_WAYS[0];
+const playsInstrument = (g) => !!g && (g.play === "guitar" || g.play === "piano");
 // major or minor chords over the cards (looks with diagrams), kept in g.chordQuality; the letters and the rules are the same
 const CHORD_QUALITIES = [{ id: "major", name: "Major" }, { id: "minor", name: "Minor" }, { id: "mix", name: "Mix" }];
 // Mix (Dec 23 2026, user): one chord for every letter A-G, each either major or minor. Stored as "mix:" + the minor letters.
@@ -31245,16 +31290,16 @@ function chordQualityOf(q) {
 }
 function isMinorChord(q, L) { return q === "minor" || (!!q && q.slice(0, 4) === "mix:" && q.indexOf(L, 4) >= 0); }
 // seven letters, each showing the chord it is set to; tap one to switch it between major and minor
-function ChordMix({ mix, onMix, skin, guide }) {
-    const Pic = skin === "guitar" ? ChordFingering : skin === "piano" ? (guide === "sheet" ? SheetChord : PianoChord) : null;
+function ChordMix({ mix, onMix, show }) {
+    const Pic = chordPic(show);
     return React.createElement("div", { className: "et-mix", role: "group", "aria-label": "Major or minor for each letter" }, SLOT_LETTERS.split("").map((L) => {
         const mn = mix.includes(L);
         return React.createElement("button", { key: L, type: "button", className: "et-mix-b" + (mn ? " mn" : ""), "aria-label": L + (mn ? " minor" : " major") + ", tap to change", onClick: () => onMix(SLOT_LETTERS.split("").filter((x) => (x === L ? !mn : mix.includes(x))).join("")) },
             React.createElement("b", null, L + (mn ? "m" : "")), Pic ? React.createElement(Pic, { L, minor: mn }) : null, React.createElement("i", null, mn ? "minor" : "major"));
     }));
 }
-// which diagrams stand over the cards: the hero's look decides (guitar looks -> fingerings, keyboard looks -> piano keys or sheet music, any other look -> none)
-function chordDiagram(g) { return g.heroSkin === "guitar" ? ChordFingering : g.heroSkin === "piano" ? (g.chordGuide === "sheet" ? SheetChord : PianoChord) : null; }
+// which diagrams stand over the cards: picked at the start of the run; runs from before Jan 1 2027 go by the hero's look
+function chordDiagram(g) { return g.chordShow ? chordPic(g.chordShow) : g.heroSkin === "guitar" ? ChordFingering : g.heroSkin === "piano" ? (g.chordGuide === "sheet" ? SheetChord : PianoChord) : null; }
 function SlotFrame({ L, empty, children, bare }) {
     if (bare)   // V3: every card draws its own frame
         return empty ? React.createElement("div", { className: "et-slot v3empty" }) : React.createElement(React.Fragment, null, children);
@@ -31282,9 +31327,42 @@ const TRAILERS = [
 // Opens from "Begin the run". Portraits left, the idle hero in the middle, name / health /
 // gold / bio, the named Fury (heroFuryText — the real rules), and the starting deck.
 const CS_HEROES = ["rogue", "necromancer", "iceknight", "random"];
+// The first screen after Play Game (and before the tutorial): one big card each for mouse, guitar and piano. A / B / C or a click picks, G goes back.
+function PlaySelect({ play, onPick, onBack }) {
+    const [at, setAt] = useState(PLAY_WAYS.findIndex((w) => w.id === play));
+    useEffect(() => {
+        const onKey = (e) => {
+            if (e.metaKey || e.ctrlKey || e.altKey || e.repeat)
+                return;
+            const k = e.key.length === 1 ? e.key.toUpperCase() : e.key, run = (fn) => { e.preventDefault(); fn(); };
+            const d = k === "ArrowLeft" || k === "ArrowUp" ? -1 : k === "ArrowRight" || k === "ArrowDown" ? 1 : 0;
+            if (k === "Escape" || k === "G") run(onBack);
+            else if (d) run(() => { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); setAt((at + d + PLAY_WAYS.length) % PLAY_WAYS.length); });
+            else if (k === "Enter" && !(document.activeElement && document.activeElement.tagName === "BUTTON")) run(() => onPick(PLAY_WAYS[at].id));
+            else if (k.length === 1 && "ABC".includes(k)) run(() => onPick(PLAY_WAYS["ABC".indexOf(k)].id));
+        };
+        window.addEventListener("keydown", onKey);
+        return () => window.removeEventListener("keydown", onKey);
+    });
+    const rune = (L) => React.createElement("img", { className: "et-cs-rune", src: SLOT_ORBS[L], alt: L });
+    return React.createElement("div", { className: "et-cs et-play" },
+        React.createElement("div", { className: "et-cs-head" }, "How Do You Want to Play?"),
+        React.createElement("div", { className: "et-play-row" }, PLAY_WAYS.map((w, i) => {
+            const Pic = chordPic(w.show);
+            return React.createElement("button", { key: w.id, className: "et-play-card" + (i === at ? " on" : ""), onClick: () => onPick(w.id) },
+                React.createElement("span", { className: "et-play-fig", "aria-hidden": true }, React.createElement("span", { style: { transform: "scale(" + (HERO_SCALE[w.fig] || 1) + ")", transformOrigin: "50% 100%" } },
+                    React.createElement(EnemyAnim, { name: w.fig, data: HERO_ANIM[w.fig], fitH: true, atk: 0, hit: 0, cls: "" }))),
+                React.createElement("span", { className: "et-play-txt" },
+                    React.createElement("b", null, rune("ABC"[i]), w.name),
+                    React.createElement("span", null, w.txt)),
+                React.createElement("span", { className: "et-play-pic", "aria-hidden": true }, Pic ? React.createElement(Pic, { L: "C" })
+                    : React.createElement("svg", { viewBox: "0 0 24 24" }, React.createElement("path", { d: "M5 2.5 L5 19 L9.3 15.2 L12 21.5 L14.9 20.2 L12.2 14.1 L18 13.6 Z", fill: "#f6e8c8", stroke: "#1c1206", strokeWidth: 1.4, strokeLinejoin: "round" }))));
+        })),
+        React.createElement("div", { className: "et-cs-foot" }, React.createElement("button", { className: "et-cs-btn back", onClick: onBack }, "Back", rune("G"))));
+}
 // Two steps, like the Unity build: "Select Your Hero" -> Continue -> "Choose A Playstyle" (one row per
 // starting kit). A row's Select button highlights that row and then reads Start; pressing it again starts the run.
-function CharSelect({ hero, onPick, maxHp, furyMax, deck, onKit, onBack, onProceed, skin, onSkin, guide, onGuide, quality, onQuality, mix, onMix }) {
+function CharSelect({ hero, onPick, maxHp, furyMax, deck, onKit, onBack, onProceed, skin, onSkin, show, onShow, quality, onQuality, mix, onMix }) {
     const [mixOpen, setMixOpen] = useState(false);
     const chordQ = chordQualityOf(quality === "mix" ? "mix:" + mix : quality);
     const pickQuality = (id) => { setMixOpen(id === "mix" && !(mixOpen && quality === "mix")); if (id !== quality) onQuality(id); };
@@ -31301,7 +31379,7 @@ function CharSelect({ hero, onPick, maxHp, furyMax, deck, onKit, onBack, onProce
     const kits = (START_KITS[hid] || []).concat(custom ? [{ name: "Custom", deck: custom, txt: "The chords you picked in Test Options." }] : []);
     const rowOn = kitOn < 0 ? kits.length - 1 : kitOn;
     const cycle = (d) => onPick(CS_HEROES[(CS_HEROES.indexOf(hid) + d + CS_HEROES.length) % CS_HEROES.length]);
-    const mixShown = mixOpen && quality === "mix" && !step && (skin === "piano" || skin === "guitar");
+    const mixShown = mixOpen && quality === "mix" && !step && show !== "none";
     const next = () => { setMixOpen(false); if (hd) setStep(1); else onProceed(); }; // a random hero brings its own deck
     const choose = (i) => { if (i === rowOn) onProceed(); else onKit(kits[i].deck); };
     useEffect(() => {
@@ -31322,8 +31400,8 @@ function CharSelect({ hero, onPick, maxHp, furyMax, deck, onKit, onBack, onProce
                 if (d) { e.preventDefault(); cycle(d); }
                 else if (k === "A" || k === "B") run(() => cycle(k === "A" ? -1 : 1));
                 else if (k === "Enter" || k === "E") run(next);
-                else if (k === "D" && looks && skin === "piano") run(() => onGuide(guide === "sheet" ? "keys" : "sheet"));
-                else if (k === "M" && (skin === "piano" || skin === "guitar")) run(() => pickQuality(quality === "major" ? "minor" : quality === "minor" ? "mix" : "major"));
+                else if (k === "D") run(() => onShow(CHORD_SHOWS[(CHORD_SHOWS.findIndex((m) => m.id === show) + 1) % CHORD_SHOWS.length].id));
+                else if (k === "M" && show !== "none") run(() => pickQuality(quality === "major" ? "minor" : quality === "minor" ? "mix" : "major"));
                 else if (k === "C" && looks) run(() => { cycleLook(); setCsAtk((n) => n + 1); });
             }
             else if (d) {
@@ -31410,19 +31488,20 @@ function CharSelect({ hero, onPick, maxHp, furyMax, deck, onKit, onBack, onProce
                     hd ? React.createElement("div", { className: "et-cs-deck" }, deck.map(card)) : React.createElement("div", { className: "et-cs-bio" }, "Rolled with the hero.")))),
         React.createElement("div", { className: "et-cs-foot" },
             React.createElement("button", { className: "et-cs-btn back", onClick: onBack }, "Back", rune("G")),
-            skin === "piano" ? React.createElement("div", { className: "et-cs-guide", role: "radiogroup", "aria-label": "Show chords as" }, React.createElement("span", null, "Show chords as"), CHORD_GUIDES.map((m) => {
-                    const on = guide === m.id;
-                    return React.createElement("button", { key: m.id, className: "et-cs-look" + (on ? " on" : ""), role: "radio", "aria-checked": on, title: on ? m.name + " (current)" : "Show the chords over your cards as " + m.name.toLowerCase() + " (D)", onClick: () => { if (!on) onGuide(m.id); } },
-                        React.createElement(m.id === "sheet" ? SheetChord : PianoChord, { L: "C", minor: isMinorChord(chordQ, "C") }), m.name);
-                })) : null,
-            skin === "piano" || skin === "guitar" ? React.createElement("div", { className: "et-cs-guide qual" + (skin === "guitar" ? "" : " txt"), role: "radiogroup", "aria-label": "Chords" }, React.createElement("span", null, "Chords"), CHORD_QUALITIES.map((m) => {
+            React.createElement("div", { className: "et-cs-guides" },
+                React.createElement("div", { className: "et-cs-guide", role: "radiogroup", "aria-label": "Chord pictures" }, React.createElement("span", null, "Chord pictures"), CHORD_SHOWS.map((m) => {
+                    const on = show === m.id, Pic = chordPic(m.id);
+                    return React.createElement("button", { key: m.id, className: "et-cs-look" + (on ? " on" : "") + (Pic ? "" : " bare"), role: "radio", "aria-checked": on, title: on ? m.name + " (current)" : Pic ? "Show how to play each card's chord: " + m.name.toLowerCase() + " (D)" : "No chord pictures over your cards (D)", onClick: () => { if (!on) { setMixOpen(false); onShow(m.id); } } },
+                        Pic ? React.createElement(Pic, { L: "C", minor: isMinorChord(chordQ, "C") }) : null, m.name);
+                })),
+                show !== "none" ? React.createElement("div", { className: "et-cs-guide qual txt", role: "radiogroup", "aria-label": "Chords" }, React.createElement("span", null, "Chords"), CHORD_QUALITIES.map((m) => {
                     const on = quality === m.id;
                     return React.createElement("button", { key: m.id, className: "et-cs-look" + (on ? " on" : ""), role: "radio", "aria-checked": on, title: m.id === "mix" ? "Choose major or minor for each letter (M)" : on ? m.name + " chords (current)" : "Show " + m.name.toLowerCase() + " chords over your cards (M)", onClick: () => pickQuality(m.id) },
-                        skin === "guitar" && m.id !== "mix" ? React.createElement(ChordFingering, { L: "A", minor: m.id === "minor" }) : null, m.name, m.id === "mix" && on ? React.createElement("small", null, SLOT_LETTERS.split("").map((L) => L + (mix.includes(L) ? "m" : "")).join(" ")) : null);
-                })) : null,
+                        m.name, m.id === "mix" && on ? React.createElement("small", null, SLOT_LETTERS.split("").map((L) => L + (mix.includes(L) ? "m" : "")).join(" ")) : null);
+                })) : null),
             mixShown ? React.createElement("div", { className: "et-mix-pop", role: "dialog", "aria-label": "Mix major and minor chords" },
                 React.createElement("p", null, "One chord for each letter. Tap a letter to switch it."),
-                React.createElement(ChordMix, { mix, onMix, skin, guide }),
+                React.createElement(ChordMix, { mix, onMix, show }),
                 React.createElement("button", { type: "button", className: "et-mix-ok", onClick: () => setMixOpen(false) }, "Done")) : null,
             React.createElement("button", { className: "et-cs-btn go", onClick: next }, rune("E"), "Continue")));
 }
@@ -31573,7 +31652,7 @@ function OfflineButton() {
             p === "loading" ? "Downloading " + offline.pct + "%" : p === "ready" ? "✓ Ready for Offline Play" : p === "part" ? "Continue Download" : "Download for Offline Play",
             p === "idle" ? React.createElement("small", null, " " + OFF_MB + " MB") : null));
 }
-function TitleScreen({ saved, warn, onPlay, onContinue, onTest }) {
+function TitleScreen({ saved, warn, onPlay, onContinue, onTest, onTutorial }) {
     const [anime, pickAnime] = useState(ANIME.on);
     return React.createElement("div", { className: "et-ts" },
         warn ? React.createElement("div", { className: "et-ts-warn" }, "⚠ This window can't keep saves after it closes — runs last for this session only.") : null,
@@ -31585,6 +31664,7 @@ function TitleScreen({ saved, warn, onPlay, onContinue, onTest }) {
                     "Continue Saved Run",
                     React.createElement("small", null, (BIOME_NAME[BIOMES[saved.biomeIdx || 0]] || "") + " " + saved.node + "/" + biomeLen(saved) + " · " + saved.hp + "/" + saved.maxHp + " hp"))
                 : React.createElement("button", { className: "et-ts-btn et-ts-main", onClick: onPlay }, "Play Game"),
+            React.createElement("button", { className: "et-ts-btn et-ts-tut", title: "A short practice battle that shows you how everything works", onClick: onTutorial }, "Tutorial"),
             React.createElement("button", { className: "et-ts-btn et-ts-side r", onClick: onTest }, "Test Options"),
             React.createElement(OfflineButton),
             saved ? React.createElement("button", { className: "et-ts-btn et-ts-new", onClick: onPlay }, "Start a New Run") : null,
@@ -35744,7 +35824,7 @@ function EldertoneInner() {
     React.useLayoutEffect(() => {
         const g = gref.current;
         if (window.__etNote) // the crash recorder's note of where we are
-            window.__etNote(g, csOpen ? "hero select" : menuTest ? "test options" : "title screen");
+            window.__etNote(g, csOpen ? "hero select" : playOpen ? "how to play" : menuTest ? "test options" : "title screen");
         if (window.__etFit)
             window.__etFit(g ? [g.screen, g.biomeIdx, g.node].join("|") : "", g && g.screen === "battle" ? g.battle : null);
     });
@@ -35793,19 +35873,30 @@ function EldertoneInner() {
             return;
         if (g.tutorial.maxStep == null)
             g.tutorial.maxStep = g.tutorial.step;
-        const st = TUT_STEPS[g.tutorial.step];
-        if (st && st.require && g.tutorial.step >= g.tutorial.maxStep && st.require(g, g.battle))
+        const st = tutSteps(g)[g.tutorial.step];
+        if (st && st.require && g.tutorial.step >= g.tutorial.maxStep && st.require(g, g.battle, mic.on && !/^Waiting/.test(mic.text)))
             mut((g2) => { g2.tutorial.step += 1; g2.tutorial.maxStep = Math.max(g2.tutorial.maxStep || 0, g2.tutorial.step); });
     });
     // --- setup form state ---
     const [showDeck, setShowDeck] = useState(false);
     const [showMap, setShowMap] = useState(false);
     const [heroSel, setHeroSel] = useState("rogue");
-    const [guideSel, setGuideSel] = useState("keys"); // piano looks: "keys" or "sheet" (one choice for every hero)
+    const [playSel, setPlaySel] = useState(() => { try { return playWay(localStorage.getItem("eldertone_play")).id; } catch (e) { return "mouse"; } }); // the last choice stays marked
+    const [showSel, setShowSel] = useState(() => playWay(playSel).show); // chord pictures (one choice for every hero)
+    const [playOpen, setPlayOpen] = useState(null); // "How do you want to play?" is up: "run" or "tutorial" follows it
     const [qualitySel, setQualitySel] = useState("major"); // "major", "minor" or "mix" chords (one choice for every hero)
     const [mixSel, setMixSel] = useState(MIX_DEFAULT); // which letters are minor in a mix
     const chordQSel = qualitySel === "mix" ? "mix:" + mixSel : qualitySel;
-    const [skinSel, setSkinSel] = useState({}); // hero -> look id (Dec 9 2026), e.g. { iceknight: "piano" }
+    const [skinSel, setSkinSel] = useState({}); // hero -> look id picked by hand (Dec 9 2026), e.g. { iceknight: "piano" }
+    const skinNow = skinSel[heroSel] === undefined ? playWay(playSel).skin : skinSel[heroSel]; // until then the weapon matches mouse / guitar / piano
+    const pickPlay = (id) => {
+        if (id === playSel)
+            return; // same as before: weapons and pictures changed by hand stay
+        setPlaySel(id);
+        setShowSel(playWay(id).show);
+        setSkinSel({});
+        try { localStorage.setItem("eldertone_play", id); } catch (e) { }
+    };
     const [csOpen, setCsOpen] = useState(false); // Character Selection screen (opens from "Begin the run")
     const [menuTest, setMenuTest] = useState(false); // false = title screen, true = the full Test Options menu
     const verSel = "v3"; // V3 is the only version: V2 retired Sep 28 2026, Classic removed Oct 2 2026
@@ -35956,7 +36047,7 @@ function EldertoneInner() {
             window.__eldertoneTestOpts = (testBiome > 0 || testArena || anySlot || tt.length) ? { biome: testBiome, arena: testArena, arenaMore: testArena ? testArenaMore.filter(Boolean) : [], slots: sl, totems: tt } : null;
     }
     const botCfgRef = useRef({});
-    botCfgRef.current = { maxHp, furyMax, deck: [d1, d2, d3], gameMode: LOCKED_MODE || gameModeSel, hero: heroSel, heroSkin: skinSel[heroSel] || undefined, chordGuide: guideSel, chordQuality: chordQSel };
+    botCfgRef.current = { maxHp, furyMax, deck: [d1, d2, d3], gameMode: LOCKED_MODE || gameModeSel, hero: heroSel, heroSkin: skinNow || undefined, chordShow: showSel, chordQuality: chordQSel };
     const botStateRef = useRef({ mode: "off", step: false, speed: 350, runs: 0, wins: 0, losses: 0, lastNode: 0, actions: 0, timer: null });
     useEffect(() => {
         if (!botEnabled)
@@ -35968,7 +36059,7 @@ function EldertoneInner() {
             // start / loop new runs automatically
             if (!g) {
                 const cf = botCfgRef.current;
-                const ng = newGame({ maxHp: cf.maxHp, furyMax: cf.furyMax, deck: cf.deck, gameMode: cf.gameMode, hero: cf.hero, heroSkin: cf.heroSkin, chordGuide: cf.chordGuide, chordQuality: cf.chordQuality });
+                const ng = newGame({ maxHp: cf.maxHp, furyMax: cf.furyMax, deck: cf.deck, gameMode: cf.gameMode, hero: cf.hero, heroSkin: cf.heroSkin, chordShow: cf.chordShow, chordQuality: cf.chordQuality });
                 logDecision(ng, "run_start", { deck: cf.deck, maxHp: cf.maxHp, furyMax: cf.furyMax, gameMode: ng.gameMode });
                 S.actions = 0;
                 setGame(ng);
@@ -36649,6 +36740,7 @@ function EldertoneInner() {
         if (!keep) micMsg.current = setTimeout(() => setMic((m) => ({ ...m, text: "", bad: false })), 4000);
     };
     const micStop = (text) => {
+        if (text) micNo.current = true;
         if (micRef.current) micRef.current.stop();
         micRef.current = aimRef.current = null;
         clearTimeout(micMsg.current);
@@ -36724,10 +36816,13 @@ function EldertoneInner() {
     hearRef.current = heardNote;
     const micBattle = !!(game && game.screen === "battle" && game.battle && !game.battle.over);
     const micKey = micBattle ? game.battle : null;
+    const micNo = useRef(false); // the player pressed Listening off, or the microphone failed: don't start it again by itself this run
+    useEffect(() => { if (!game) micNo.current = false; }, [!!game]);
     useEffect(() => {   // off outside battles, and a fresh start in each one
         aimRef.current = null;
         if (micRef.current) micRef.current.listen(micBattle, gref.current ? micDet(gref.current) : undefined);
         if (!gref.current && micRef.current) micStop();
+        else if (micBattle && !micRef.current && !micNo.current && playsInstrument(gref.current) && !gref.current.tutorial) micStart(); // the tutorial shows the button instead
     }, [micBattle, !!game]);
     useEffect(() => { if (aimRef.current) { aimRef.current = null; micSay(""); } }, [micKey && micKey.turn, micKey && micKey.chords.reduce((n, c) => n + c.charge, 0)]);
     useEffect(() => () => { if (micRef.current) micRef.current.stop(); }, []);
@@ -36827,22 +36922,61 @@ function EldertoneInner() {
         window.addEventListener("keydown", onKey);
         return () => window.removeEventListener("keydown", onKey);
     }, []);
+    const startTutorial = (way) => {
+        // the tutorial ignores Test options and never touches the run save
+        const keep = window.__eldertoneTestOpts;
+        window.__eldertoneTestOpts = null;
+        const ng = newGame({ maxHp: 60, furyMax: 3, deck: ["Attack", "Defend", "Elephant"], gameMode: "totems", hero: "rogue", heroSkin: playWay(way).skin || undefined, play: way, chordShow: playWay(way).show });
+        window.__eldertoneTestOpts = keep;
+        ng.totems = [{ id: "Strength", lv: 1 }];
+        ng.arenaMode = true;
+        ng.tutorial = { step: 0, maxStep: 0 };
+        ng.battle = startBattle(ng, ["Snail", "Grub"], "battle");
+        ng.battle.chords.forEach((c) => { if (c.name === "Attack")
+            c.charge = c.max; if (c.name === "Defend")
+            c.charge = 1; if (c.name === "Elephant")
+            c.charge = Math.max(0, c.max - 1); });
+        // scripted openers: the Snail telegraphs a ⚔3 so the
+        // 1-charge Defend (3 Shield) blanks it exactly, and the
+        // Grub is a 9-hp targeting dummy the full-charge Attack
+        // (10+1 Strength) one-shots — it shields so the ⚔3 math
+        // stays clean even if the player lets it live a turn
+        if (ng.battle.enemies[0])
+            ng.battle.enemies[0].intent = { kind: "move", label: "⚔" + "3", parts: [["D", 3]] };
+        const gr = ng.battle.enemies[1];
+        if (gr) {
+            gr.hp = 9;
+            gr.maxHp = 9;
+            gr.intent = { kind: "move", label: "\u{1F6E1}2", parts: [["S", 2]] };
+        }
+        ng.screen = "battle";
+        setGame(ng);
+    };
     if (!game) {
         if (csOpen) {
             const beginRun = () => {
                 setCsOpen(false);
-                const ng = newGame({ maxHp, furyMax, deck: [d1, d2, d3], gameMode: LOCKED_MODE || gameModeSel, hero: heroSel, heroSkin: skinSel[heroSel] || undefined, chordGuide: guideSel, chordQuality: chordQSel });
+                setPlayOpen(null);
+                const ng = newGame({ maxHp, furyMax, deck: [d1, d2, d3], gameMode: LOCKED_MODE || gameModeSel, hero: heroSel, heroSkin: skinNow || undefined, play: playSel, chordShow: showSel, chordQuality: chordQSel });
                 logDecision(ng, "run_start", { deck: [d1, d2, d3], maxHp, furyMax, gameMode: ng.gameMode, hero: heroSel });
                 setGame(ng);
             };
             return React.createElement("div", { className: "et-root" },
                 React.createElement("style", null, CSS),
-                React.createElement(CharSelect, { hero: heroSel, onPick: pickHero, maxHp, furyMax, deck: [d1, d2, d3], onKit: pickKit, onBack: () => setCsOpen(false), onProceed: beginRun, skin: skinSel[heroSel] || null, onSkin: (id) => setSkinSel((m) => ({ ...m, [heroSel]: id })), guide: guideSel, onGuide: setGuideSel, quality: qualitySel, onQuality: setQualitySel, mix: mixSel, onMix: setMixSel }));
+                React.createElement(CharSelect, { hero: heroSel, onPick: pickHero, maxHp, furyMax, deck: [d1, d2, d3], onKit: pickKit, onBack: () => setCsOpen(false), onProceed: beginRun, skin: skinNow || null, onSkin: (id) => setSkinSel((m) => ({ ...m, [heroSel]: id })), show: showSel, onShow: setShowSel, quality: qualitySel, onQuality: setQualitySel, mix: mixSel, onMix: setMixSel }));
         }
+        if (playOpen)
+            return React.createElement("div", { className: "et-root" },
+                React.createElement("style", null, CSS),
+                React.createElement(PlaySelect, { play: playSel, onBack: () => setPlayOpen(null), onPick: (id) => {
+                        pickPlay(id);
+                        if (playOpen === "tutorial") { setPlayOpen(null); startTutorial(id); }
+                        else setCsOpen(true);
+                    } }));
         if (!menuTest) {
             return React.createElement("div", { className: "et-root" },
                 React.createElement("style", null, CSS),
-                React.createElement(TitleScreen, { saved, warn: !!(window.storage && window.storage.__ephemeral), onPlay: () => setCsOpen(true), onContinue: () => { logDecision(saved, "run_continue", {}); setGame(saved); }, onTest: () => setMenuTest(true) }));
+                React.createElement(TitleScreen, { saved, warn: !!(window.storage && window.storage.__ephemeral), onPlay: () => setPlayOpen("run"), onTutorial: () => setPlayOpen("tutorial"), onContinue: () => { logDecision(saved, "run_continue", {}); setGame(saved); }, onTest: () => setMenuTest(true) }));
         }
         return (React.createElement("div", { className: "et-root" },
             React.createElement("style", null, CSS),
@@ -36855,18 +36989,21 @@ function EldertoneInner() {
                 React.createElement("div", { className: "et-field" },
                     React.createElement("label", null, "Hero"),
                     React.createElement("select", { value: heroSel, onChange: (e) => pickHero(e.target.value) }, [...Object.keys(HEROES).map((h) => React.createElement("option", { key: h, value: h }, HEROES[h].name)), React.createElement("option", { key: "random", value: "random" }, "🎲 Random")])),
+                React.createElement("div", { className: "et-field" },
+                    React.createElement("label", null, "Play with"),
+                    React.createElement("select", { value: playSel, "aria-label": "Play with", onChange: (e) => pickPlay(e.target.value) }, PLAY_WAYS.map((w) => React.createElement("option", { key: w.id, value: w.id }, w.name)))),
                 // Weapon (Dec 13 2026, user): the hero's look, same setting as the pills on the character select screen
                 React.createElement("div", { className: "et-field" },
                     React.createElement("label", null, "Weapon"),
-                    React.createElement("select", { value: skinSel[heroSel] || "", "aria-label": "Weapon", onChange: (e) => { const id = e.target.value || null; setSkinSel((m) => ({ ...m, [heroSel]: id })); } },
+                    React.createElement("select", { value: skinNow || "", "aria-label": "Weapon", onChange: (e) => { const id = e.target.value || null; setSkinSel((m) => ({ ...m, [heroSel]: id })); } },
                         (heroSel === "random" ? [{ id: null, name: "Classic" }, { id: "guitar", name: "Guitar" }, { id: "piano", name: "Keyboard" }] : HERO_SKINS[heroSel] || [{ id: null, name: "Classic" }])
                             .map((l) => React.createElement("option", { key: l.id || "classic", value: l.id || "" }, l.name + (l.id === "piano" ? " (piano)" : ""))))),
-                skinSel[heroSel] === "piano" ? React.createElement("div", { className: "et-field" },
-                    React.createElement("label", null, "Show chords as"),
-                    React.createElement("select", { value: guideSel, "aria-label": "Show chords as", onChange: (e) => setGuideSel(e.target.value) }, CHORD_GUIDES.map((m) => React.createElement("option", { key: m.id, value: m.id }, m.name)))) : null,
-                skinSel[heroSel] === "piano" || skinSel[heroSel] === "guitar" ? React.createElement("div", { className: "et-field" },
+                React.createElement("div", { className: "et-field" },
+                    React.createElement("label", null, "Chord pictures"),
+                    React.createElement("select", { value: showSel, "aria-label": "Chord pictures", onChange: (e) => setShowSel(e.target.value) }, CHORD_SHOWS.map((m) => React.createElement("option", { key: m.id, value: m.id }, m.name)))),
+                showSel !== "none" ? React.createElement("div", { className: "et-field" },
                     React.createElement("label", null, "Chords"),
-                    React.createElement("select", { value: qualitySel, "aria-label": "Chords", onChange: (e) => setQualitySel(e.target.value) }, CHORD_QUALITIES.map((m) => React.createElement("option", { key: m.id, value: m.id }, m.name))), qualitySel === "mix" ? React.createElement(ChordMix, { mix: mixSel, onMix: setMixSel, skin: skinSel[heroSel], guide: guideSel }) : null) : null,
+                    React.createElement("select", { value: qualitySel, "aria-label": "Chords", onChange: (e) => setQualitySel(e.target.value) }, CHORD_QUALITIES.map((m) => React.createElement("option", { key: m.id, value: m.id }, m.name))), qualitySel === "mix" ? React.createElement(ChordMix, { mix: mixSel, onMix: setMixSel, show: showSel }) : null) : null,
                 React.createElement("div", { className: "et-note", style: { fontSize: 11.5, margin: "2px 0 6px" } }, heroSelDef.furyDesc),
                 React.createElement("div", { className: "et-note", style: { fontSize: 11.5, margin: "2px 0 6px" } }, "Chords are FOUND at Level 1\u20133 (deeper biomes find higher levels) and are never upgraded."),
                 React.createElement("div", { className: "et-field" },
@@ -36952,36 +37089,7 @@ function EldertoneInner() {
                                 "\u26a1",
                                 " simulations. Single battle jumps straight into the chosen fight and the run ends when it does.")))),
                     React.createElement("button", { className: "et-btn", onClick: () => setCsOpen(true) }, "Begin the run"),
-                    React.createElement("button", { className: "et-btn", style: { marginLeft: 8, opacity: 0.85 }, title: "A guided practice battle: chord slots, charging, Fury, enemy intents, totems and minions", onClick: () => {
-                            // the tutorial ignores Test options and never touches the run save
-                            const keep = window.__eldertoneTestOpts;
-                            window.__eldertoneTestOpts = null;
-                            const ng = newGame({ maxHp: 60, furyMax: 3, deck: ["Attack", "Defend", "Elephant"], gameMode: "totems", hero: "rogue" });
-                            window.__eldertoneTestOpts = keep;
-                            ng.totems = [{ id: "Strength", lv: 1 }];
-                            ng.arenaMode = true;
-                            ng.tutorial = { step: 0, maxStep: 0 };
-                            ng.battle = startBattle(ng, ["Snail", "Grub"], "battle");
-                            ng.battle.chords.forEach((c) => { if (c.name === "Attack")
-                                c.charge = c.max; if (c.name === "Defend")
-                                c.charge = 1; if (c.name === "Elephant")
-                                c.charge = Math.max(0, c.max - 1); });
-                            // scripted openers: the Snail telegraphs a ⚔3 so the
-                            // 1-charge Defend (3 Shield) blanks it exactly, and the
-                            // Grub is a 9-hp targeting dummy the full-charge Attack
-                            // (10+1 Strength) one-shots — it shields so the ⚔3 math
-                            // stays clean even if the player lets it live a turn
-                            if (ng.battle.enemies[0])
-                                ng.battle.enemies[0].intent = { kind: "move", label: "⚔" + "3", parts: [["D", 3]] };
-                            const gr = ng.battle.enemies[1];
-                            if (gr) {
-                                gr.hp = 9;
-                                gr.maxHp = 9;
-                                gr.intent = { kind: "move", label: "\u{1F6E1}2", parts: [["S", 2]] };
-                            }
-                            ng.screen = "battle";
-                            setGame(ng);
-                        } }, "\u{1F4D6} Tutorial"),
+                    React.createElement("button", { className: "et-btn", style: { marginLeft: 8, opacity: 0.85 }, title: "A guided practice battle: chord slots, charging, Fury, enemy intents, totems and minions", onClick: () => setPlayOpen("tutorial") }, "\u{1F4D6} Tutorial"),
                     React.createElement(TrailerButton, null),
                     saved && (React.createElement("div", { style: { marginTop: 10 } },
                         React.createElement("button", { className: "et-btn", onClick: () => { logDecision(saved, "run_continue", {}); setGame(saved); } },
@@ -37138,7 +37246,7 @@ function EldertoneInner() {
             "Gold ",
             React.createElement("b", null, g.gold)),
         React.createElement("span", { className: "et-stat" },
-            g.screen === "battle" && !g.tutorial ? React.createElement("button", { className: "et-btn et-micbtn" + (mic.on ? " on" : ""), "aria-pressed": mic.on, style: { padding: "2px 10px", fontSize: 12, marginRight: 4 }, title: mic.on ? "Stop listening to your instrument" : "Play your cards on a real guitar or piano", onClick: () => (mic.on ? micStop() : micStart()) }, "\u{1F3A4} ", mic.on ? "Listening" : "Listen") : null,
+            g.screen === "battle" && (!g.tutorial || playsInstrument(g)) ? React.createElement("button", { className: "et-btn et-micbtn" + (mic.on ? " on" : ""), "aria-pressed": mic.on, style: { padding: "2px 10px", fontSize: 12, marginRight: 4 }, title: mic.on ? "Stop listening to your instrument" : "Play your cards on a real guitar or piano", onClick: () => { micNo.current = mic.on; if (mic.on) micStop(); else micStart(); } }, "\u{1F3A4} ", mic.on ? "Listening" : "Listen") : null,
             React.createElement("button", { className: "et-btn", style: { padding: "2px 10px", fontSize: 12 }, onClick: () => saveNow(false) }, "Save"),
             React.createElement("button", { className: "et-btn", style: { padding: "2px 10px", fontSize: 12, marginLeft: 4 }, title: "Save this run and return to the title screen", onClick: async () => {
                     await archiveRun();
@@ -37313,11 +37421,11 @@ function EldertoneInner() {
             b.heroStunned ? React.createElement("div", { className: "et-battlehud" }, React.createElement("div", { className: "et-turnline", style: { textAlign: "center" } }, "You are stunned")) : null,
             React.createElement("div", { className: "et-scene et-biome-" + biome + (BATTLE_BG[biome] ? " has-bgart" : "") + (chordDiagram(g) ? "" : " nodiag") },
                 mic.text ? React.createElement("div", { className: "et-heard" + (mic.bad ? " bad" : ""), role: "status" }, mic.text) : null,
-                g.tutorial && TUT_STEPS[g.tutorial.step] && (() => {
-                    const st = TUT_STEPS[g.tutorial.step];
+                g.tutorial && tutSteps(g)[g.tutorial.step] && (() => {
+                    const st = tutSteps(g)[g.tutorial.step];
                     return React.createElement(React.Fragment, null,
                         React.createElement("div", { className: "et-tutpanel" + (st.pos ? " " + st.pos : "") },
-                            React.createElement("b", null, "\u{1F4D6} " + st.title + "  (" + (g.tutorial.step + 1) + "/" + TUT_STEPS.length + ")"),
+                            React.createElement("b", null, "\u{1F4D6} " + st.title + "  (" + (g.tutorial.step + 1) + "/" + tutSteps(g).length + ")"),
                             React.createElement("div", { style: { marginTop: 4 } }, st.text),
                             st.img === "ring" && React.createElement("div", { style: { display: "flex", gap: 14, justifyContent: "center", alignItems: "center", marginTop: 8 } },
                                 React.createElement("span", { style: { display: "inline-flex", alignItems: "center", gap: 6 } },
@@ -37329,8 +37437,8 @@ function EldertoneInner() {
                             React.createElement("div", { style: { marginTop: 8, display: "flex", gap: 8, justifyContent: "center", alignItems: "center" } },
                                 g.tutorial.step > 0 && React.createElement("button", { className: "et-btn", style: { opacity: 0.75 }, onClick: () => mut((g2) => { g2.tutorial.step -= 1; }) }, "\u2190 Back"),
                                 (st.last ? g.tutorial.step < (g.tutorial.maxStep || 0)
-                                    : (!st.require || g.tutorial.step < (g.tutorial.maxStep || 0))) && React.createElement("button", { className: "et-btn", onClick: () => mut((g2) => { g2.tutorial.step += 1; g2.tutorial.maxStep = Math.max(g2.tutorial.maxStep || 0, g2.tutorial.step); }) }, "Next"),
-                                st.require && g.tutorial.step >= (g.tutorial.maxStep || 0) && React.createElement("span", { style: { fontStyle: "italic", opacity: 0.8, fontSize: 12 } }, "(do it to continue)"),
+                                    : (!st.require || st.free || g.tutorial.step < (g.tutorial.maxStep || 0))) && React.createElement("button", { className: "et-btn", onClick: () => mut((g2) => { g2.tutorial.step += 1; g2.tutorial.maxStep = Math.max(g2.tutorial.maxStep || 0, g2.tutorial.step); }) }, "Next"),
+                                st.require && !st.free && g.tutorial.step >= (g.tutorial.maxStep || 0) && React.createElement("span", { style: { fontStyle: "italic", opacity: 0.8, fontSize: 12 } }, "(do it to continue)"),
                                 React.createElement("button", { className: "et-btn", style: { opacity: 0.6, fontSize: 12 }, onClick: () => setGame(null) }, st.last ? "Exit to menu" : "Skip tutorial"))),
                         st.glow ? React.createElement(TutArrow, { toSel: st.sel || TUT_SEL[st.glow], aim: st.aim }) : null);
                 })(),
@@ -38184,7 +38292,7 @@ function EldertoneInner() {
         return (React.createElement("div", { className: "et-root" },
             React.createElement("style", null, CSS),
             React.createElement("div", { className: "et-h1", style: { marginTop: 60 } }, g.tutorial ? (won ? "TUTORIAL COMPLETE" : "TUTORIAL OVER") : won ? "THE ELDERTONE RINGS" : "THE SONG FADES"),
-            React.createElement("div", { className: "et-sub" }, g.tutorial ? "You know the basics — chord slots, charging, Fury, intents, totems and minions. Start a real run when you're ready!" : won ? "You felled the Hydra and completed the run." : `Fallen in ${BIOME_NAME[biome]}, interaction ${g.node}.` + (g.defeatedBy ? ` Slain by ${g.defeatedBy}.` : "")),
+            React.createElement("div", { className: "et-sub" }, g.tutorial ? "You know the basics — chord slots, charging, Fury, intents, totems and minions. Start a real run when you're ready: you pick mouse, guitar or piano first." : won ? "You felled the Hydra and completed the run." : `Fallen in ${BIOME_NAME[biome]}, interaction ${g.node}.` + (g.defeatedBy ? ` Slain by ${g.defeatedBy}.` : "")),
             React.createElement("div", { style: { textAlign: "center", color: "#9d9078", marginBottom: 20 } },
                 "Battles won: ",
                 g.battleCount,
