@@ -25556,6 +25556,7 @@ html body .et-cs-guides .et-fingering{width:36px}
 .et-ts-side{grid-row:1;padding:clamp(6px,1.4vh,13px) clamp(11px,1.4vw,18px);font-size:clamp(14px,1.82vw,25px);color:#fabe5e;background:#1d150b;border-color:#b8913a}
 .et-ts-side.l{grid-column:1;justify-self:end}
 .et-ts-side.r{grid-column:3;justify-self:start}
+.et-ts-wish{grid-column:1;grid-row:2;justify-self:end;text-align:center;text-decoration:none;padding:clamp(6px,1.4vh,13px) clamp(11px,1.4vw,18px);font-size:clamp(14px,1.82vw,25px);color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.45);background:linear-gradient(#2f8fd0,#1b5584);border-color:#9bd8ff}
 .et-ts-tut{grid-column:2;grid-row:2;justify-self:stretch;padding:clamp(5px,1.3vh,12px) clamp(14px,1.9vw,24px);font-size:clamp(18px,2.45vw,32px);color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.45);background:linear-gradient(#57a83a,#35781f);border-color:#a6e57c}
 .et-ts-new{grid-column:2;grid-row:3;justify-self:center;padding:clamp(4px,.9vh,6px) clamp(17px,2.1vw,29px);font-size:clamp(13px,1.47vw,20px);color:#efe6cf;background:#1d150b;border-color:#8a744c}
 .et-ts-off{grid-column:3;grid-row:4;justify-self:start;position:relative;max-width:100%}
@@ -25575,20 +25576,20 @@ html body .et-cs-guides .et-fingering{width:36px}
 .et-ts-main{padding-top:5px;padding-bottom:5px;font-size:clamp(19px,3.22vw,24px)}
 .et-ts-main small{margin-top:1px;font-size:11px}
 .et-ts-side{padding-top:5px;padding-bottom:5px;font-size:clamp(12px,1.82vw,17px)}
-.et-ts-new{padding:3px 20px;font-size:clamp(12px,1.82vw,15px)}.et-ts-tut{padding-top:4px;padding-bottom:4px;font-size:clamp(17px,2.45vw,21px)}
+.et-ts-new{padding:3px 20px;font-size:clamp(12px,1.82vw,15px)}.et-ts-wish{padding-top:5px;padding-bottom:5px;font-size:clamp(12px,1.82vw,17px)}.et-ts-tut{padding-top:4px;padding-bottom:4px;font-size:clamp(17px,2.45vw,21px)}
 .et-ts-btns{row-gap:3px}
 }
 @media (orientation:portrait){
-.et-ts{--bh:max(150px,23vw);--art:calc(100% - var(--bh) - 58.5vw);background-image:linear-gradient(#cad0be 0,#cad0be var(--art),rgba(202,208,190,0) calc(var(--art) + 4vw)),url(sprites/title-bg.webp?v=1);background-size:100% 100%,104vw auto;background-position:0 0,left 50% bottom var(--bh);background-repeat:no-repeat;padding-left:8px;padding-right:8px}
+.et-ts{--bh:max(235px,34vw);--art:calc(100% - var(--bh) - 58.5vw);background-image:linear-gradient(#cad0be 0,#cad0be var(--art),rgba(202,208,190,0) calc(var(--art) + 4vw)),url(sprites/title-bg.webp?v=1);background-size:100% 100%,104vw auto;background-position:0 0,left 50% bottom var(--bh);background-repeat:no-repeat;padding-left:8px;padding-right:8px}
 .et-ts-logo{left:50%;right:auto;transform:translateX(-50%);top:2.5vh;height:min(calc(100% - var(--bh) - 58.5vw - 4vh),64vw)}
 .et-ts-btns{grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:6px;row-gap:6px;width:min(434px,86%)}
 .et-ts-main{grid-column:1 / 3;grid-row:1;min-width:0;padding:8px 10px;font-size:clamp(19px,5.6vw,35px)}
 .et-ts-main small{font-size:clamp(11px,2.7vw,15px)}
-.et-ts-tut{grid-column:1 / 3;padding:7px 10px;font-size:clamp(18px,5.2vw,31px)}.et-ts-ver{grid-row:5}.et-ts-new{grid-column:1 / 3;grid-row:3;padding:4px 17px;font-size:clamp(12px,3.64vw,20px)}
+.et-ts-tut{grid-column:1 / 3;padding:7px 10px;font-size:clamp(18px,5.2vw,31px)}.et-ts-wish{grid-column:1 / 3;grid-row:5;justify-self:stretch;padding:6px 10px;font-size:clamp(15px,4.4vw,26px)}.et-ts-ver{grid-row:6}.et-ts-new{grid-column:1 / 3;grid-row:3;padding:4px 17px;font-size:clamp(12px,3.64vw,20px)}
 .et-ts-side{grid-row:4;padding:6px 4px;font-size:clamp(12px,3.7vw,21px)}
 .et-ts-side.l{grid-column:1;justify-self:stretch}
 .et-ts-side.r{grid-column:2;justify-self:stretch}
-.et-ts-off{grid-column:1 / 3;grid-row:6;justify-self:center}.et-ts-offmsg{left:50%;transform:translateX(-50%);max-width:min(320px,86vw)}
+.et-ts-off{grid-column:1 / 3;grid-row:7;justify-self:center}.et-ts-offmsg{left:50%;transform:translateX(-50%);max-width:min(320px,86vw)}
 }
 /* DESKTOP ONE-SCREEN LAYOUTS (Oct 5 2026): loadout as two columns + one chord row, store
    sections side by side, less empty sky on short windows; the head-script fit zoom covers the rest */
@@ -31652,6 +31653,8 @@ function OfflineButton() {
             p === "loading" ? "Downloading " + offline.pct + "%" : p === "ready" ? "✓ Ready for Offline Play" : p === "part" ? "Continue Download" : "Download for Offline Play",
             p === "idle" ? React.createElement("small", null, " " + OFF_MB + " MB") : null));
 }
+// the tags tell clicks from the web game apart in Steamworks (Marketing > UTM analytics)
+const STEAM_URL = "https://store.steampowered.com/app/4505770/?utm_source=webgame&utm_campaign=title_screen";
 function TitleScreen({ saved, warn, onPlay, onContinue, onTest, onTutorial }) {
     const [anime, pickAnime] = useState(ANIME.on);
     return React.createElement("div", { className: "et-ts" },
@@ -31665,6 +31668,7 @@ function TitleScreen({ saved, warn, onPlay, onContinue, onTest, onTutorial }) {
                     React.createElement("small", null, (BIOME_NAME[BIOMES[saved.biomeIdx || 0]] || "") + " " + saved.node + "/" + biomeLen(saved) + " · " + saved.hp + "/" + saved.maxHp + " hp"))
                 : React.createElement("button", { className: "et-ts-btn et-ts-main", onClick: onPlay }, "Play Game"),
             React.createElement("button", { className: "et-ts-btn et-ts-tut", title: "A short practice battle that shows you how everything works", onClick: onTutorial }, "Tutorial"),
+            React.createElement("a", { className: "et-ts-btn et-ts-wish", href: STEAM_URL, target: "_blank", rel: "noopener", title: "Open Eldertone's Steam page in a new tab" }, "Wishlist on Steam"),
             React.createElement("button", { className: "et-ts-btn et-ts-side r", onClick: onTest }, "Test Options"),
             React.createElement(OfflineButton),
             saved ? React.createElement("button", { className: "et-ts-btn et-ts-new", onClick: onPlay }, "Start a New Run") : null,
