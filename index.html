@@ -25479,18 +25479,18 @@ html body .et-mix-b .et-fingering{position:static;width:64px;filter:none}
 .et-cs-head{font-size:22px;padding:6px 0 5px}.et-cs-fig{font-size:44vh}.et-cs-deck .cf.v3card{width:88px}.et-cs-port{width:80px;height:80px}.et-cs-ports{gap:10px}.et-cs-btn{font-size:21px;padding:5px 40px}.et-cs-box{padding-top:7px;padding-bottom:7px}
 }
 /* HOW DO YOU WANT TO PLAY? (Jan 1 2027): three big cards */
-.et-play-row{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;box-sizing:border-box;width:100%;max-width:1240px;max-height:620px;margin:auto;padding:20px 28px 10px}
+.et-play-row{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;box-sizing:border-box;width:100%;max-width:1240px;max-height:500px;margin:auto;padding:20px 28px 10px}
 .et-play-card{display:flex;flex-direction:column;align-items:center;gap:10px;min-width:0;min-height:0;padding:14px 18px 16px;border:3px solid #5b4630;border-radius:10px;background:rgba(14,11,8,.68);color:#efe6cf;font:inherit;text-align:center;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.5);transition:border-color .15s,transform .15s}
 .et-play-card.on{border-color:#a98338}
 .et-play-card:hover,.et-play-card:focus-visible{border-color:#f0c24a;transform:translateY(-3px);outline:0}
-.et-play-fig{flex:1 1 auto;min-height:0;display:flex;align-items:flex-end;justify-content:center;line-height:0;font-size:min(36vh,17vw,300px);filter:drop-shadow(0 8px 10px rgba(0,0,0,.55))}
+.et-play-fig{flex:1 1 auto;min-height:0;display:flex;align-items:flex-end;justify-content:center;line-height:0;font-size:min(34vh,calc(16.9vw - 40px),170px);filter:drop-shadow(0 8px 10px rgba(0,0,0,.55))}
 .et-play-txt{flex:0 0 auto;display:flex;flex-direction:column;gap:5px;font-size:18px;line-height:1.35;min-height:6.8em}
 .et-play-txt b{display:flex;align-items:center;justify-content:center;gap:.35em;font-family:'Cormorant SC',serif;font-size:36px;line-height:1.1;color:#e9a83a}
 .et-play-pic{flex:0 0 auto;display:flex;align-items:center;justify-content:center;height:64px}.et-play-pic svg{height:52px}
 html body .et-play-pic .et-fingering{position:static;width:104px;height:auto;filter:none}
-@media (max-width:1100px),(max-height:700px){.et-play-row{gap:14px;padding:12px 16px 6px}.et-play-txt{font-size:15.5px}.et-play-txt b{font-size:29px}.et-play-card{gap:7px;padding:10px 12px 11px}}
-@media (max-height:520px){.et-play-row{gap:10px;padding:7px 12px 2px}.et-play-card{gap:4px;padding:6px 8px 7px}.et-play-fig{font-size:min(24vh,12vw)}.et-play-txt{font-size:12.5px;line-height:1.25;gap:2px;min-height:5.9em}.et-play-txt b{font-size:21px}.et-play-pic{height:40px}.et-play-pic svg{height:34px}html body .et-play-pic .et-fingering{width:64px}}
-@media (max-width:620px) and (orientation:portrait){.et-play-row{grid-template-columns:1fr;grid-auto-rows:1fr;gap:10px;padding:10px 12px 4px}.et-play-card{display:grid;grid-template-columns:33% minmax(0,1fr);grid-template-rows:1fr auto;justify-items:center;align-items:center;gap:4px 8px;padding:8px 10px}.et-play-fig{grid-row:1/3;font-size:min(17vh,28vw)}.et-play-txt{font-size:14.5px;min-height:0;align-self:end}.et-play-txt b{font-size:25px}.et-play-pic{height:46px;align-self:start}.et-play-pic svg{height:38px}html body .et-play-pic .et-fingering{width:72px}}
+@media (max-width:1100px),(max-height:700px){.et-play-row{gap:14px;padding:12px 16px 6px}.et-play-txt{font-size:15.5px}.et-play-txt b{font-size:29px}.et-play-card{gap:7px;padding:10px 12px 11px}.et-play-fig{font-size:min(34vh,calc(16.9vw - 27px),170px)}}
+@media (max-height:520px){.et-play-row{gap:10px;padding:7px 12px 2px}.et-play-card{gap:4px;padding:6px 8px 7px}.et-play-fig{font-size:min(33vh,calc(16.9vw - 20px))}.et-play-txt{font-size:12.5px;line-height:1.25;gap:2px;min-height:5.9em}.et-play-txt b{font-size:21px}.et-play-pic{height:40px}.et-play-pic svg{height:34px}html body .et-play-pic .et-fingering{width:64px}}
+@media (max-width:620px) and (orientation:portrait){.et-play-row{max-height:660px;grid-template-columns:1fr;grid-auto-rows:1fr;gap:10px;padding:10px 12px 4px}.et-play-card{display:grid;grid-template-columns:47% minmax(0,1fr);grid-template-rows:1fr auto;justify-items:center;align-items:center;gap:4px 8px;padding:8px 10px}.et-play-fig{grid-row:1/3;font-size:min(17vh,calc(23.8vw - 13px))}.et-play-txt{font-size:clamp(12.5px,1.75vh,14.5px);line-height:1.28;gap:3px;min-height:0;align-self:end}.et-play-txt b{font-size:25px}.et-play-pic{height:46px;align-self:start}.et-play-pic svg{height:38px}html body .et-play-pic .et-fingering{width:72px}}
 .et-cs-guides{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:5px 18px;min-width:0;padding:0 10px}
 html body .et-cs-guides .et-cs-guide{flex:0 1 auto;margin:0;order:0}
 html body .et-cs-guide .et-cs-look.bare{padding:3px 12px}
@@ -31271,11 +31271,13 @@ function SheetChord({ L, minor, wide }) {
 const CHORD_SHOWS = [{ id: "guitar", name: "Guitar" }, { id: "keys", name: "Piano Keys" }, { id: "sheet", name: "Sheet Music" }, { id: "none", name: "Off" }];
 const chordPic = (show) => (show === "guitar" ? ChordFingering : show === "keys" ? PianoChord : show === "sheet" ? SheetChord : null);
 // HOW DO YOU WANT TO PLAY? (Jan 1 2027, user): asked before hero select. It sets the weapon (skin) and the chord pictures (show) the hero select
-// screen starts with; both can be changed there, apart from each other. fig = the hero shown on the card.
+// screen starts with; both can be changed there, apart from each other.
+// PLAY_ANIM: the three heroes with that weapon, one small idle sheet per card (trailer_build/deliver_jan1/play_groups.py; rerun it after new hero art).
+const PLAY_ANIM = {"mouse": {"cw": 390, "ch": 198, "cols": 8, "rows": 3, "body": [0, 0, 390, 198], "a": {"idle": [0, 24, 100]}, "src": "sprites/play-mouse.webp?v=1"}, "guitar": {"cw": 381, "ch": 198, "cols": 8, "rows": 3, "body": [0, 0, 381, 198], "a": {"idle": [0, 24, 100]}, "src": "sprites/play-guitar.webp?v=1"}, "piano": {"cw": 390, "ch": 198, "cols": 8, "rows": 3, "body": [0, 0, 390, 198], "a": {"idle": [0, 24, 100]}, "src": "sprites/play-piano.webp?v=1"}};
 const PLAY_WAYS = [
-    { id: "mouse", name: "Mouse", skin: null, show: "none", fig: "rogue", txt: "Click or tap your cards and your enemies." },
-    { id: "guitar", name: "Guitar", skin: "guitar", show: "guitar", fig: "iceknight_guitar", txt: "Play each card\u2019s chord or note on your guitar. The game listens through your microphone." },
-    { id: "piano", name: "Piano", skin: "piano", show: "keys", fig: "necromancer_piano", txt: "Play each card\u2019s chord or note on your piano or keyboard. The game listens through your microphone." }
+    { id: "mouse", name: "Mouse", skin: null, show: "none", txt: "Click or tap your cards and your enemies." },
+    { id: "guitar", name: "Guitar", skin: "guitar", show: "guitar", txt: "Play each card\u2019s chord or note on your guitar. The game listens through your microphone." },
+    { id: "piano", name: "Piano", skin: "piano", show: "keys", txt: "Play each card\u2019s chord or note on your piano or keyboard. The game listens through your microphone." }
 ];
 const playWay = (id) => PLAY_WAYS.find((w) => w.id === id) || PLAY_WAYS[0];
 const playsInstrument = (g) => !!g && (g.play === "guitar" || g.play === "piano");
@@ -31351,8 +31353,7 @@ function PlaySelect({ play, onPick, onBack }) {
         React.createElement("div", { className: "et-play-row" }, PLAY_WAYS.map((w, i) => {
             const Pic = chordPic(w.show);
             return React.createElement("button", { key: w.id, className: "et-play-card" + (i === at ? " on" : ""), onClick: () => onPick(w.id) },
-                React.createElement("span", { className: "et-play-fig", "aria-hidden": true }, React.createElement("span", { style: { transform: "scale(" + (HERO_SCALE[w.fig] || 1) + ")", transformOrigin: "50% 100%" } },
-                    React.createElement(EnemyAnim, { name: w.fig, data: HERO_ANIM[w.fig], fitH: true, atk: 0, hit: 0, cls: "" }))),
+                React.createElement("span", { className: "et-play-fig", "aria-hidden": true }, React.createElement(EnemyAnim, { name: "play-" + w.id, data: PLAY_ANIM[w.id], fitH: true, atk: 0, hit: 0, cls: "" })),
                 React.createElement("span", { className: "et-play-txt" },
                     React.createElement("b", null, rune("ABC"[i]), w.name),
                     React.createElement("span", null, w.txt)),
